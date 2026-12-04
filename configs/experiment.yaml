@@ -1,0 +1,39 @@
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  feature_dir: data/features
+  assets: [ABR, AMZN, ASML, BA, COIN, GS, NET, NFLX, NIO, NKE, NVDA, TGP, TSLA, UAL, UBS, USX, ZNGA]
+  frequency: 1min
+  timezone: America/New_York
+  session_open: "09:30"
+  session_close: "16:00"
+
+features:
+  windows: [1, 5, 15, 30]
+  groups: [price, activity, liquidity, calendar, cross_asset]
+
+target:
+  horizons: [5, 15, 30]
+  epsilon: 1.0e-8
+  high_volatility_quantile: 0.90
+
+validation:
+  strategy: expanding_window
+  n_folds: 4
+  purge_minutes: horizon
+  # Set date boundaries after inspecting actual dataset coverage.
+  final_test_start: null
+  fold_boundaries: null
+  leave_one_asset_out: true
+
+models:
+  regression: [historical_volatility, ridge, lasso, xgboost]
+  training_strategies: [per_asset, pooled, pooled_with_asset_id]
+
+compute:
+  device: cpu
+  n_jobs: 4
+  random_seed: 42
+
+output:
+  results_dir: results

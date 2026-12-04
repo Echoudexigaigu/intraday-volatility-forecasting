@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Intraday project: generated datasets (raw inputs are intentionally not ignored)
+/data/processed/*
+!/data/processed/.gitkeep
+/data/features/*
+!/data/features/.gitkeep
+/data/cache/
+# Large run artifacts
+/results/models/
+/results/predictions/
+/results/checkpoints/
+/results/logs/
+/checkpoints/
+*.parquet
+*.joblib
+*.pkl
+# Local credentials and configuration
+.env.*
+!.env.example
+/credentials/
+*service-account*.json
+/configs/local.yaml
+.DS_Store
