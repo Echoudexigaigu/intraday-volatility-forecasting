@@ -18,8 +18,28 @@ data:
   session_close: "16:00"
 
 features:
-  windows: [1, 5, 15, 30]
+  windows: [1, 5, 15, 30]            # 4.1 log returns, realized volatility, midpoint returns, cross-asset averages
+  rolling_windows: [5, 15, 30, 60, 120, 240]  # ranges, highs/lows, activity and spread statistics, imbalance (window experiment)
+  long_window: 240                   # long window of the short/long volatility ratios (window experiment)
+  ratio_short_windows: [5, 15]
+  spread_change_lags: [1, 5]
+  tod_lookback_days: 20              # sessions used for the same-time-of-day volume profile
+  tod_min_days: 5
+  tod_smooth_minutes: 5
+  tod_block_minutes: 30              # half-hour time-of-day indicators
+  log_floor: 1.0e-5                  # log(rv + floor) for realized volatility and ranges
+  spread_floor: 1.0e-6               # log(spread + floor); a zero spread can be genuine
   groups: [price, activity, liquidity, calendar, cross_asset]
+
+feature_selection:
+  drop_zero_rv: true          # drop windows with zero future RV (y = log(epsilon) = -18.4); see FEATURE_ENGINEERING.md
+  linear_min_folds: 3         # linear set: lasso keeps the feature in at least 3 of the 4 folds
+  tree_importance_share: 0.95 # tree set: smallest set with 95% of the mean random-forest importance
+  window_candidates:          # rolling-window experiment (Section 4: "experiment with the size of this window")
+    - {rolling_windows: [5, 15, 30], long_window: 30}
+    - {rolling_windows: [5, 15, 30, 60], long_window: 60}
+    - {rolling_windows: [5, 15, 30, 60, 120], long_window: 120}
+    - {rolling_windows: [5, 15, 30, 60, 120, 240], long_window: 240}
 
 target:
   horizons: [5, 15, 30]
