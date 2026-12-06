@@ -23,10 +23,13 @@ whose held-out error is within one standard error of the best. Neighbouring
 minutes are strongly dependent, so the standard error is computed from daily
 average errors (number of trading days, not number of rows).
 """
+import warnings
+
 import numpy as np
 import pandas as pd
 from scipy import linalg
 from sklearn.ensemble import RandomForestRegressor
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import ElasticNet, Lasso, enet_path
 from sklearn.pipeline import Pipeline
@@ -88,9 +91,20 @@ class Standardized:
 # ----- penalized regressions -------------------------------------------------
 
 def lasso_coefs(data, l1_ratio, alphas):
-    """Coefficients along the lasso / elastic-net path (one column per alpha)."""
-    _, coefs, _ = enet_path(data.X, data.y, l1_ratio=l1_ratio, alphas=alphas, precompute=data.gram,
-                            Xy=data.xy, max_iter=20_000, tol=1e-6)
+    """Coefficients along the lasso / elastic-net path (one column per alpha).
+
+    Some predictors are exactly collinear (the day-of-week and half-hour
+    indicators each sum to one; the two volatility ratios differ by rv_5 - rv_15),
+    so coordinate descent converges slowly at the very smallest penalties
+    (1.5e-4 and below in our runs). Those penalties are far below any chosen by
+    the one-standard-error rule (0.003 or more), and the final refit at the
+    chosen penalty (`fit_penalized`) keeps its convergence warning, so the
+    warning is silenced on the path only.
+    """
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ConvergenceWarning)
+        _, coefs, _ = enet_path(data.X, data.y, l1_ratio=l1_ratio, alphas=alphas,
+                                precompute=data.gram, Xy=data.xy, max_iter=20_000, tol=1e-6)
     return coefs
 
 
@@ -103,8 +117,12 @@ def ridge_coefs(data, alphas):
 
 
 def tune_penalty(kind, inner, Xv, yv, days_v, l1_ratio=1.0):
-    """Choose a penalty on the held-out month with the one-standard-error rule."""
-    alphas = RIDGE_ALPHAS if kind == "ridge" else LASSO_ALPHAS
+    """Choose a penalty on the held-out month with the one-standard-error rule.
+
+    For the elastic net the grid is divided by the l1 ratio, so the l1 part of
+    the penalty (alpha * l1_ratio) spans the same range as for the lasso.
+    """
+    alphas = RIDGE_ALPHAS if kind == "ridge" else LASSO_ALPHAS / l1_ratio
     coefs = ridge_coefs(inner, alphas) if kind == "ridge" else lasso_coefs(inner, l1_ratio, alphas)
     preds = inner.y_mean + inner.transform(Xv) @ coefs
     mean, se = daily_error(yv, preds, days_v)

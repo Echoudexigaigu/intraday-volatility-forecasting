@@ -15,8 +15,8 @@ python -m pytest -q tests/                  # includes the leakage tests in test
 python scripts/run_feature_selection.py     # build features, window experiment, selection
 ~~~
 
-The script takes about 45 minutes on 4 cores; `--stage build|windows|select`
-runs one stage. Then open `notebooks/03_feature_engineering.ipynb` to see the
+The script takes about an hour on 4 cores (window experiment about 45
+minutes, selection about 20); `--stage build|windows|select` runs one stage. Then open `notebooks/03_feature_engineering.ipynb` to see the
 results.
 
 | Output | Contents |
@@ -66,8 +66,8 @@ data = X.merge(targets[["asset", "timestamp", "y_15"]], on=["asset", "timestamp"
 * **Logs.** Volatility, ranges and spreads are skewed, so they enter as
   `log(x + floor)`, with floor 1e-5 for return-based quantities and 1e-6 for the
   relative spread; activity enters as `log(1 + x)`.
-* **Missing values** remain in the table. Linear models impute the median of the
-  training rows of each fold.
+* **Missing values** remain in the table. The selection code imputes the
+  median of the training rows of each fold (XGBoost can take them as they are).
 
 ## The predictors
 
@@ -188,15 +188,99 @@ level, would also fix it). Nothing else in the selection depends on it.
 
 ## Results
 
-RESULTS_PLACEHOLDER
+All numbers are validation-month averages over the four folds (March to
+June). The July test was not used. `R² vs baseline` is the out-of-sample
+R² relative to the historical-volatility baseline (past realized volatility
+over the same horizon): 1 - MSE(model) / MSE(baseline).
+
+### Rolling-window size
+
+Ridge and random forest, mean validation RMSE of y_H (`window_experiment.csv`):
+
+| Rolling windows (long window of the ratios) | H = 5 ridge / RF | H = 15 ridge / RF | H = 30 ridge / RF | Mean |
+|---|---|---|---|---|
+| 5, 15, 30 (30) | 0.4307 / 0.4240 | 0.2888 / 0.2851 | 0.2504 / 0.2484 | 0.3212 |
+| 5, 15, 30, 60 (60) | 0.4277 / 0.4224 | 0.2850 / 0.2827 | 0.2440 / 0.2458 | 0.3179 |
+| 5, 15, 30, 60, 120 (120) | 0.4261 / 0.4221 | 0.2823 / 0.2819 | 0.2406 / 0.2447 | 0.3163 |
+| **5, 15, 30, 60, 120, 240 (240)** | **0.4251 / 0.4215** | **0.2802 / 0.2807** | **0.2388 / 0.2425** | **0.3148** |
+
+Longer windows help at every horizon and for both models. The 240-minute set
+beats the 120-minute set in all 24 fold × model × horizon comparisons, so it is
+the setting in `configs/experiment.yaml`. The gain shrinks with each doubling
+(about 1%, then 0.5%, then 0.5% of RMSE). 240 minutes is already most of the
+390-minute session, so we stopped there.
+
+### Accuracy of each selection method
+
+`fold_metrics.csv`, mean over the four folds:
+
+| Method | H = 5: features / RMSE / R² vs baseline | H = 15 | H = 30 |
+|---|---|---|---|
+| Baseline (past RV) | 1 / 0.586 / 0 | 1 / 0.357 / 0 | 1 / 0.323 / 0 |
+| Ridge, all features | 136 / 0.425 / 0.474 | 136 / 0.280 / 0.384 | 136 / 0.239 / 0.453 |
+| Lasso | 42 / 0.425 / 0.474 | 50 / 0.280 / 0.384 | 50 / 0.239 / 0.452 |
+| Elastic net | 58 / 0.425 / 0.474 | 56 / 0.280 / 0.386 | 58 / 0.239 / 0.450 |
+| Forward stepwise | 28 / 0.423 / 0.480 | 22 / 0.278 / 0.395 | 17 / 0.238 / 0.457 |
+| Random forest, all features | 136 / 0.422 / 0.483 | 136 / 0.281 / 0.381 | 136 / 0.243 / 0.435 |
+| Random forest, top 95% | 42 / 0.421 / 0.485 | 26 / 0.280 / 0.383 | 25 / 0.242 / 0.439 |
+
+* Every method removes 38-48% of the baseline's squared error.
+* Selection costs nothing. The lasso keeps about a third of the features
+  with the same error as ridge on all 136. Forward stepwise, with 17-28
+  features, is the best linear model at every horizon. The forest refitted on
+  its top features is at least as good as the full forest.
+* The fold-to-fold spread (notebook 03, `fe_selection_accuracy.png`) is
+  larger than the differences between methods. These numbers are for choosing
+  features; comparing models is the job of the modeling stage.
+
+### Recommended feature sets (`configs/selected_features.yaml`)
+
+| Group (built) | Linear set H = 5 / 15 / 30 | Tree set H = 5 / 15 / 30 |
+|---|---|---|
+| price (29) | 11 / 15 / 14 | 16 / 12 / 11 |
+| activity (34) | 3 / 6 / 6 | 7 / 7 / 8 |
+| liquidity (46) | 8 / 11 / 12 | 15 / 8 / 7 |
+| calendar (19) | 2 / 6 / 6 | 1 / 1 / 1 |
+| cross_asset (8) | 6 / 6 / 5 | 4 / 0 / 0 |
+| **total (136)** | **30 / 44 / 43** | **43 / 28 / 27** |
+
+What the selection says:
+
+* **Recent volatility dominates.** `rv_30` is first in the lasso and the
+  random-forest rankings at every horizon, with `rv_15` and the high-low
+  ranges (`hl_range_5` to `hl_range_240`) close behind. The forest gives
+  `rv_30` alone about a third of its importance.
+* **Quote variables are kept at every horizon.** Rolling spread means and
+  standard deviations and quote-update counts (`quote_ticks_*`) make up 8-12
+  of the linear set and 7-15 of the tree set. This is a first sign for the
+  project's second question (do quotes add to trade data); the modeling stage
+  should test it directly.
+* **Activity** enters through the moving averages of volume and number of
+  trades (`volume_ma_*`, `ticks_ma_*`).
+* **Cross-asset averages** (`xa_rv_*`, `xa_ret_*`) are kept by the lasso at
+  every horizon but by the forest only at H = 5.
+* **Calendar:** mainly the open and close half-hours (`tod_0930`, `tod_1530`)
+  and `minutes_since_open`; no day-of-week effect.
+* **Never selected (66 of 136, at any horizon):** signed returns and
+  midpoint returns (they give the direction of the move, not its size), all
+  bid/ask imbalances, day of week, dollar value (duplicates volume), volume
+  acceleration, time-of-day-standardized volume, 1-minute realized volatility,
+  distance from the recent low, the current spread and spread changes.
+* **Collinearity:** in the linear sets, the median VIF is 7-10, but the
+  overlapping moving averages and spread statistics reach VIF 50-130. The lasso
+  copes with this for prediction, but those individual coefficients should not
+  be interpreted one by one.
 
 ## Notes for the modeling work
 
 * The selection is done on the **pooled** data (all 17 assets together). Per-asset
   models (pipeline 1) can start from the same lists.
-* `vol_ratio_*` is an exact linear combination of `rv_*` columns, and several
-  rolling features are nearly collinear (see the VIF column). This is harmless
-  for prediction but makes individual linear coefficients unreliable.
+* Some predictors are exactly collinear: the two `vol_ratio_*` columns differ by
+  `rv_5 - rv_15` plus a constant, and the day-of-week and half-hour indicators
+  each sum to one. Many rolling features are nearly collinear (see the VIF
+  column). This is harmless for penalized regression and trees, but makes
+  individual linear coefficients unreliable, and plain least squares on all
+  features would need one indicator per group dropped.
 * Signed returns and imbalances have almost no linear relation to volatility,
   but trees can use their size, so they may appear in the tree set and not the linear one.
 * The historical-volatility baseline is the feature `rv_H` itself (H = 5, 15, 30).
