@@ -69,12 +69,21 @@ def stage_build(cfg, run_dir):
     log(f"features: {table.shape[0]} rows x {len(groups)} predictors -> {out}")
 
 
-def stage_windows(cfg, run_dir, targets, horizons, n_jobs):
-    """Ridge and random forest on each window candidate, fold and horizon."""
+def window_label(cand):
+    return "/".join(map(str, cand["rolling_windows"])) + f" (long {cand['long_window']})"
+
+
+def stage_windows(cfg, run_dir, targets, horizons, n_jobs, only=None):
+    """Ridge and random forest on each window candidate, fold and horizon.
+
+    `only` (candidate indices) reruns some candidates and keeps the others'
+    earlier results.
+    """
     bars = load_bars(run_dir, cfg["data"]["assets"])
+    candidates = cfg["feature_selection"]["window_candidates"]
     rows = []
-    for cand in cfg["feature_selection"]["window_candidates"]:
-        label = "/".join(map(str, cand["rolling_windows"])) + f" (long {cand['long_window']})"
+    for cand in [candidates[i] for i in (only or range(len(candidates)))]:
+        label = window_label(cand)
         table, groups = build_feature_table(bars, feature_config(cfg, **cand))
         features = list(groups)
         for h in horizons:
@@ -99,7 +108,13 @@ def stage_windows(cfg, run_dir, targets, horizons, n_jobs):
                 log("windows", label, h, fold.name, f"ridge rmse {rows[-2]['rmse']:.4f}",
                     f"rf rmse {rows[-1]['rmse']:.4f}")
     result = pd.DataFrame(rows)
-    result.to_csv(OUT / "window_experiment.csv", index=False)
+    path = OUT / "window_experiment.csv"
+    if only and path.exists():
+        earlier = pd.read_csv(path)
+        result = pd.concat([earlier[~earlier.windows.isin(result.windows)], result], ignore_index=True)
+    order = {window_label(c): i for i, c in enumerate(candidates)}
+    result = result.sort_values("windows", key=lambda s: s.map(order), kind="stable")
+    result.to_csv(path, index=False)
     summary = result.groupby(["windows", "method", "horizon"]).rmse.mean().unstack()
     log("mean validation RMSE by window set\n" + summary.round(4).to_string())
 
@@ -164,6 +179,8 @@ def main():
     parser.add_argument("--stage", choices=["build", "windows", "select", "all"], default="all")
     parser.add_argument("--horizons", type=int, nargs="+")
     parser.add_argument("--n-jobs", type=int)
+    parser.add_argument("--window-candidates", type=int, nargs="+",
+                        help="indices of window candidates to (re)run; others keep earlier results")
     args = parser.parse_args()
     cfg = yaml.safe_load((ROOT / "configs" / "experiment.yaml").read_text(encoding="utf-8"))
     horizons = args.horizons or cfg["target"]["horizons"]
@@ -175,7 +192,7 @@ def main():
     if args.stage in ("build", "all"):
         stage_build(cfg, run_dir)
     if args.stage in ("windows", "all"):
-        stage_windows(cfg, run_dir, targets, horizons, n_jobs)
+        stage_windows(cfg, run_dir, targets, horizons, n_jobs, only=args.window_candidates)
     if args.stage in ("select", "all"):
         stage_select(cfg, run_dir, targets, horizons, n_jobs)
 
