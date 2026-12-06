@@ -21,7 +21,7 @@ results.
 
 | Output | Contents |
 |---|---|
-| `data/features/builds/<build_id>/predictors.parquet` | One row per asset and scheduled minute, 108 predictors (float32). Join to `features/targets.parquet` on `asset` and `timestamp`. Not in Git. |
+| `data/features/builds/<build_id>/predictors.parquet` | One row per asset and scheduled minute, 136 predictors (float32). Join to `features/targets.parquet` on `asset` and `timestamp`. Not in Git. |
 | `data/features/builds/<build_id>/manifest.json` | Feature to group map and the feature settings used. |
 | `configs/selected_features.yaml` | Recommended feature lists per horizon: `linear` (ridge, lasso) and `tree` (XGBoost, forests). |
 | `results/feature_selection/feature_list.csv` | Every predictor and its group. |
@@ -73,11 +73,11 @@ data = X.merge(targets[["asset", "timestamp", "y_15"]], on=["asset", "timestamp"
 
 `k` runs over the windows in the project description, 1, 5, 15 and 30 minutes
 (`features.windows`). `w` runs over the rolling windows chosen by the
-experiment below, 5, 15, 30 and 60 minutes (`features.rolling_windows`). P is
+experiment below, 5, 15, 30, 60, 120 and 240 minutes (`features.rolling_windows`). P is
 the trade price, r the one-minute log return, A/B/M the ask, bid and midpoint,
 S = (A - B) / M the relative spread.
 
-### 4.1 Price and volatility (`price`, 23)
+### 4.1 Price and volatility (`price`, 29)
 
 | Feature | Definition |
 |---|---|
@@ -85,9 +85,9 @@ S = (A - B) / M the relative spread.
 | `rv_k` | log realized volatility over the previous k minutes: log(sqrt(r_t² + ... + r_{t-k+1}²) + 1e-5). This is definition (2) of the project, looking backward instead of forward |
 | `hl_range_1`, `hl_range_w` | rolling high-low range: log(max high / min low) over the window, then logged |
 | `dist_high_w`, `dist_low_w` | distance from the recent high / low: log P_t - log(max high), log P_t - log(min low) |
-| `vol_ratio_5_60`, `vol_ratio_15_60` | short/long volatility ratio per minute: log[(rv_5/√5) / (rv_60/√60)]; 0 means equal volatility |
+| `vol_ratio_5_240`, `vol_ratio_15_240` | short/long volatility ratio per minute: log[(rv_5/√5) / (rv_240/√240)]; 0 means equal volatility |
 
-### 4.2 Trading activity (`activity`, 24)
+### 4.2 Trading activity (`activity`, 34)
 
 | Feature | Definition |
 |---|---|
@@ -96,7 +96,7 @@ S = (A - B) / M the relative spread.
 | `volume_accel_w` | volume acceleration: log(1 + volume_t) - log(1 + moving average over w) |
 | `volume_tod_1`, `volume_tod_w` | volume relative to the asset's typical volume at this time of day: log volume (or its w-minute moving average) minus its average at the same minute over the previous 20 sessions (smoothed over ±2 minutes; needs 5 earlier sessions) |
 
-### 4.3 Quotes and liquidity (`liquidity`, 34)
+### 4.3 Quotes and liquidity (`liquidity`, 46)
 
 | Feature | Definition |
 |---|---|
@@ -161,7 +161,7 @@ February.
 
 **One-standard-error rule.** With about 500,000 training rows, the held-out
 error keeps falling very slowly as the penalty shrinks, so the minimum-error
-lasso keeps almost every feature (99 of 108 in a first trial). Penalties and the
+lasso keeps almost every feature (99 of 108 in a trial with 60-minute windows). Penalties and the
 number of forward steps are therefore chosen with the one-standard-error rule
 (ISL §6.1.3): the sparsest candidate whose held-out error is within one standard
 error of the best. Neighbouring minutes overlap heavily, so the standard error

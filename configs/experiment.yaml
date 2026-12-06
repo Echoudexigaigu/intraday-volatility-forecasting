@@ -19,8 +19,8 @@ data:
 
 features:
   windows: [1, 5, 15, 30]            # 4.1 log returns, realized volatility, midpoint returns, cross-asset averages
-  rolling_windows: [5, 15, 30, 60]   # ranges, highs/lows, activity and spread statistics, imbalance (window experiment)
-  long_window: 60                    # long window of the short/long volatility ratios (window experiment)
+  rolling_windows: [5, 15, 30, 60, 120, 240]  # ranges, highs/lows, activity and spread statistics, imbalance (window experiment)
+  long_window: 240                   # long window of the short/long volatility ratios (window experiment)
   ratio_short_windows: [5, 15]
   spread_change_lags: [1, 5]
   tod_lookback_days: 20              # sessions used for the same-time-of-day volume profile
