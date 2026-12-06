@@ -3,6 +3,15 @@ data:
   processed_dir: data/processed
   feature_dir: data/features
   assets: [ABR, AMZN, ASML, BA, COIN, GS, NET, NFLX, NIO, NKE, NVDA, TGP, TSLA, UAL, UBS, USX, ZNGA]
+  calendar: XNYS
+  trade_fill_minutes: null  # no age cap for trade-price RV carry within a session
+  quote_fill_minutes: 3
+  # Known #NAME? records in the supplied files: trade, bid, ask counts.
+  known_invalid_timestamps:
+    AMZN: [0, 1, 1]
+    NFLX: [1, 1, 1]
+    NKE: [0, 1, 1]
+  excluded_intervals: {}  # asset -> list of [local start, exclusive end] confirmed halts/outages
   frequency: 1min
   timezone: America/New_York
   session_open: "09:30"
@@ -21,9 +30,14 @@ validation:
   strategy: expanding_window
   n_folds: 4
   purge_minutes: horizon
-  # Set date boundaries after inspecting actual dataset coverage.
-  final_test_start: null
-  fold_boundaries: null
+  # Shared chronological folds; the end date of every interval is exclusive.
+  final_test_start: "2021-07-01"
+  final_test_end_exclusive: "2021-08-01"
+  fold_boundaries:
+    - ["2021-03-01", "2021-04-01"]
+    - ["2021-04-01", "2021-05-01"]
+    - ["2021-05-01", "2021-06-01"]
+    - ["2021-06-01", "2021-07-01"]
   leave_one_asset_out: true
 
 models:
