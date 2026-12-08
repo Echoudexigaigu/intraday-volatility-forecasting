@@ -59,6 +59,9 @@ def run_regression(label, enabled=False, **options):
     signature = {"build": build.name, "argv": argv, "settings": settings,
                  "experiment_config": cfg,
                  "selected": yaml.safe_load((root / "configs/selected_features.yaml").read_text())}
+    # JSON converts numeric YAML mapping keys (e.g. horizon 5) to strings.
+    # Compare the same JSON representation when writing and reloading pointers.
+    signature = json.loads(json.dumps(signature))
     if enabled:
         env = dict(os.environ, OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
                    OMP_NUM_THREADS=str(options.get("n_jobs", settings["n_jobs"])),
