@@ -1,0 +1,181 @@
+"""Bounded development experiments for notebooks 06--08.
+
+All fit statistics use outer training only. MF operates on unknown missing
+derived predictors, never on raw prices, volume, or targets. Existing upstream
+business rules are not silently altered.
+"""
+import numpy as np
+import pandas as pd
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import average_precision_score, brier_score_loss, recall_score
+from .notebook_tools import context
+from .features.build import feature_dir, load_feature_table, load_bars, build_feature_table, feature_config
+from .validation import expanding_window_folds
+from .models.baseline import benchmark
+from .metrics import regression_metrics, variance_floor, variance_predictions
+from .strategies import FeatureTransform
+from .train import tune_pooled, fit_predict
+from scripts.run_regression import load_panel
+
+
+def dev_split(h=15, fold_name="fold_2", epsilon=None, window=None):
+    root,cfg,s,build=context()
+    if epsilon is not None:
+        s["epsilon"]=float(epsilon)
+    if window is None:
+        table,groups=load_feature_table(feature_dir(root,cfg,build.name))
+    else:
+        table,groups=build_feature_table(load_bars(build,cfg["data"]["assets"]),feature_config(cfg,**window))
+    d=load_panel(cfg,h,s["epsilon"],table,build,False)
+    fold=next(f for f in expanding_window_folds(d.timestamp,h,cfg) if f.name==fold_name)
+    tr,va=d.loc[fold.train].copy(),d.loc[fold.score].copy()
+    counts=tr.groupby("asset").size()
+    va=va.loc[va.asset.map(counts).fillna(0)>=s["min_train_rows"]].copy()
+    return tr,va,groups,s
+
+
+def score_regression(tr,va,cols,s,h,kind="ridge",chosen=None):
+    chosen=chosen or tune_pooled(tr,cols,kind,h,s)
+    pred,cal,_=fit_predict(tr,va,cols,"pooled",kind,h,s,chosen)
+    base,mean,_=benchmark(tr,va,s["epsilon"])
+    floor=variance_floor(tr.rv,s["variance_floor_quantile"])
+    return regression_metrics(va.rv,pred,base,mean,s["epsilon"],floor,
+                              variance_predictions(pred,s["epsilon"],cal),s["reference_epsilon"])
+
+
+def window_comparison(h=15,fold_name="fold_2",epsilon=None):
+    _,cfg,_,_=context()
+    rows=[]
+    for label,window in [("short",{"windows":[1,5],"rolling_windows":[5],"long_window":5,
+                                  "ratio_short_windows":[1]}),
+                         ("full",None)]:
+        tr,va,g,s=dev_split(h,fold_name,epsilon,window)
+        rows.append({"window":label,"horizon":h,"fold":fold_name,"features":len(g),
+                     **score_regression(tr,va,list(g),s,h)})
+    return pd.DataFrame(rows)
+
+
+class CrossAssetMF:
+    """Regularized alternating least squares over observed cells.
+    Transform each timestamp independently with frozen asset loadings.
+    """
+    def __init__(self,rank=3,reg=.1,iterations=8,seed=42):
+        self.rank,self.reg,self.iterations,self.seed=rank,reg,iterations,seed
+
+    def _solve(self,x,v):
+        m=np.isfinite(x)
+        a=np.einsum("ti,ij,ik->tjk",m.astype(float),v,v,optimize=True)
+        a+=self.reg*np.eye(v.shape[1])[None,:,:]
+        rhs=np.nan_to_num(x,nan=0.)@v
+        return np.linalg.solve(a,rhs[...,None])[...,0]
+
+    def fit(self,wide):
+        self.assets=list(wide.columns)
+        x=wide.to_numpy(float)
+        self.center=np.nanmedian(x,axis=0)
+        self.center=np.where(np.isfinite(self.center),self.center,0.)
+        self.scale=np.nanstd(x,axis=0)
+        self.scale=np.where(np.isfinite(self.scale)&(self.scale>1e-12),self.scale,1.)
+        x=(x-self.center)/self.scale
+        k=min(self.rank,len(self.assets))
+        v=np.random.default_rng(self.seed).normal(0,.1,(len(self.assets),k))
+        for _ in range(self.iterations):
+            u=self._solve(x,v)
+            v=self._solve(x.T,u)
+        self.v=v
+        return self
+
+    def transform(self,wide):
+        x=wide.reindex(columns=self.assets).to_numpy(float)
+        z=(x-self.center)/self.scale
+        guess=(self._solve(z,self.v)@self.v.T)*self.scale+self.center
+        # Few observed peers -> historical per-asset median.
+        guess=np.where((np.isfinite(z).sum(1)>=self.rank)[:,None],guess,self.center[None,:])
+        return pd.DataFrame(np.where(np.isfinite(x),x,guess),index=wide.index,columns=self.assets)
+
+
+def mf_experiment(h=15,fold_name="fold_2",epsilon=None,rank=3):
+    tr,va,groups,s=dev_split(h,fold_name,epsilon)
+    cols=list(groups)
+    candidates=[c for c in cols if (c.startswith("rv_") or c.startswith("spread_mean_") or c.startswith("spread_std_"))
+                and .001<=tr[c].isna().mean()<=.5]
+    if not candidates:
+        return pd.DataFrame(),pd.DataFrame(),[]
+    # Only derived-feature missingness; no raw liquidity fabrication.
+    a,b=tr.copy(),va.copy()
+    rec=[]
+    rng=np.random.default_rng(s["seed"])
+    for c in candidates:
+        w=tr.pivot(index="timestamp",columns="asset",values=c)
+        z=va.pivot(index="timestamp",columns="asset",values=c)
+        mf=CrossAssetMF(rank=rank).fit(w)
+        raw=z.reindex(columns=mf.assets).to_numpy(float)
+        observed=np.isfinite(raw)
+        mask=observed&(rng.random(raw.shape)<.1)
+        masked=pd.DataFrame(np.where(mask,np.nan,raw),index=z.index,columns=mf.assets)
+        reconstructed=mf.transform(masked).to_numpy()
+        if mask.any():
+            rec.append({"feature":c,"masked_cells":int(mask.sum()),
+                        "mf_rmse":float(np.sqrt(np.mean((raw[mask]-reconstructed[mask])**2))),
+                        "median_rmse":float(np.sqrt(np.mean((raw[mask]-np.broadcast_to(mf.center,raw.shape)[mask])**2)))})
+        for d,wide in [(a,w),(b,z)]:
+            filled=mf.transform(wide).stack(future_stack=True)
+            keys=pd.MultiIndex.from_frame(d[["timestamp","asset"]])
+            values=filled.reindex(keys).to_numpy()
+            d[c]=d[c].fillna(pd.Series(values,index=d.index))
+    # All methods use the same indicator columns when enabled.
+    indicators=[]
+    for c in candidates:
+        n="missing__"+c
+        indicators.append(n)
+        for d,original in [(tr,tr),(va,va),(a,tr),(b,va)]:
+            d[n]=original[c].isna().astype(float)
+    chosen=tune_pooled(tr,cols,"ridge",h,s)
+    rows=[]
+    for method,x,y,features in [("median",tr,va,cols),("median_indicator",tr,va,cols+indicators),
+                                ("mf",a,b,cols),("mf_indicator",a,b,cols+indicators)]:
+        rows.append({"method":method,"rank":rank,"fold":fold_name,"horizon":h,
+                     **score_regression(x,y,features,s,h,chosen=chosen)})
+    return pd.DataFrame(rows),pd.DataFrame(rec),candidates
+
+
+def loao_experiment(h=15,fold_name="fold_2",epsilon=None,assets=None):
+    tr,va,groups,s=dev_split(h,fold_name,epsilon)
+    # Remove all cross-asset inputs to ensure held-out asset never enters train features.
+    cols=[c for c in groups if groups[c]!="cross_asset"]
+    rows=[]
+    for asset in assets or sorted(va.asset.unique()):
+        a,b=tr.loc[tr.asset!=asset],va.loc[va.asset==asset]
+        if b.empty or len(a)<s["min_train_rows"]:
+            continue
+        # Same feature set, pooled Ridge, each protocol independently tuned on its train.
+        seen=score_regression(tr,b,cols,s,h)
+        unseen=score_regression(a,b,cols,s,h)
+        for label,r in [("seen",seen),("unseen",unseen)]:
+            rows.append({"asset":asset,"protocol":label,"horizon":h,"fold":fold_name,**r})
+        print("LOAO",asset,flush=True)
+    return pd.DataFrame(rows)
+
+
+def classification_experiment(h=15,fold_name="fold_2",epsilon=None):
+    from xgboost import XGBClassifier
+    tr,va,groups,s=dev_split(h,fold_name,epsilon)
+    cols=list(groups)
+    q=tr.groupby("asset").rv.quantile(.9)
+    y=(tr.rv>tr.asset.map(q)).astype(int)
+    z=(va.rv>va.asset.map(q)).astype(int)
+    prep=FeatureTransform("pooled",scale=True).fit(tr[cols],tr.asset)
+    x=prep.transform(tr[cols],tr.asset)
+    w=prep.transform(va[cols],va.asset)
+    models={"logistic_l2":LogisticRegression(C=1,max_iter=1000),
+            "logistic_l1":LogisticRegression(C=1,penalty="l1",solver="liblinear",max_iter=1000),
+            "xgboost":XGBClassifier(n_estimators=200,max_depth=3,learning_rate=.05,
+                         tree_method="hist",device=s["device"],n_jobs=s["n_jobs"],random_state=s["seed"])}
+    rows,probs=[],[]
+    for name,m in models.items():
+        m.fit(x,y)
+        p=m.predict_proba(w)[:,1]
+        rows.append({"model":name,"pr_auc_ap":average_precision_score(z,p),"brier":brier_score_loss(z,p),
+                     "recall_at_0.5":recall_score(z,p>=.5,zero_division=0),"prevalence":z.mean(),"n":len(z)})
+        probs.append(va[["asset","timestamp"]].assign(model=name,label=z.to_numpy(),probability=p))
+    return pd.DataFrame(rows),pd.concat(probs,ignore_index=True)
