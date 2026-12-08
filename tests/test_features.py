@@ -110,6 +110,8 @@ def test_cross_asset_average_excludes_the_target_asset():
     later = stamp + pd.Timedelta(minutes=1)
     assert np.isnan(loo[(later, "A")])        # no other asset observed
     assert loo[(later, "B")] == 5.0           # B itself is missing; A is the only other asset
+    assert (later, "C") not in loo.index      # no origin for C at this timestamp
+    assert len(loo) == len(table)
 
 
 def fold_config(start, end):

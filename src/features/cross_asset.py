@@ -19,8 +19,10 @@ def leave_one_out_mean(table, column):
     total, count = wide.sum(axis=1), wide.notna().sum(axis=1)
     own_total = wide.fillna(0).rsub(total, axis=0)
     own_count = wide.notna().astype(int).rsub(count, axis=0)
-    loo = (own_total / own_count.where(own_count > 0)).stack()
-    return loo.rename(f"xa_{column}")
+    # Preserve undefined averages for real origin rows; do not invent asset-time keys.
+    loo = (own_total / own_count.where(own_count > 0)).stack(future_stack=True)
+    keys = pd.MultiIndex.from_frame(table[["timestamp", "asset"]])
+    return loo.reindex(keys).rename(f"xa_{column}")
 
 
 def cross_asset_features(table, cfg):
