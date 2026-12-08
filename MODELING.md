@@ -64,3 +64,9 @@ Do not run July repeatedly to choose models. Default epsilon is provisional.
 - No MF, high-volatility classification, LOAO or block bootstrap implementation
   in this initial core modeling stage. Missingness assumptions in upstream
   features are unchanged pending audit. Run audit and tests before making claims.
+
+## Interactive notebook workflow
+
+Open JupyterLab on the VM using loopback and an SSH tunnel. Start at 04_model_pilot.ipynb, then 05_regression.ipynb, 06_feature_ablation.ipynb, 07_imputation.ipynb, 08_generalization.ipynb, and 09_final_evaluation.ipynb. All expensive run switches are False by default. Run cells top to bottom; enable one experiment at a time. Set the switch back to False to reload saved core results without retraining. Update modeling.yaml after the epsilon pilot and keep the chosen epsilon consistent.
+
+Figures are saved to results/figures/modeling and tables to results/notebooks. Core CLI outputs and pointers retain build/configuration provenance; extra exploratory CSVs use fixed filenames and should be regenerated when changing settings. No July run until the final protocol is explicitly frozen in notebook 09. MF uses a conservative eligibility proxy and full-grid peer features; the random-mask and downstream Ridge experiments are pilots, not evidence that missingness is MNAR. LOAO uses no cross-asset predictors and pooled Ridge. Classification uses fixed provisional hyperparameters. Feature importances of fitted core models, block masking and full structural-missingness policy remain extensions.

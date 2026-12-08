@@ -8,7 +8,7 @@ def paired_day_bootstrap(a, b, draws=2000, seed=42):
     if len(d)!=len(a) or len(d)!=len(b) or not np.allclose(d.y_a,d.y_b):
         raise ValueError("Predictions must use identical support and target")
     diff=(d.y_a-d.pred_a)**2-(d.y_b-d.pred_b)**2
-    daily=pd.DataFrame({"day":d.timestamp.dt.date,"diff":diff}).groupby("day").diff.agg(["sum","count"])
+    daily=pd.DataFrame({"day":d.timestamp.dt.date,"diff":diff}).groupby("day")["diff"].agg(["sum","count"])
     n=len(daily)
     if n<2:
         raise ValueError("At least two trading days required")

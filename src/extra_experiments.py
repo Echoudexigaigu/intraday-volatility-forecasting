@@ -14,7 +14,9 @@ from .validation import expanding_window_folds
 from .models.baseline import benchmark
 from .metrics import regression_metrics, variance_floor, variance_predictions
 from .strategies import FeatureTransform
-from .train import tune_pooled, fit_predict
+from .train import tune_pooled, fit_predict, matrices, predict
+from .models.linear import make_linear
+from .metrics import residual_calibration
 from scripts.run_regression import load_panel
 
 
@@ -101,17 +103,41 @@ def mf_experiment(h=15,fold_name="fold_2",epsilon=None,rank=3):
                 and .001<=tr[c].isna().mean()<=.5]
     if not candidates:
         return pd.DataFrame(),pd.DataFrame(),[]
-    # Only derived-feature missingness; no raw liquidity fabrication.
+    # Peer availability must not depend on future label validity. Use the complete
+    # scheduled predictor grid, not the subset with observed future RV.
+    root,cfg,_,build=context()
+    full,_=load_feature_table(feature_dir(root,cfg,build.name))
+    bounds=next(f for f in expanding_window_folds(full.timestamp,h,cfg) if f.name==fold_name)
+    full=full.loc[full.timestamp<bounds.end,["asset","timestamp",*candidates]].copy()
+    flags=[]
+    for asset in cfg["data"]["assets"]:
+        raw=pd.read_parquet(build/"bars"/(asset+".parquet"),
+            columns=["asset","timestamp","has_trade","trade_close","has_bid","has_ask","excluded_interval"])
+        flags.append(raw.loc[raw.timestamp<bounds.end])
+    full=full.merge(pd.concat(flags,ignore_index=True),on=["asset","timestamp"],validate="one_to_one")
+    # Conservative eligibility proxy, not a claim of identified missingness cause.
+    # Exclude open/cold-start rows, excluded intervals, and absent trade origins.
+    minutes=full.timestamp.dt.hour*60+full.timestamp.dt.minute
+    open_hour,open_min=map(int,cfg["data"]["session_open"].split(":"))
+    eligible=full.has_trade & full.trade_close.gt(0) & ~full.excluded_interval
     a,b=tr.copy(),va.copy()
     rec=[]
     rng=np.random.default_rng(s["seed"])
     for c in candidates:
-        w=tr.pivot(index="timestamp",columns="asset",values=c)
-        z=va.pivot(index="timestamp",columns="asset",values=c)
+        lag=int(c.rsplit("_",1)[1])
+        ok=eligible & (minutes>=open_hour*60+open_min+lag)
+        if c.startswith("spread_"):
+            ok &= full.has_bid | full.has_ask
+        grid=full[["timestamp","asset",c]].copy()
+        grid[c]=grid[c].replace([np.inf,-np.inf],np.nan)
+        fit_rows=grid.timestamp<bounds.start
+        w=grid.loc[fit_rows].pivot(index="timestamp",columns="asset",values=c)
+        z=grid.loc[~fit_rows].pivot(index="timestamp",columns="asset",values=c)
         mf=CrossAssetMF(rank=rank).fit(w)
         raw=z.reindex(columns=mf.assets).to_numpy(float)
-        observed=np.isfinite(raw)
-        mask=observed&(rng.random(raw.shape)<.1)
+        valid=full.assign(eligible=ok).pivot(index="timestamp",columns="asset",values="eligible")
+        valid_z=valid.reindex(index=z.index,columns=mf.assets).fillna(False).to_numpy(bool)
+        mask=np.isfinite(raw)&valid_z&(rng.random(raw.shape)<.1)
         masked=pd.DataFrame(np.where(mask,np.nan,raw),index=z.index,columns=mf.assets)
         reconstructed=mf.transform(masked).to_numpy()
         if mask.any():
@@ -119,9 +145,9 @@ def mf_experiment(h=15,fold_name="fold_2",epsilon=None,rank=3):
                         "mf_rmse":float(np.sqrt(np.mean((raw[mask]-reconstructed[mask])**2))),
                         "median_rmse":float(np.sqrt(np.mean((raw[mask]-np.broadcast_to(mf.center,raw.shape)[mask])**2)))})
         for d,wide in [(a,w),(b,z)]:
-            filled=mf.transform(wide).stack(future_stack=True)
+            filled=mf.transform(wide).where(valid.reindex(index=wide.index,columns=mf.assets).fillna(False))
             keys=pd.MultiIndex.from_frame(d[["timestamp","asset"]])
-            values=filled.reindex(keys).to_numpy()
+            values=filled.stack(future_stack=True).reindex(keys).to_numpy()
             d[c]=d[c].fillna(pd.Series(values,index=d.index))
     # All methods use the same indicator columns when enabled.
     indicators=[]
@@ -134,8 +160,17 @@ def mf_experiment(h=15,fold_name="fold_2",epsilon=None,rank=3):
     rows=[]
     for method,x,y,features in [("median",tr,va,cols),("median_indicator",tr,va,cols+indicators),
                                 ("mf",a,b,cols),("mf_indicator",a,b,cols+indicators)]:
+        # Fixed penalty selected on original training data; avoid estimating inner
+        # calibration on MF features fitted using the entire outer train.
+        xx,zz=matrices(x,y,features,"pooled","ridge",s)
+        model=make_linear("ridge",chosen["alpha"],len(x)).fit(xx,x.y)
+        pred=predict(model,zz,s["epsilon"])
+        base,mean,_=benchmark(tr,va,s["epsilon"])
+        floor=variance_floor(tr.rv,s["variance_floor_quantile"])
         rows.append({"method":method,"rank":rank,"fold":fold_name,"horizon":h,
-                     **score_regression(x,y,features,s,h,chosen=chosen)})
+                     "epsilon":s["epsilon"],
+                     **regression_metrics(va.rv,pred,base,mean,s["epsilon"],floor,
+                     reference_epsilon=s["reference_epsilon"])})
     return pd.DataFrame(rows),pd.DataFrame(rec),candidates
 
 
