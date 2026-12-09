@@ -1,4 +1,4 @@
-"""Tests of validation_part/protocol.py: the single implementation of PDF section 6.
+"""Tests of src/intraday_vol/validation/protocol.py: the single implementation of PDF section 6.
 
 They need no data. The panel is synthetic but shaped like the real one: regular sessions only
 (09:30 to 15:59, weekdays), four assets with uneven coverage (one complete; one that starts on
@@ -12,10 +12,10 @@ import pandas as pd
 import pytest
 import yaml
 
-from src.features.targets import make_targets
-from src.train import temporal_inner
-from src.validation import inner_split
-from validation_part.protocol import (
+from intraday_vol.features.targets import make_targets
+from intraday_vol.models.fit import temporal_inner
+from intraday_vol.validation.folds import inner_split
+from intraday_vol.validation.protocol import (
     THIN_SCORE_DAYS,
     audit,
     common_scoring,
@@ -214,7 +214,7 @@ def test_support_thresholds_are_pinned_at_their_edges(train_rows, score_days, st
 
 
 def test_common_scoring_equals_the_inline_rule_of_the_regression_runner(dev, dev_folds):
-    """scripts/run_regression.py keeps scored rows of assets with enough training rows."""
+    """src/intraday_vol/models/run_regression.py keeps scored rows of assets with enough training rows."""
     data = dev[15]
     for f in dev_folds[15]:
         train, eligible = data.loc[f.train], data.loc[f.score]

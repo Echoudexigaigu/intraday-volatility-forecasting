@@ -13,8 +13,15 @@ activity in the window.
 """
 import numpy as np
 
-from .activity import activity_matrix, day_observed
-from .panel import ffill, lag, rolling_max, rolling_mean, rolling_std, rolling_sum
+from intraday_vol.features.activity import activity_matrix, day_observed
+from intraday_vol.features.panel import (
+    ffill,
+    lag,
+    rolling_max,
+    rolling_mean,
+    rolling_std,
+    rolling_sum,
+)
 
 
 def spread_and_mid(bars, panel):

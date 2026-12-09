@@ -1,6 +1,6 @@
 """Why do sparse assets lose most strict labels? Measure it on development rows.
 
-    .venv/bin/python validation_part/label_coverage.py        # from the repository root
+    .venv/bin/python -m intraday_vol.studies.label_coverage        # from the repository root
 
 For every asset and horizon H this reports the share of minutes that carry a label under
   strict    (the build's `rv_fwd_H`: origin and all H+1 prices are observed trades),
@@ -13,18 +13,13 @@ validation_part/reports/01-label-coverage.csv. Rows from the final split are nev
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.data.ingest import active_build  # noqa: E402
-from validation_part.protocol import load_configs  # noqa: E402
-from validation_part.verify_protocol import read_development  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.data.ingest import active_build
+from intraday_vol.validation.protocol import load_configs
+from intraday_vol.validation.verify import read_development
 
 
 def longest_runs(has_trade, day):

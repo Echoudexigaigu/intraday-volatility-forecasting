@@ -1,8 +1,8 @@
 """Stage 04 driver: HAR-RV, ensemble and SHAP inputs on the development folds.
 
-    .venv/bin/python validation_part/run_tracks.py har_table      # HAR regressors (July filtered)
-    .venv/bin/python validation_part/run_tracks.py run            # 12 tasks, one per horizon x fold
-    .venv/bin/python validation_part/report_tracks.py             # tables, figures, tests
+    .venv/bin/python -m intraday_vol.studies.run_tracks har_table      # HAR regressors (July filtered)
+    .venv/bin/python -m intraday_vol.studies.run_tracks run            # 12 tasks, one per horizon x fold
+    .venv/bin/python -m intraday_vol.studies.report_tracks             # tables, figures, tests
 
 Each task writes, in data/processed/stage04/, `pred_h{h}_{fold}.parquet` (forecasts of the baseline,
 XGBoost, ridge, ensemble, HAR and per-asset HAR on the scored rows), `metrics_...csv` and
@@ -13,20 +13,16 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing as mp
-import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.data.ingest import active_build  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
-from validation_part import tracks  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.data.ingest import active_build
+from intraday_vol.studies import model_study as ms
+from intraday_vol.studies import tracks
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

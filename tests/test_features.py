@@ -3,12 +3,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.features.build import KEYS, build_feature_table
-from src.features.cross_asset import leave_one_out_mean
-from src.features.panel import SessionPanel, rolling_mean, trailing_profile
-from src.features.price import realized_vol
-from src.features.selection import cumulative_top, one_standard_error
-from src.validation import expanding_window_folds, inner_split
+from intraday_vol.features.build import KEYS, build_feature_table
+from intraday_vol.features.cross_asset import leave_one_out_mean
+from intraday_vol.features.panel import SessionPanel, rolling_mean, trailing_profile
+from intraday_vol.features.price import realized_vol
+from intraday_vol.features.selection import cumulative_top, one_standard_error
+from intraday_vol.validation.folds import expanding_window_folds, inner_split
 
 ZONE = "America/New_York"
 CFG = dict(windows=[1, 5, 15, 30], rolling_windows=[5, 15, 30, 60], long_window=60,

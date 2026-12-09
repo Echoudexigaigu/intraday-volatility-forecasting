@@ -1,7 +1,7 @@
 """Stage 02 library: the team's models run through the validation protocol, nothing re-derived.
 
-Folds, inner split and coverage come from `validation_part.protocol`; models, tuning, scaling and
-scoring are imported from `src.train`, `src.metrics` and `src.models` (the models owner's code,
+Folds, inner split and coverage come from `intraday_vol.validation.protocol`; models, tuning, scaling and
+scoring are imported from `intraday_vol.models.fit`, `intraday_vol.evaluation.metrics` and `intraday_vol.models` (the models owner's code,
 unchanged). What this module adds: a development panel that never reads July, the zero-RV and
 epsilon policy (D-017), feature selection nested inside each training fold (D-018), the model
 selection rule (D-016) and the frozen-configuration files.
@@ -12,30 +12,26 @@ training rows of one fold. Scored rows are only used to score.
 from __future__ import annotations
 
 import json
-import sys
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.data.ingest import active_build  # noqa: E402
-from src.features import selection as sel  # noqa: E402
-from src.features.build import build_feature_table, feature_config, feature_dir  # noqa: E402
-from src.metrics import (  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.data.ingest import active_build
+from intraday_vol.evaluation.metrics import (
     regression_metrics,
     residual_calibration,
     variance_floor,
     variance_predictions,
 )
-from src.models.baseline import benchmark, historical_rv  # noqa: E402
-from src.train import strategy_predictions, temporal_inner, tune_pooled  # noqa: E402
-from validation_part.protocol import common_scoring, load_configs, protocol_folds  # noqa: E402
+from intraday_vol.features import selection as sel
+from intraday_vol.features.build import build_feature_table, feature_config, feature_dir
+from intraday_vol.models.baseline import benchmark, historical_rv
+from intraday_vol.models.fit import strategy_predictions, temporal_inner, tune_pooled
+from intraday_vol.validation.protocol import common_scoring, load_configs, protocol_folds
 
 FAMILY = {"ridge": "linear", "lasso": "linear", "xgboost": "tree"}
 MODELS = ["ridge", "lasso", "xgboost"]

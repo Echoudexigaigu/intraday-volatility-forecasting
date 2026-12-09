@@ -1,11 +1,11 @@
 """Stage 05 driver: matrix-factorization imputation and the time-of-day adjustment (D-026).
 
-    .venv/bin/python validation_part/run_extra.py anatomy      # where the missing cells are
-    .venv/bin/python validation_part/run_extra.py recon        # MF against the median, hidden cells
-    .venv/bin/python validation_part/run_extra.py fills        # MF values per fold (narrow, wide)
-    .venv/bin/python validation_part/run_extra.py run mf mf_wide tod   # frozen pipeline per panel
-    .venv/bin/python validation_part/run_extra.py run control --horizons 5 --folds fold_4
-    .venv/bin/python validation_part/report_extra.py           # tables, figures
+    .venv/bin/python -m intraday_vol.studies.run_extra anatomy      # where the missing cells are
+    .venv/bin/python -m intraday_vol.studies.run_extra recon        # MF against the median, hidden cells
+    .venv/bin/python -m intraday_vol.studies.run_extra fills        # MF values per fold (narrow, wide)
+    .venv/bin/python -m intraday_vol.studies.run_extra run mf mf_wide tod   # frozen pipeline per panel
+    .venv/bin/python -m intraday_vol.studies.run_extra run control --horizons 5 --folds fold_4
+    .venv/bin/python -m intraday_vol.studies.report_extra           # tables, figures
 
 A task is one (variant, horizon, fold); it writes
 `data/processed/stage05/{variant}_h{h}_{fold}.parquet` (forecasts of the frozen members and of the
@@ -18,20 +18,16 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing as mp
-import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.data.ingest import active_build  # noqa: E402
-from validation_part import extra_tracks as et  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.data.ingest import active_build
+from intraday_vol.studies import extra_tracks as et
+from intraday_vol.studies import model_study as ms
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

@@ -1,4 +1,4 @@
-"""Protocol tests for src/validation.py and the July lock (PDF section 6).
+"""Protocol tests for src/intraday_vol/validation/folds.py and the July lock (PDF section 6).
 
 They use the real `configs/experiment.yaml` and synthetic one-minute origins, so no data
 is needed. `tests/test_features.py` already checks one 15-minute purge around a custom
@@ -12,8 +12,8 @@ import pandas as pd
 import pytest
 import yaml
 
-from scripts.run_regression import load_panel, run
-from src.validation import expanding_window_folds, period_bounds
+from intraday_vol.models.run_regression import load_panel, run
+from intraday_vol.validation.folds import expanding_window_folds, period_bounds
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG = yaml.safe_load((ROOT / "configs/experiment.yaml").read_text())

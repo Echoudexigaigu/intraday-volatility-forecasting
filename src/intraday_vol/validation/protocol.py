@@ -2,8 +2,8 @@
 
 Everything in the validation part (and, if the owners adopt it, the models and the feature
 selection) takes its folds, its inner split and its coverage rule from here. Nothing is
-re-implemented: the outer folds and the purge come from `src.validation.expanding_window_folds`,
-the inner split from `src.train.temporal_inner`. This module adds what was missing: one inner
+re-implemented: the outer folds and the purge come from `intraday_vol.validation.folds.expanding_window_folds`,
+the inner split from `intraday_vol.models.fit.temporal_inner`. This module adds what was missing: one inner
 split with a cut shared by all assets, a refusal to build a development panel that reaches July,
 an audit of every rule, a coverage rule for uneven assets, and a fingerprint of the folds.
 
@@ -26,7 +26,7 @@ R5  Inner split: inside the training rows of each fold, the last `inner_fraction
     on the training rows of the fold only (PDF section 6).
 R6  July: development panels may not contain a window that reaches July (`development_guard`).
 R7  Coverage: an asset is scored in a fold only if it has at least `min_train_rows` training rows
-    (the rule of scripts/run_regression.py). It is flagged `thin` when it has fewer than
+    (the rule of src/intraday_vol/models/run_regression.py). It is flagged `thin` when it has fewer than
     THIN_SCORE_DAYS scored trading days and `short_history` when it trained on fewer than
     SHORT_TRAIN_DAYS days. Flags report; they do not change which rows are scored, so results
     stay comparable with the models owner's runs.
@@ -41,10 +41,10 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from src.train import temporal_inner
-from src.validation import expanding_window_folds
+from intraday_vol.config import ROOT
+from intraday_vol.models.fit import temporal_inner
+from intraday_vol.validation.folds import expanding_window_folds
 
-ROOT = Path(__file__).resolve().parents[1]
 THIN_SCORE_DAYS = 5     # about one trading week; my choice, recorded as D-011
 SHORT_TRAIN_DAYS = 20   # about one trading month of training history; same record
 
@@ -84,7 +84,7 @@ def development_guard(data, horizon, cfg):
     reaching = (data.timestamp + pd.Timedelta(minutes=horizon) >= july).sum()
     if reaching:
         raise ValueError(f"{int(reaching)} rows have a target window reaching July; "
-                         "development panels must drop them (scripts.run_regression.load_panel)")
+                         "development panels must drop them (intraday_vol.models.run_regression.load_panel)")
 
 
 def protocol_folds(data, horizon, cfg, settings, include_test=False):
@@ -111,7 +111,7 @@ def protocol_folds(data, horizon, cfg, settings, include_test=False):
 
 
 def common_scoring(data, fold, min_train_rows):
-    """R7: score rows of assets with enough training rows (scripts/run_regression.py rule)."""
+    """R7: score rows of assets with enough training rows (src/intraday_vol/models/run_regression.py rule)."""
     data = data.reset_index(drop=True)
     counts = data.loc[fold.train].groupby("asset").size()
     enough = data.asset.map(counts).fillna(0).to_numpy() >= min_train_rows

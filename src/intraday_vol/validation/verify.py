@@ -1,6 +1,6 @@
 """Run the validation protocol on the active preprocessing build and write the report tables.
 
-    .venv/bin/python validation_part/verify_protocol.py        # from the repository root
+    .venv/bin/python -m intraday_vol.validation.verify        # from the repository root
 
 Reads data/processed/CURRENT.json and, for every asset, the strict labels and the bar keys of the
 rows BEFORE 2021-07-01 only: a parquet filter keeps July out of memory, and the script asserts it.
@@ -9,19 +9,15 @@ validation_part/reports/ : fold table (B8), support per asset (R7) and the inner
 """
 from __future__ import annotations
 
-import sys
 import time
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.data.ingest import active_build  # noqa: E402
-from src.validation import inner_split  # noqa: E402
-from validation_part.protocol import (  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.data.ingest import active_build
+from intraday_vol.validation.folds import inner_split
+from intraday_vol.validation.protocol import (
     audit,
     common_scoring,
     fold_fingerprint,

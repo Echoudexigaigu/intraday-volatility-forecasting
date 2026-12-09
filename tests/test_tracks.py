@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from validation_part import tracks
+from intraday_vol.studies import tracks
 
 TZ = "America/New_York"
 
@@ -165,7 +165,7 @@ class StubContext:
 
 
 def test_ensemble_is_the_plain_mean_of_the_two_tuned_members():
-    from validation_part import model_study as ms
+    from intraday_vol.studies import model_study as ms
     ctx = StubContext()
     row = ms.FoldContext.ensemble(ctx, "pooled", "all")
     np.testing.assert_allclose(ctx.last_result.pred, [2.0, 4.0])
@@ -181,9 +181,9 @@ def test_frozen_files_hold_the_stage_04_choice():
 
     import pandas as pd
 
-    from validation_part import final_run as fr
-    from validation_part import model_study as ms
-    from validation_part import report_study as rs
+    from intraday_vol.studies import model_study as ms
+    from intraday_vol.studies import report_study as rs
+    from intraday_vol.validation import final as fr
     chosen = pd.read_csv(fr.ROOT / "validation_part/reports/04-selection.csv")
     chosen = chosen[(chosen.candidate_set == "with HAR and ensemble") & chosen.chosen]
     xgboost = {"model": "xgboost", "strategy": "pooled", "features": "all"}
@@ -201,14 +201,14 @@ def test_frozen_files_hold_the_stage_04_choice():
 
 
 def test_stage02_spec_prefers_the_replaced_entry():
-    from validation_part import report_study as rs
+    from intraday_vol.studies import report_study as rs
     assert rs.stage02_spec({"spec": {"model": "a"}}) == {"model": "a"}
     assert rs.stage02_spec({"spec": {"model": "ensemble"},
                             "replaces": {"spec": {"model": "xgboost"}}}) == {"model": "xgboost"}
 
 
 def test_complexity_order_of_the_stage_04_candidates():
-    from validation_part import model_study as ms
+    from intraday_vol.studies import model_study as ms
     c = ms.complexity
     assert c("xgboost", "pooled", "all") == (1, 0, 1, 1)          # unchanged from stage 02
     assert c("har", "pooled", "fixed") < c("lasso", "pooled", "nested")
@@ -220,8 +220,8 @@ def test_complexity_order_of_the_stage_04_candidates():
 def test_frozen_files_name_a_spec_the_final_run_can_execute():
     import json
 
-    from validation_part import final_run as fr
-    from validation_part import model_study as ms
+    from intraday_vol.studies import model_study as ms
+    from intraday_vol.validation import final as fr
     for h in (5, 15, 30):
         frozen = json.loads((fr.FROZEN / f"h{h}.json").read_text())
         spec = frozen["spec"]

@@ -1,9 +1,14 @@
 import numpy as np
 import pandas as pd
-from src.models.baseline import historical_rv, benchmark
-from src.strategies import FeatureTransform
-from src.metrics import regression_metrics, variance_predictions, residual_calibration
-from src.train import temporal_inner, fit_predict
+
+from intraday_vol.evaluation.metrics import (
+    regression_metrics,
+    residual_calibration,
+    variance_predictions,
+)
+from intraday_vol.models.baseline import historical_rv
+from intraday_vol.models.fit import fit_predict, temporal_inner
+from intraday_vol.models.strategies import FeatureTransform
 
 
 def test_strict_baseline_no_overnight_or_future():

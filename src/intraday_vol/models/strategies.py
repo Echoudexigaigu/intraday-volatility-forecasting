@@ -1,6 +1,5 @@
 """Train-only median and scaling; asset-aware ID is a separate input."""
 import numpy as np
-import pandas as pd
 
 
 class FeatureTransform:

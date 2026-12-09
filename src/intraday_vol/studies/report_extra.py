@@ -1,6 +1,6 @@
 """Stage 05 report: tables and figures of the two extra tracks (D-026), from `run_extra.py` output.
 
-    .venv/bin/python validation_part/report_extra.py
+    .venv/bin/python -m intraday_vol.studies.report_extra
 
 Reference = the frozen model's stage 04 forecasts (`data/processed/stage04/pred_h*_fold_*.parquet`:
 XGBoost at H = 5, the ridge + XGBoost mean at H = 15, 30). Variant = the same pipeline refitted on
@@ -9,22 +9,19 @@ the modified panel. Negative differences mean the variant is better.
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
 
 import matplotlib
 
+from intraday_vol.config import ROOT
+
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from validation_part import extra_tracks as et  # noqa: E402
-from validation_part import tracks  # noqa: E402
-from validation_part.report_tracks import BLUE, GRID, INK, MUTED, ORANGE, md, style  # noqa: E402
+from intraday_vol.studies import extra_tracks as et
+from intraday_vol.studies import tracks
+from intraday_vol.studies.report_tracks import BLUE, GRID, INK, MUTED, ORANGE, md, style
 
 OUT = ROOT / "validation_part" / "reports"
 HORIZONS, FOLDS = [5, 15, 30], ["fold_1", "fold_2", "fold_3", "fold_4"]

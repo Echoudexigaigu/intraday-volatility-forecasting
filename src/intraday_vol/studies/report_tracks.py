@@ -1,6 +1,6 @@
 """Stage 04 report: tables, figures and tests of the four extra tracks.
 
-    .venv/bin/python validation_part/report_tracks.py
+    .venv/bin/python -m intraday_vol.studies.report_tracks
 
 Reads what run_tracks.py wrote (data/processed/stage04/) and the stage 02 fold metrics. Writes
 `reports/04-*.csv`, `04-*.md` and `04-fig-*.png`, and prints the numbers quoted in
@@ -15,19 +15,18 @@ from pathlib import Path
 
 import matplotlib
 
+from intraday_vol.config import ROOT
+
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.data.ingest import active_build  # noqa: E402
-from src.features.build import feature_dir  # noqa: E402
-from src.statistical_tests import paired_day_bootstrap  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
-from validation_part import tracks  # noqa: E402
+from intraday_vol.data.ingest import active_build
+from intraday_vol.evaluation.significance import paired_day_bootstrap
+from intraday_vol.features.build import feature_dir
+from intraday_vol.studies import model_study as ms
+from intraday_vol.studies import tracks
 
 OUT = ROOT / "validation_part" / "reports"
 HORIZONS, FOLDS = [5, 15, 30], ["fold_1", "fold_2", "fold_3", "fold_4"]
@@ -521,7 +520,7 @@ def main():
         freeze(chosen, table)
     sig, check = significance(preds)
     print("== significance\n", sig.round(4).to_string(index=False))
-    print("== cross-check against src.statistical_tests\n", check.to_string(index=False))
+    print("== cross-check against intraday_vol.evaluation.significance\n", check.to_string(index=False))
     groups = feature_groups()
     imp, fam = shap_tables(groups)
     print("== families\n", fam.round(3).to_string(index=False))

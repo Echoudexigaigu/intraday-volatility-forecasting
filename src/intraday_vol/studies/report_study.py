@@ -1,8 +1,8 @@
 """Stage 02 tables, figures and frozen files, from the CSVs that run_study.py wrote.
 
-    .venv/bin/python validation_part/report_study.py policy   # D-017: choose the policy
-    .venv/bin/python validation_part/report_study.py select   # D-016, tables, figures, frozen files
-    .venv/bin/python validation_part/report_study.py tables | inflation | quotes
+    .venv/bin/python -m intraday_vol.studies.report_study policy   # D-017: choose the policy
+    .venv/bin/python -m intraday_vol.studies.report_study select   # D-016, tables, figures, frozen files
+    .venv/bin/python -m intraday_vol.studies.report_study tables | inflation | quotes
 """
 from __future__ import annotations
 
@@ -10,15 +10,12 @@ import hashlib
 import json
 import subprocess
 import sys
-from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from validation_part import model_study as ms  # noqa: E402
-from validation_part.run_study import collect  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.studies import model_study as ms
+from intraday_vol.studies.run_study import collect
 
 OUT = ROOT / "validation_part" / "reports"
 FROZEN = ROOT / "validation_part" / "frozen"

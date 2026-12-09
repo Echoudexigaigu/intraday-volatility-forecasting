@@ -1,7 +1,7 @@
 """Stage 03 report: tables, figure and summary of the leave-one-asset-out experiment.
 
-    .venv/bin/python validation_part/report_loao.py            # selected model (xgboost)
-    .venv/bin/python validation_part/report_loao.py --model ridge
+    .venv/bin/python -m intraday_vol.studies.report_loao            # selected model (xgboost)
+    .venv/bin/python -m intraday_vol.studies.report_loao --model ridge
 
 Reads the predictions written by run_loao.py (data/processed/stage03/) and the label-coverage
 table of stage 01. Metrics are computed on y = log(rv + 1e-6) over every scored row of an asset
@@ -12,17 +12,13 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.statistical_tests import paired_day_bootstrap  # noqa: E402
-from validation_part import loao  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.evaluation.significance import paired_day_bootstrap
+from intraday_vol.validation import loao
 
 OUT = ROOT / "validation_part" / "reports"
 FEW_LABELS = 0.10      # strict-label share below this marks an asset (a convention, D-023)

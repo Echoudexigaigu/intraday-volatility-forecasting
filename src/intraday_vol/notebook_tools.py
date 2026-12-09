@@ -1,18 +1,18 @@
 """Notebook-facing experiment interface. No work at import time."""
-import os
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
-import yaml
 import matplotlib.pyplot as plt
+import pandas as pd
 import seaborn as sns
+import yaml
 
-from .data.ingest import active_build
-from .features.build import feature_dir, load_feature_table
+from intraday_vol.data.ingest import active_build
+from intraday_vol.features.build import feature_dir, load_feature_table
+
 
 def project_root():
     for p in (Path.cwd(), *Path.cwd().parents):
@@ -70,7 +70,7 @@ def run_regression(label, enabled=False, **options):
         pointer.parent.mkdir(parents=True, exist_ok=True)
         log = pointer.with_suffix(".log")
         with log.open("w") as handle, subprocess.Popen(
-            [sys.executable, "-u", str(root/"scripts/run_regression.py"), *argv],
+            [sys.executable, "-u", "-m", "intraday_vol.models.run_regression", *argv],
             cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, bufsize=1) as proc:
             key = None

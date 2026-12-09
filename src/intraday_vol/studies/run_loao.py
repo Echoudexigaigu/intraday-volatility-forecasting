@@ -1,9 +1,9 @@
 """Stage 03 driver: the leave-one-asset-out experiment. Development folds only (never July).
 
-    .venv/bin/python validation_part/run_loao.py prepare           # xa_* without each asset
-    .venv/bin/python validation_part/run_loao.py run               # the frozen model
-    .venv/bin/python validation_part/run_loao.py run --model ridge # second model, if time allows
-    .venv/bin/python validation_part/report_loao.py                # table, figure, summary
+    .venv/bin/python -m intraday_vol.studies.run_loao prepare           # xa_* without each asset
+    .venv/bin/python -m intraday_vol.studies.run_loao run               # the frozen model
+    .venv/bin/python -m intraday_vol.studies.run_loao run --model ridge # second model, if time allows
+    .venv/bin/python -m intraday_vol.studies.report_loao                # table, figure, summary
 
 Each (model, horizon, fold) task writes predictions and fit records to data/processed/stage03/ and
 is skipped when they exist, so a stopped run resumes. The frozen files give the model, strategy,
@@ -14,20 +14,16 @@ from __future__ import annotations
 import argparse
 import json
 import multiprocessing as mp
-import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.features.build import feature_config  # noqa: E402
-from validation_part import loao  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
-from validation_part.protocol import protocol_folds  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.features.build import feature_config
+from intraday_vol.studies import model_study as ms
+from intraday_vol.validation import loao
+from intraday_vol.validation.protocol import protocol_folds
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

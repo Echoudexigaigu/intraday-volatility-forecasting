@@ -12,7 +12,7 @@ two differ only by a constant; only the moving averages are kept.
 """
 import numpy as np
 
-from .panel import rolling_mean, trailing_profile
+from intraday_vol.features.panel import rolling_mean, trailing_profile
 
 
 def day_observed(bars, panel):

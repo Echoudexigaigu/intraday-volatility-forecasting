@@ -8,11 +8,11 @@
 import numpy as np
 import pandas as pd
 
-from src.features.build import feature_config
-from src.features.cross_asset import cross_asset_features
-from validation_part import loao
-from validation_part import model_study as ms
-from validation_part.protocol import load_configs, protocol_folds
+from intraday_vol.features.build import feature_config
+from intraday_vol.features.cross_asset import cross_asset_features
+from intraday_vol.studies import model_study as ms
+from intraday_vol.validation import loao
+from intraday_vol.validation.protocol import load_configs, protocol_folds
 
 ASSETS = ["AAA", "BBB", "CCC", "DDD"]
 WINDOWS = (1, 5, 15, 30)

@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from .activity import activity_features
-from .calendar import calendar_features
-from .cross_asset import cross_asset_features
-from .liquidity import liquidity_features
-from .panel import SessionPanel
-from .price import price_features
+from intraday_vol.features.activity import activity_features
+from intraday_vol.features.calendar import calendar_features
+from intraday_vol.features.cross_asset import cross_asset_features
+from intraday_vol.features.liquidity import liquidity_features
+from intraday_vol.features.panel import SessionPanel
+from intraday_vol.features.price import price_features
 
 KEYS = ["asset", "timestamp"]
 BUILDERS = {"price": price_features, "activity": activity_features,

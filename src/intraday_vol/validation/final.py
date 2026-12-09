@@ -1,9 +1,9 @@
 """Run the frozen configurations once on the final period (or, to test the path, on a fold).
 
     # the one final run (evaluation owner; refuses a second run):
-    .venv/bin/python validation_part/final_run.py --final-test
+    .venv/bin/python -m intraday_vol.validation.final --final-test
     # the same code path on a development fold, nothing locked, for a check:
-    .venv/bin/python validation_part/final_run.py --dry-fold fold_4
+    .venv/bin/python -m intraday_vol.validation.final --dry-fold fold_4
 
 Reads validation_part/frozen/h{5,15,30}.json (written by report_study.py select), fits each
 frozen model on all rows whose window ends before the final period (feature selection, scaling,
@@ -26,10 +26,8 @@ from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.studies import model_study as ms
 
 FROZEN = ROOT / "validation_part" / "frozen"
 CONTENT = FROZEN / "BUILD_CONTENT.json"

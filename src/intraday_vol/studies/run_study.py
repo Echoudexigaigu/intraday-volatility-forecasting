@@ -1,10 +1,10 @@
 """Stage 02 driver: policy probe, model grid, quote comparison. Development folds only.
 
-    .venv/bin/python validation_part/run_study.py prepare
-    .venv/bin/python validation_part/run_study.py policy
-    .venv/bin/python validation_part/run_study.py grid
-    .venv/bin/python validation_part/run_study.py quotes
-    .venv/bin/python validation_part/report_study.py          # tables, figures, frozen files
+    .venv/bin/python -m intraday_vol.studies.run_study prepare
+    .venv/bin/python -m intraday_vol.studies.run_study policy
+    .venv/bin/python -m intraday_vol.studies.run_study grid
+    .venv/bin/python -m intraday_vol.studies.run_study quotes
+    .venv/bin/python -m intraday_vol.studies.report_study          # tables, figures, frozen files
 
 Each task writes one CSV in data/processed/stage02/ and is skipped when it exists, so a stopped
 run resumes. Folds 1 to 4 only: `fold_contexts` never asks for the final fold.
@@ -13,17 +13,12 @@ from __future__ import annotations
 
 import argparse
 import multiprocessing as mp
-import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
 
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.studies import model_study as ms
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

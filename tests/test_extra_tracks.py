@@ -3,7 +3,7 @@ never overwritten, and the time-of-day adjustment is undone exactly."""
 import numpy as np
 import pandas as pd
 
-from validation_part import extra_tracks as et
+from intraday_vol.studies import extra_tracks as et
 
 TZ = "America/New_York"
 ASSETS = ["A", "B", "C", "D", "E"]

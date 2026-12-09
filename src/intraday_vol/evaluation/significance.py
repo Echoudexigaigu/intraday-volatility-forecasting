@@ -2,6 +2,7 @@
 import numpy as np
 import pandas as pd
 
+
 def paired_day_bootstrap(a, b, draws=2000, seed=42):
     keys=["asset","timestamp"]
     d=a[keys+["y","pred"]].merge(b[keys+["y","pred"]],on=keys,suffixes=("_a","_b"),validate="one_to_one")

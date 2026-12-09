@@ -6,19 +6,14 @@ any result was read.
 """
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.models.baseline import historical_rv  # noqa: E402
-from src.models.boosted import make_boosted  # noqa: E402
-from src.train import matrices, temporal_inner  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.models.baseline import historical_rv
+from intraday_vol.models.boosted import make_boosted
+from intraday_vol.models.fit import matrices, temporal_inner
+from intraday_vol.studies import model_study as ms
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage04"

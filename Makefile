@@ -4,7 +4,7 @@ PY ?= .venv/bin/python
 .PHONY: check compare compare-full
 
 check:            ## lint and every test, no data needed (about 20 seconds)
-	bash validation_part/check.sh
+	bash scripts/check.sh
 
 compare:          ## regenerate the cheap tables and compare them with the reference (about 1 minute)
 	$(PY) tools/compare_reference.py --regenerate

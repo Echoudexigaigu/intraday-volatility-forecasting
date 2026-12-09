@@ -270,60 +270,71 @@
  "regenerate": [
   [
    "python",
-   "validation_part/verify_protocol.py"
+   "-m",
+   "intraday_vol.validation.verify"
   ],
   [
    "python",
-   "validation_part/label_coverage.py"
+   "-m",
+   "intraday_vol.studies.label_coverage"
   ],
   [
    "python",
-   "validation_part/report_study.py",
+   "-m",
+   "intraday_vol.studies.report_study",
    "tables"
   ],
   [
    "python",
-   "validation_part/report_study.py",
+   "-m",
+   "intraday_vol.studies.report_study",
    "inflation"
   ],
   [
    "python",
-   "validation_part/report_study.py",
+   "-m",
+   "intraday_vol.studies.report_study",
    "quotes"
   ],
   [
    "python",
-   "validation_part/report_loao.py",
+   "-m",
+   "intraday_vol.studies.report_loao",
    "--model",
    "xgboost"
   ],
   [
    "python",
-   "validation_part/report_loao.py",
+   "-m",
+   "intraday_vol.studies.report_loao",
    "--model",
    "ridge"
   ],
   [
    "python",
-   "validation_part/baseline_support.py"
+   "-m",
+   "intraday_vol.studies.baseline_support"
   ],
   [
    "python",
-   "validation_part/report_extra.py"
+   "-m",
+   "intraday_vol.studies.report_extra"
   ],
   [
    "python",
-   "validation_part/report_tracks.py"
+   "-m",
+   "intraday_vol.studies.report_tracks"
   ]
  ],
  "build": {
-  "check": "validation_part.final_run:same_content",
+  "check": "intraday_vol.validation.final:same_content",
   "content_file": "validation_part/frozen/BUILD_CONTENT.json"
  },
  "dry_run": {
   "command": [
    "python",
-   "validation_part/final_run.py",
+   "-m",
+   "intraday_vol.validation.final",
    "--dry-fold",
    "fold_4",
    "--jobs",

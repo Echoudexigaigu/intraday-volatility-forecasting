@@ -1,6 +1,6 @@
 """How much does the baseline's fall-back to the training mean flatter the comparison? (stage 06)
 
-    .venv/bin/python validation_part/baseline_support.py        # after run_tracks.py run
+    .venv/bin/python -m intraday_vol.studies.baseline_support        # after run_tracks.py run
 
 The historical-volatility baseline has no forecast where the last H minutes have no volatility;
 the protocol then uses the asset's training mean, so those rows (5, 9, 14 % at H = 5, 15, 30) are
@@ -12,12 +12,12 @@ the model, and R2 against the baseline, on all rows and on the rows where the ba
 observed. Reads the stage 04 forecasts (`data/processed/stage04/`, development folds only).
 Writes `reports/06-baseline-support.csv`.
 """
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
+from intraday_vol.config import ROOT
+
 STAGE04 = ROOT / "data" / "processed" / "stage04"
 REPORTS = ROOT / "validation_part" / "reports"
 FROZEN_COLUMN = {5: "xgboost", 15: "ensemble", 30: "ensemble"}

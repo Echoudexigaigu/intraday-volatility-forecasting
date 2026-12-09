@@ -12,7 +12,14 @@ in the day are comparable with later ones.
 """
 import numpy as np
 
-from .panel import ffill, lag, rolling_count, rolling_max, rolling_min, rolling_sum
+from intraday_vol.features.panel import (
+    ffill,
+    lag,
+    rolling_count,
+    rolling_max,
+    rolling_min,
+    rolling_sum,
+)
 
 
 def log_returns(bars, panel):

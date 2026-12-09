@@ -1,6 +1,6 @@
 """Regularized linear models; penalties are on a per-sample loss scale."""
 import numpy as np
-from sklearn.linear_model import Ridge, Lasso
+from sklearn.linear_model import Lasso, Ridge
 
 
 def make_linear(kind, alpha, n):

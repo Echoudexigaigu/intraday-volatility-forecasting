@@ -1,7 +1,9 @@
 import numpy as np
 import pandas as pd
-from src.extra_experiments import CrossAssetMF
-from src.statistical_tests import paired_day_bootstrap
+
+from intraday_vol.evaluation.significance import paired_day_bootstrap
+from intraday_vol.studies.extra_experiments import CrossAssetMF
+
 
 def test_mf_frozen_and_observed_preserved():
     w=pd.DataFrame([[1.,2.,3.],[2.,4.,6.],[3.,6.,9.],[4.,8.,12.]],columns=list("ABC"))
@@ -23,7 +25,8 @@ def test_paired_day_bootstrap():
 
 def test_notebook_run_reloads_numeric_yaml_keys(tmp_path, monkeypatch):
     import json
-    from src import notebook_tools as nt
+
+    from intraday_vol import notebook_tools as nt
     root = tmp_path
     (root / "configs").mkdir()
     (root / "configs/selected_features.yaml").write_text("horizons:\\n  5: {linear: [rv_5]}\\n".replace("\\n", "\n"))

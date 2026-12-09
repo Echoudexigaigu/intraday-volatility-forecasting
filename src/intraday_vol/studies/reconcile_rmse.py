@@ -1,6 +1,6 @@
 """Why the models owner's notebook RMSE at H = 5 (about 0.59) differs from ours (0.485).
 
-    .venv/bin/python validation_part/reconcile_rmse.py [--jobs 4]
+    .venv/bin/python -m intraday_vol.studies.reconcile_rmse [--jobs 4]
 
 Same rows, same folds, same code (`model_study.fold_contexts`), XGBoost pooled, all features,
 H = 5, folds 1 to 4. Only two things vary, in a 2 x 2 x 2 grid:
@@ -16,16 +16,12 @@ Writes reports/04-reconcile.csv (the grid) and reports/04-reconcile-rows.csv (ro
 from __future__ import annotations
 
 import argparse
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.studies import model_study as ms
 
 OUT = ROOT / "validation_part" / "reports"
 POLICIES = {"keep_1e-8": 1e-8, "drop": 1e-6}

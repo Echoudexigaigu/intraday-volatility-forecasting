@@ -1,6 +1,5 @@
 """Score the common rows overall and by asset, time of day and train-defined regime."""
-import numpy as np
-from .metrics import regression_metrics
+from intraday_vol.evaluation.metrics import regression_metrics
 
 
 def evaluate_predictions(pred, epsilon, floor, reference_epsilon):

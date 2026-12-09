@@ -4,7 +4,6 @@ from itertools import islice
 import numpy as np
 import pandas as pd
 
-
 BLOCKS = {"trade": 0, "bid": 9, "ask": 18}
 FIELDS = ["Dates", "Open", "Close", "High", "Low", "Value", "Volume", "Number Ticks"]
 NAMES = ["open", "close", "high", "low", "value", "volume", "ticks"]

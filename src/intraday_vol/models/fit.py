@@ -1,10 +1,11 @@
 """Core model fitting with purged inner validation and full-window refit."""
 import numpy as np
 import pandas as pd
-from .models.linear import make_linear, choose_one_se
-from .models.boosted import make_boosted
-from .strategies import FeatureTransform
-from .metrics import residual_calibration
+
+from intraday_vol.evaluation.metrics import residual_calibration
+from intraday_vol.models.boosted import make_boosted
+from intraday_vol.models.linear import choose_one_se, make_linear
+from intraday_vol.models.strategies import FeatureTransform
 
 
 def temporal_inner(data, horizon, fraction=.20):
@@ -83,7 +84,7 @@ def fit_predict(train, score, cols, strategy, kind, horizon, settings, chosen):
 
 def strategy_predictions(train, score, cols, strategy, kind, horizon, settings, chosen):
     """Common scoring support supplied by caller. Per-asset models never share rows."""
-    from .metrics import variance_predictions
+    from intraday_vol.evaluation.metrics import variance_predictions
     result = score[["asset", "timestamp", "rv", "y"]].copy()
     result["pred"] = np.nan
     details = []

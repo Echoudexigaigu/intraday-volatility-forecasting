@@ -9,7 +9,7 @@ The build parses every raw file in full, as the team's code does, and writes
 data/processed/builds/<build_id>/ plus the pointer data/processed/CURRENT.json. The July rows it
 contains are not inspected here; development code excludes them (tests/test_validation_protocol.py).
 
-    .venv/bin/python validation_part/build_preprocessing.py            # from the repository root
+    .venv/bin/python -m intraday_vol.data.build_preprocessing            # from the repository root
 """
 from __future__ import annotations
 
@@ -22,7 +22,8 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+from intraday_vol.config import ROOT
+
 NOTEBOOK = ROOT / "notebooks" / "02_preprocessing.ipynb"
 # (cell index, text the cell must contain): setup, coverage functions, build and publish.
 # If a classmate inserts or reorders cells, the run stops instead of executing the wrong code.
@@ -46,7 +47,7 @@ def main():
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
     started = time.time()
     print(f"start    {datetime.now().astimezone().isoformat(timespec='seconds')}")
-    print(f"command  {sys.executable} validation_part/build_preprocessing.py")
+    print(f"command  {sys.executable} src/intraday_vol/data/build_preprocessing.py")
     print(f"commit   {head.stdout.strip()}")
     print(f"python   {platform.python_version()} on {platform.platform()}")
     sys.stdout.flush()

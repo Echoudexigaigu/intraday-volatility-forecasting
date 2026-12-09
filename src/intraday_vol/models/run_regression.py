@@ -2,23 +2,24 @@
 import argparse
 import hashlib
 import json
-import sys
 import time
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import yaml
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-from src.data.ingest import active_build
-from src.features.build import feature_dir, load_feature_table
-from src.models.baseline import historical_rv, benchmark
-from src.metrics import variance_floor, variance_predictions, residual_calibration
-from src.train import tune_pooled, strategy_predictions
-from src.evaluate import evaluate_predictions
-from src.validation import expanding_window_folds
+from intraday_vol.config import ROOT
+from intraday_vol.data.ingest import active_build
+from intraday_vol.evaluation.breakdowns import evaluate_predictions
+from intraday_vol.evaluation.metrics import (
+    residual_calibration,
+    variance_floor,
+    variance_predictions,
+)
+from intraday_vol.features.build import feature_dir, load_feature_table
+from intraday_vol.models.baseline import benchmark, historical_rv
+from intraday_vol.models.fit import strategy_predictions, tune_pooled
+from intraday_vol.validation.folds import expanding_window_folds
 
 
 def load_panel(cfg, horizon, epsilon, table, run_dir, include_test):

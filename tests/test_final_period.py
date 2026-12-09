@@ -14,9 +14,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from validation_part import final_run as fr
-from validation_part import model_study as ms
-from validation_part.protocol import load_configs
+from intraday_vol.studies import model_study as ms
+from intraday_vol.validation import final as fr
+from intraday_vol.validation.protocol import load_configs
 
 TZ = "America/New_York"
 BUILD = "synthetic"

@@ -8,23 +8,18 @@ scaling, tuning, early stopping, variance floor). One more channel is closed: th
 features `xa_*` of a training row average the other assets at the same minute, so they would carry
 a's data into every other asset's row. They are recomputed without a (`xa_without`).
 
-The models owner's code is imported unchanged (`model_study.FoldContext`, `src.train`).
+The models owner's code is imported unchanged (`model_study.FoldContext`, `intraday_vol.models.fit`).
 """
 from __future__ import annotations
-
-import sys
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.features.cross_asset import cross_asset_features  # noqa: E402
-from src.metrics import variance_floor  # noqa: E402
-from src.train import temporal_inner  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.evaluation.metrics import variance_floor
+from intraday_vol.features.cross_asset import cross_asset_features
+from intraday_vol.models.fit import temporal_inner
+from intraday_vol.studies import model_study as ms
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage03"

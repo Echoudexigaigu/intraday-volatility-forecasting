@@ -2,7 +2,7 @@
 
 Two tracks built beside the team's code, never inside it (D-026):
 
-* Track 1 reuses the training owner's `CrossAssetMF` (`src/extra_experiments.py`, imported and not
+* Track 1 reuses the training owner's `CrossAssetMF` (`src/intraday_vol/studies/extra_experiments.py`, imported and not
   edited). His notebook applies it to one fold and one horizon with ridge, on a feature table that
   reaches July; here it fills the development panel of every fold, with loadings fitted on the
   timestamps before the fold's scored period, and the frozen pipeline is refitted on top.
@@ -15,19 +15,15 @@ Nothing here reads a row of July: the panels come from `model_study.load_panel` 
 """
 from __future__ import annotations
 
-import sys
 import time
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from src.extra_experiments import CrossAssetMF  # noqa: E402  (the training owner's class)
-from src.train import strategy_predictions  # noqa: E402
-from validation_part import model_study as ms  # noqa: E402
+from intraday_vol.config import ROOT
+from intraday_vol.models.fit import strategy_predictions
+from intraday_vol.studies import model_study as ms
+from intraday_vol.studies.extra_experiments import CrossAssetMF  # noqa: E402  (the training owner's class)
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage05"
