@@ -5,14 +5,15 @@
    its leave-one-asset-out forecasts, while they do change the pooled fit that saw them.
 3. The scored rows are the held-out asset's rows on the common support of the other models.
 """
+
 import numpy as np
 import pandas as pd
 
-from src.features.build import feature_config
-from src.features.cross_asset import cross_asset_features
-from validation_part import loao
-from validation_part import model_study as ms
-from validation_part.protocol import load_configs, protocol_folds
+from intraday_vol.features.build import feature_config
+from intraday_vol.features.cross_asset import cross_asset_features
+from intraday_vol.studies import model_study as ms
+from intraday_vol.validation import loao
+from intraday_vol.validation.protocol import load_configs, protocol_folds
 
 ASSETS = ["AAA", "BBB", "CCC", "DDD"]
 WINDOWS = (1, 5, 15, 30)
@@ -22,8 +23,9 @@ def raw_table(seed=0):
     """Predictors incl. the inputs of the cross-asset features, labels and past RV."""
     rng = np.random.default_rng(seed)
     cfg, settings = load_configs()
-    stamps = pd.date_range("2021-01-04 09:30", "2021-03-31 15:30", freq="7min",
-                           tz=cfg["data"]["timezone"])
+    stamps = pd.date_range(
+        "2021-01-04 09:30", "2021-03-31 15:30", freq="7min", tz=cfg["data"]["timezone"]
+    )
     minutes = stamps.hour * 60 + stamps.minute
     stamps = stamps[(minutes >= 570) & (minutes < 930)]
     frames = []
@@ -71,10 +73,14 @@ def test_swap_keeps_the_held_out_rows_and_replaces_the_others():
     swapped = loao.swap_xa(data, replacement, "CCC")
     own = (data.asset == "CCC").to_numpy()
     assert swapped.loc[own, "xa_rv_5"].equals(data.loc[own, "xa_rv_5"])
-    assert not np.allclose(swapped.loc[~own, "xa_rv_5"].to_numpy(),
-                           data.loc[~own, "xa_rv_5"].to_numpy(), equal_nan=True)
+    assert not np.allclose(
+        swapped.loc[~own, "xa_rv_5"].to_numpy(),
+        data.loc[~own, "xa_rv_5"].to_numpy(),
+        equal_nan=True,
+    )
     assert swapped.drop(columns=loao.xa_columns(swapped)).equals(
-        data.drop(columns=loao.xa_columns(data)))
+        data.drop(columns=loao.xa_columns(data))
+    )
 
 
 def run(table, cfg, settings, groups_from, held_out="CCC"):
@@ -82,11 +88,22 @@ def run(table, cfg, settings, groups_from, held_out="CCC"):
     folds = protocol_folds(data[loao.KEYS], 5, cfg, settings)
     fold = next(f for f in folds if f.name == "fold_1")
     fcfg = feature_config(cfg)
+
     def loader(asset):
         return loao.xa_without(table, asset, fcfg)
-    pred, fits = loao.fold_predictions(data, fold, 5, settings, ms.POLICIES["drop"], groups,
-                                       {"model": "ridge", "strategy": "pooled", "features": "all"},
-                                       loader, 1, log=lambda *a: None)
+
+    pred, fits = loao.fold_predictions(
+        data,
+        fold,
+        5,
+        settings,
+        ms.POLICIES["drop"],
+        groups,
+        {"model": "ridge", "strategy": "pooled", "features": "all"},
+        loader,
+        1,
+        log=lambda *a: None,
+    )
     return fold, pred, fits
 
 

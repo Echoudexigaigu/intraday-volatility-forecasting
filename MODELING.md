@@ -5,7 +5,7 @@ This branch implements the model stage without replacing preprocessing or featur
 ## Run from the repository root
 
 Use Python with scikit-learn >= 1.2 and XGBoost >= 2.0.
-Run the existing preprocessing notebook and build predictors first, as documented in START_HERE.md and FEATURE_ENGINEERING.md.
+Run the existing preprocessing notebook and build predictors first, as documented in docs/stages/02-data.md and FEATURE_ENGINEERING.md.
 
     python -m pytest -q tests/
     python scripts/run_regression.py --pilot --n-jobs 4

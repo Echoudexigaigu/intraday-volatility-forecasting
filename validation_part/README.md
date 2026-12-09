@@ -1,5 +1,11 @@
 # validation_part: the validation work of this project
 
+> **Since chunk C1 the code lives in the package `src/intraday_vol/`** (install with
+> `pip install -e .`; run modules with `python -m intraday_vol.<module>`). The file names in the
+> table below are the old ones; `docs/PROVENANCE.md` maps each to its new path. Reports, frozen
+> files and logs have not moved yet.
+
+
 My part of the team project is validation (PDF section 6). Everything of mine that is not a test
 or Claude Code configuration is here; classmates' files are never edited.
 
@@ -31,7 +37,6 @@ stage), `DECISIONS.md` (why), `PROPOSALS.md` (for classmates), `DEFENCE_SHEET.md
 | `baseline_support.py` | Stage 06: the frozen model scored on rows where the baseline is observed (`reports/06-baseline-support.csv`) |
 | `reconcile_rmse.py` | Stage 04: scores the same rows under the models owner's and our epsilon and zero-RV rules (why 0.59 against 0.485 at H = 5) |
 | `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
-| `ruff.toml` | Lint settings for the files this part adds |
 
 Other places: `CLAUDE.md` (rules and workflow), `tests/test_validation_protocol.py`,
 `tests/test_protocol_module.py` and `tests/test_claude_hooks.py`, `.claude/hooks/` and
@@ -54,9 +59,9 @@ pytest 9.2.0.
 ## Commands, from the repository root
 
 ```bash
-bash validation_part/check.sh                       # lint + all tests (25 to 90 s, no data)
-.venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
-.venv/bin/python validation_part/verify_protocol.py      # protocol on the build, writes reports/01-*.csv
+bash scripts/check.sh                       # lint + all tests (25 to 90 s, no data)
+.venv/bin/python -m intraday_vol.data.build_preprocessing  # regenerate the build (14 s), needs data/raw
+.venv/bin/python -m intraday_vol.validation.verify      # protocol on the build, writes reports/01-*.csv
 ```
 
 ## Reproducing the numbers
@@ -69,11 +74,11 @@ can choose.
 
 | Numbers | Command | Time | Check against |
 |---|---|---:|---|
-| Tests and lint | `bash validation_part/check.sh` | 25 to 90 s | "check passed" |
-| Build | `validation_part/build_preprocessing.py` | 14 s | 873,210 scheduled and 800,586 trade minutes |
-| Folds, gap, audit | `validation_part/verify_protocol.py` | 3 s | `reports/01-protocol-*.csv` (X-018) |
-| Label coverage | `validation_part/label_coverage.py` | seconds | `reports/01-label-coverage.csv` (X-019) |
-| Frozen path on fold 4 (also checks that the rebuild has the frozen content) | `validation_part/final_run.py --dry-fold fold_4` | 4 min | RMSE 0.5146 / 0.2812 / 0.2386 (X-045) |
+| Tests and lint | `bash scripts/check.sh` | 25 to 90 s | "check passed" |
+| Build | `src/intraday_vol/data/build_preprocessing.py` | 14 s | 873,210 scheduled and 800,586 trade minutes |
+| Folds, gap, audit | `src/intraday_vol/validation/verify.py` | 3 s | `reports/01-protocol-*.csv` (X-018) |
+| Label coverage | `src/intraday_vol/studies/label_coverage.py` | seconds | `reports/01-label-coverage.csv` (X-019) |
+| Frozen path on fold 4 (also checks that the rebuild has the frozen content) | `src/intraday_vol/validation/final.py --dry-fold fold_4` | 4 min | RMSE 0.5146 / 0.2812 / 0.2386 (X-045) |
 | Model grid, tables, frozen files | `run_study.py prepare policy grid quotes`, then `report_study.py select` | 40 min | `reports/02-*` (X-028 to X-031) |
 | Leave-one-asset-out | `run_loao.py prepare`, `run_loao.py run`, `report_loao.py` | 2 h | `reports/03-*` (X-034 to X-036) |
 | HAR, ensemble, tests, SHAP | `run_tracks.py har_table`, `run_tracks.py run`, `report_tracks.py` | 12 min | `reports/04-*` (X-040 to X-044) |

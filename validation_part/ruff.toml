@@ -1,6 +1,0 @@
-# Lint settings for the files added by the validation part only. Classmates' files are not linted.
-line-length = 100
-target-version = "py39"
-
-[lint]
-select = ["E", "F", "W", "B", "I"]

@@ -1,10 +1,11 @@
-"""Tests of validation_part/protocol.py: the single implementation of PDF section 6.
+"""Tests of src/intraday_vol/validation/protocol.py: the single implementation of PDF section 6.
 
 They need no data. The panel is synthetic but shaped like the real one: regular sessions only
 (09:30 to 15:59, weekdays), four assets with uneven coverage (one complete; one that starts on
 2021-02-01; one that starts on 2021-04-14; one nearly empty), and July present so that the final
 fold exists. `tests/test_validation_protocol.py` checks the underlying folds on a continuous grid.
 """
+
 from pathlib import Path
 
 import numpy as np
@@ -12,10 +13,10 @@ import pandas as pd
 import pytest
 import yaml
 
-from src.features.targets import make_targets
-from src.train import temporal_inner
-from src.validation import inner_split
-from validation_part.protocol import (
+from intraday_vol.data.target import make_targets
+from intraday_vol.models.fit import temporal_inner
+from intraday_vol.validation.folds import calendar_month_split
+from intraday_vol.validation.protocol import (
     THIN_SCORE_DAYS,
     audit,
     common_scoring,
@@ -48,11 +49,16 @@ def sessions(first, last, only=None):
 @pytest.fixture(scope="module")
 def full_panel():
     starts = {"FULL": "2021-01-04", "FEB": "2021-02-01", "APR": "2021-04-14"}
-    parts = [pd.DataFrame({"asset": a, "timestamp": sessions(s, "2021-07-30")})
-             for a, s in starts.items()]
+    parts = [
+        pd.DataFrame({"asset": a, "timestamp": sessions(s, "2021-07-30")})
+        for a, s in starts.items()
+    ]
     thin_days = ["2021-06-08", "2021-06-09", "2021-07-08"]
-    parts.append(pd.DataFrame({"asset": "THIN", "timestamp": sessions("2021-06-08", "2021-07-08",
-                                                                       only=thin_days)}))
+    parts.append(
+        pd.DataFrame(
+            {"asset": "THIN", "timestamp": sessions("2021-06-08", "2021-07-08", only=thin_days)}
+        )
+    )
     return pd.concat(parts, ignore_index=True)
 
 
@@ -73,10 +79,11 @@ def dev_folds(dev):
 
 
 def keys(data, mask):
-    return set(zip(data.asset[mask], data.timestamp[mask]))
+    return set(zip(data.asset[mask], data.timestamp[mask], strict=False))
 
 
 # --- R1: the folds of Table 1 and the final split --------------------------------------------
+
 
 def test_four_folds_and_the_final_split_follow_the_pdf_table(full_panel):
     folds = protocol_folds(full_panel, 15, CFG, SETTINGS, include_test=True)
@@ -98,6 +105,7 @@ def test_development_folds_have_no_final_split(dev_folds):
 
 # --- R2, R3, R5, R6: every rule, on the synthetic panel, for each horizon ---------------------
 
+
 @pytest.mark.parametrize("horizon", HORIZONS)
 def test_audit_finds_nothing_for_each_horizon(dev, dev_folds, horizon):
     assert audit(dev[horizon], dev_folds[horizon], horizon, CFG) == []
@@ -116,27 +124,45 @@ def test_gap_between_training_and_validation_is_at_least_h_minutes(dev, dev_fold
         assert data.timestamp[f.score].min() - data.timestamp[f.train].max() >= horizon * MINUTE
         assert not (f.train & f.score).any()
         # also inside the inner split
-        assert (data.timestamp[f.inner_valid].min()
-                - data.timestamp[f.inner_train].max() >= horizon * MINUTE)
+        assert (
+            data.timestamp[f.inner_valid].min() - data.timestamp[f.inner_train].max()
+            >= horizon * MINUTE
+        )
 
 
 LEAKS = [
-    ("a training window reaches the period start",
-     lambda f, t, folds: setattr(f, "train", f.train | (
-         (t >= f.start) & (t < f.start + pd.Timedelta(days=3))).to_numpy())),
-    ("training and scored rows overlap",
-     lambda f, t, folds: setattr(f, "train", f.train | f.score)),
-    ("the inner split touches the outer validation rows",
-     lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | f.score)),
-    ("inner training and validation overlap",
-     lambda f, t, folds: setattr(f, "inner_train", f.inner_train | f.inner_valid)),
-    ("an inner row lies outside the training rows",
-     lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | folds[2].score)),
-    ("a scored window leaves its period",
-     lambda f, t, folds: setattr(f, "score", f.score | folds[2].score)),
-    ("an inner validation row precedes the cut",
-     lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | (
-         f.train & (t < f.inner_cut).to_numpy()))),
+    (
+        "a training window reaches the period start",
+        lambda f, t, folds: setattr(
+            f, "train", f.train | ((t >= f.start) & (t < f.start + pd.Timedelta(days=3))).to_numpy()
+        ),
+    ),
+    (
+        "training and scored rows overlap",
+        lambda f, t, folds: setattr(f, "train", f.train | f.score),
+    ),
+    (
+        "the inner split touches the outer validation rows",
+        lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | f.score),
+    ),
+    (
+        "inner training and validation overlap",
+        lambda f, t, folds: setattr(f, "inner_train", f.inner_train | f.inner_valid),
+    ),
+    (
+        "an inner row lies outside the training rows",
+        lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | folds[2].score),
+    ),
+    (
+        "a scored window leaves its period",
+        lambda f, t, folds: setattr(f, "score", f.score | folds[2].score),
+    ),
+    (
+        "an inner validation row precedes the cut",
+        lambda f, t, folds: setattr(
+            f, "inner_valid", f.inner_valid | (f.train & (t < f.inner_cut).to_numpy())
+        ),
+    ),
 ]
 
 
@@ -154,15 +180,19 @@ def test_audit_names_a_gap_below_h_minutes_and_an_inner_block_that_reaches_its_c
     folds = protocol_folds(data, 15, CFG, SETTINGS)
     assert audit(data, folds, 15, CFG) == []
     f = folds[0]
-    f.train = f.train | ((data.timestamp >= f.start - 5 * MINUTE)
-                         & (data.timestamp < f.start)).to_numpy()
+    f.train = (
+        f.train | ((data.timestamp >= f.start - 5 * MINUTE) & (data.timestamp < f.start)).to_numpy()
+    )
     found = audit(data, folds, 15, CFG)
     assert any("gap between training and scoring is below H" in p for p in found)
     assert any("a per-asset gap is below H" in p for p in found)
     folds = protocol_folds(data, 15, CFG, SETTINGS)
     g = folds[0]
-    g.inner_train = g.inner_train | ((data.timestamp >= g.inner_cut - 5 * MINUTE)
-                                     & (data.timestamp < g.inner_cut)).to_numpy() & g.train
+    g.inner_train = (
+        g.inner_train
+        | ((data.timestamp >= g.inner_cut - 5 * MINUTE) & (data.timestamp < g.inner_cut)).to_numpy()
+        & g.train
+    )
     assert any("reaches the inner validation block" in p for p in audit(data, folds, 15, CFG))
 
 
@@ -198,11 +228,14 @@ def small_panel(train_rows, score_days):
     return pd.DataFrame({"asset": "X", "timestamp": train.append(score)})
 
 
-@pytest.mark.parametrize("train_rows,score_days,status", [
-    (30, 5, "evaluable"),            # exactly the minimum of training rows and of scored days
-    (29, 5, "unevaluable_train"),    # one training row short
-    (30, 4, "thin"),                 # one scored day short
-])
+@pytest.mark.parametrize(
+    "train_rows,score_days,status",
+    [
+        (30, 5, "evaluable"),  # exactly the minimum of training rows and of scored days
+        (29, 5, "unevaluable_train"),  # one training row short
+        (30, 4, "thin"),  # one scored day short
+    ],
+)
 def test_support_thresholds_are_pinned_at_their_edges(train_rows, score_days, status):
     data = small_panel(train_rows, score_days)
     folds = protocol_folds(data, 15, CFG, SETTINGS)
@@ -214,7 +247,7 @@ def test_support_thresholds_are_pinned_at_their_edges(train_rows, score_days, st
 
 
 def test_common_scoring_equals_the_inline_rule_of_the_regression_runner(dev, dev_folds):
-    """scripts/run_regression.py keeps scored rows of assets with enough training rows."""
+    """models/run_regression.py keeps scored rows of assets with enough training rows."""
     data = dev[15]
     for f in dev_folds[15]:
         train, eligible = data.loc[f.train], data.loc[f.score]
@@ -255,6 +288,7 @@ def test_naive_timestamps_and_duplicate_rows_are_refused(dev):
 
 
 # --- R5: one inner split, argued from the existing code ---------------------------------------
+
 
 @pytest.mark.parametrize("horizon", HORIZONS)
 def test_inner_split_is_temporal_inner_on_the_pooled_training_rows(dev, dev_folds, horizon):
@@ -311,15 +345,16 @@ def test_calendar_month_inner_split_leaves_late_assets_without_inner_training(de
     """The measurement behind decision D-011: why the last calendar month is not the protocol."""
     data, h = dev[15], 15
     fold_1 = dev_folds[h][0]
-    month_train, month_valid = inner_split(data.timestamp, fold_1.train, h)
+    month_train, month_valid = calendar_month_split(data.timestamp, fold_1.train, h)
     feb = (data.asset == "FEB").to_numpy()
-    assert (fold_1.train & feb).sum() > 0                 # FEB has February training rows
-    assert (month_train & feb).sum() == 0                 # but no inner training row (all held out)
-    assert (fold_1.inner_train & feb).sum() > 0           # the protocol keeps some
+    assert (fold_1.train & feb).sum() > 0  # FEB has February training rows
+    assert (month_train & feb).sum() == 0  # but no inner training row (all held out)
+    assert (fold_1.inner_train & feb).sum() > 0  # the protocol keeps some
     assert (fold_1.inner_valid & feb).sum() > 0
 
 
 # --- B6: identical folds across runs, row orders and models -----------------------------------
+
 
 @pytest.mark.parametrize("horizon", HORIZONS)
 def test_folds_are_identical_across_runs_row_orders_and_models(dev, dev_folds, horizon):
@@ -339,8 +374,16 @@ def test_folds_are_identical_across_runs_row_orders_and_models(dev, dev_folds, h
 def test_fingerprint_changes_when_the_protocol_changes(dev, dev_folds):
     data = dev[15]
     reference = fold_fingerprint(data, dev_folds[15])
-    moved = {**CFG, "validation": {**CFG["validation"], "fold_boundaries": [
-        ["2021-03-02", "2021-04-01"], *CFG["validation"]["fold_boundaries"][1:]]}}
+    moved = {
+        **CFG,
+        "validation": {
+            **CFG["validation"],
+            "fold_boundaries": [
+                ["2021-03-02", "2021-04-01"],
+                *CFG["validation"]["fold_boundaries"][1:],
+            ],
+        },
+    }
     assert fold_fingerprint(data, protocol_folds(data, 15, moved, SETTINGS)) != reference
     wider = {**SETTINGS, "inner_fraction": 0.4}
     assert fold_fingerprint(data, protocol_folds(data, 15, CFG, wider)) != reference
@@ -351,6 +394,7 @@ def test_fingerprint_changes_when_the_protocol_changes(dev, dev_folds):
 
 
 # --- R4: windows never cross a session, a missing minute or an excluded interval -------------
+
 
 def toy_bars(drop=(), excluded=()):
     stamps = []
@@ -398,22 +442,28 @@ def test_unsorted_bars_are_refused():
 
 # --- R7: assets that start late or are nearly empty -------------------------------------------
 
+
 @pytest.mark.parametrize("horizon", HORIZONS)
 def test_uneven_coverage_gets_a_status_in_every_fold(dev, dev_folds, horizon):
-    table = support_table(dev[horizon], dev_folds[horizon], horizon, ASSETS,
-                          SETTINGS["min_train_rows"])
+    table = support_table(
+        dev[horizon], dev_folds[horizon], horizon, ASSETS, SETTINGS["min_train_rows"]
+    )
     status = table.pivot(index="asset", columns="fold", values="status")
     assert status.loc["FULL"].tolist() == ["evaluable"] * 4
-    assert status.loc["FEB"].tolist() == ["evaluable"] * 4   # starts 2021-02-01
+    assert status.loc["FEB"].tolist() == ["evaluable"] * 4  # starts 2021-02-01
     # starts 2021-04-14: nothing to train on before March or April, then enough from May
-    assert status.loc["APR"].tolist() == ["unevaluable_train", "unevaluable_train",
-                                          "evaluable", "evaluable"]
+    assert status.loc["APR"].tolist() == [
+        "unevaluable_train",
+        "unevaluable_train",
+        "evaluable",
+        "evaluable",
+    ]
     # two June days only: it trains on nothing before June and is scored thinly in June
     assert status.loc["THIN"].tolist() == ["unevaluable_train"] * 4
     short = table.pivot(index="asset", columns="fold", values="short_history")
     assert short.loc["FULL"].tolist() == [False] * 4
-    assert short.loc["FEB"].tolist() == [False] * 4      # 20 February sessions: not short
-    assert bool(short.loc["APR", "fold_3"])              # 13 sessions of history in April
+    assert short.loc["FEB"].tolist() == [False] * 4  # 20 February sessions: not short
+    assert bool(short.loc["APR", "fold_3"])  # 13 sessions of history in April
 
 
 def test_an_asset_with_history_but_few_scored_days_is_thin_not_dropped():
@@ -426,8 +476,9 @@ def test_an_asset_with_history_but_few_scored_days_is_thin_not_dropped():
     assert cell.score_days == 2 < THIN_SCORE_DAYS and cell.status == "thin"
     # an asset with no scored row at all is unevaluable, whatever its history
     no_score = data[data.timestamp < pd.Timestamp("2021-03-01", tz=ZONE)].reset_index(drop=True)
-    cell = support_table(no_score, protocol_folds(no_score, 15, CFG, SETTINGS), 15, ["X"],
-                         SETTINGS["min_train_rows"]).iloc[0]
+    cell = support_table(
+        no_score, protocol_folds(no_score, 15, CFG, SETTINGS), 15, ["X"], SETTINGS["min_train_rows"]
+    ).iloc[0]
     assert cell.status == "unevaluable_score"
 
 
@@ -436,8 +487,8 @@ def test_common_scoring_removes_assets_without_training_rows(dev, dev_folds):
     fold_2 = dev_folds[15][1]
     mask = common_scoring(data, fold_2, SETTINGS["min_train_rows"])
     scored = set(data.asset[mask])
-    assert "APR" in set(data.asset[fold_2.score])        # APR has April rows to score...
-    assert scored == {"FULL", "FEB"}                     # ...but no training rows, so it is dropped
+    assert "APR" in set(data.asset[fold_2.score])  # APR has April rows to score...
+    assert scored == {"FULL", "FEB"}  # ...but no training rows, so it is dropped
     assert not (mask & ~fold_2.score).any()
 
 

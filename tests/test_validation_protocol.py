@@ -1,9 +1,10 @@
-"""Protocol tests for src/validation.py and the July lock (PDF section 6).
+"""Protocol tests for src/intraday_vol/validation/folds.py and the July lock (PDF section 6).
 
 They use the real `configs/experiment.yaml` and synthetic one-minute origins, so no data
 is needed. `tests/test_features.py` already checks one 15-minute purge around a custom
 boundary; these tests check the configured folds, every horizon and the July lock.
 """
+
 from argparse import Namespace
 from pathlib import Path
 
@@ -12,8 +13,8 @@ import pandas as pd
 import pytest
 import yaml
 
-from scripts.run_regression import load_panel, run
-from src.validation import expanding_window_folds, period_bounds
+from intraday_vol.models.run_regression import load_panel, run
+from intraday_vol.validation.folds import expanding_window_folds, period_bounds
 
 ROOT = Path(__file__).resolve().parents[1]
 CFG = yaml.safe_load((ROOT / "configs/experiment.yaml").read_text())
@@ -27,8 +28,9 @@ MINUTE = pd.Timedelta(minutes=1)
 @pytest.fixture(scope="module")
 def origins():
     """Every minute from 2021-01-04 to 2021-08-02, as one origin per minute."""
-    return pd.Series(pd.date_range("2021-01-04", "2021-08-03", freq="min", tz=ZONE,
-                                   inclusive="left"))
+    return pd.Series(
+        pd.date_range("2021-01-04", "2021-08-03", freq="min", tz=ZONE, inclusive="left")
+    )
 
 
 def all_folds(origins, horizon, include_test=True):
@@ -37,8 +39,12 @@ def all_folds(origins, horizon, include_test=True):
 
 def test_configured_periods_follow_the_pdf_table():
     bounds = CFG["validation"]["fold_boundaries"]
-    assert bounds == [["2021-03-01", "2021-04-01"], ["2021-04-01", "2021-05-01"],
-                      ["2021-05-01", "2021-06-01"], ["2021-06-01", "2021-07-01"]]
+    assert bounds == [
+        ["2021-03-01", "2021-04-01"],
+        ["2021-04-01", "2021-05-01"],
+        ["2021-05-01", "2021-06-01"],
+        ["2021-06-01", "2021-07-01"],
+    ]
     assert CFG["validation"]["final_test_start"] == "2021-07-01"
     assert CFG["validation"]["final_test_end_exclusive"] == "2021-08-01"
     assert CFG["validation"]["n_folds"] == len(bounds)
@@ -51,7 +57,11 @@ def test_default_folds_are_the_four_months_and_never_the_july_test():
     assert names_and_bounds[-1][2] == JULY
     t = pd.Series(pd.date_range("2021-01-04", periods=5, freq="D", tz=ZONE))
     assert [f.name for f in expanding_window_folds(t, 5, CFG)] == [
-        "fold_1", "fold_2", "fold_3", "fold_4"]
+        "fold_1",
+        "fold_2",
+        "fold_3",
+        "fold_4",
+    ]
 
 
 def test_the_july_fold_exists_only_on_request_and_comes_last(origins):
@@ -63,10 +73,17 @@ def test_the_july_fold_exists_only_on_request_and_comes_last(origins):
 def test_period_boundaries_are_local_midnights_across_the_march_dst_change():
     # New York moves to summer time on 2021-03-14, inside fold_1's month. A boundary built
     # as a fixed UTC offset would be an hour off for every later period.
-    hours = {name: start.utcoffset() / pd.Timedelta(hours=1)
-             for name, start, _ in period_bounds(CFG, include_test=True)}
-    assert hours == {"fold_1": -5.0, "fold_2": -4.0, "fold_3": -4.0, "fold_4": -4.0,
-                     "july_test": -4.0}
+    hours = {
+        name: start.utcoffset() / pd.Timedelta(hours=1)
+        for name, start, _ in period_bounds(CFG, include_test=True)
+    }
+    assert hours == {
+        "fold_1": -5.0,
+        "fold_2": -4.0,
+        "fold_3": -4.0,
+        "fold_4": -4.0,
+        "july_test": -4.0,
+    }
     for _, start, end in period_bounds(CFG, include_test=True):
         assert (start.hour, start.minute) == (0, 0) and (end.hour, end.minute) == (0, 0)
 
@@ -122,7 +139,7 @@ def test_boundary_origins_are_excluded_exactly(origins, horizon):
 @pytest.mark.parametrize("horizon", HORIZONS)
 def test_training_windows_expand_and_scored_periods_never_overlap(origins, horizon):
     folds = all_folds(origins, horizon)
-    for earlier, later in zip(folds, folds[1:]):
+    for earlier, later in zip(folds, folds[1:], strict=False):
         assert (earlier.train <= later.train).all() and later.train.sum() > earlier.train.sum()
         assert not (earlier.score & later.score).any()
         assert earlier.end == later.start
@@ -154,8 +171,9 @@ def synthetic_build(tmp_path, stamps):
     (tmp_path / "bars").mkdir()
     (tmp_path / "features").mkdir()
     keys = pd.DataFrame({"asset": "A", "timestamp": stamps})
-    bars = keys.assign(trade_close=100.0 + np.arange(len(stamps)) * 0.01, has_trade=True,
-                       excluded_interval=False)
+    bars = keys.assign(
+        trade_close=100.0 + np.arange(len(stamps)) * 0.01, has_trade=True, excluded_interval=False
+    )
     bars.to_parquet(tmp_path / "bars/A.parquet", index=False)
     keys.assign(rv_fwd_5=0.01).to_parquet(tmp_path / "features/targets.parquet", index=False)
     return keys.assign(f=1.0)

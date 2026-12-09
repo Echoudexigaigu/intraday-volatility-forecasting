@@ -10,6 +10,7 @@ pass. A CSV that differs passes only if every numeric cell agrees to a relative 
 other cell is equal. Intentional changes are logged in `reference/CHANGES.md` and edit
 `expected.json`. Nothing here reads a row of the final period: the build check cuts at July.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,8 +34,9 @@ DRY_RTOL = 1e-8  # the frozen path runs threaded XGBoost; sums may differ in the
 
 def git_show(path: str) -> bytes:
     """The bytes of `path` at the reference tag."""
-    return subprocess.run(["git", "show", f"{BASE_TAG}:{path}"], cwd=ROOT, capture_output=True,
-                          check=True).stdout
+    return subprocess.run(
+        ["git", "show", f"{BASE_TAG}:{path}"], cwd=ROOT, capture_output=True, check=True
+    ).stdout
 
 
 def csv_difference(reference: bytes, current: bytes, rtol: float = RTOL) -> str | None:
@@ -47,8 +49,9 @@ def csv_difference(reference: bytes, current: bytes, rtol: float = RTOL) -> str 
     for column in a.columns:
         x, y = a[column], b[column]
         if pd.api.types.is_numeric_dtype(x) and pd.api.types.is_numeric_dtype(y):
-            if not np.allclose(x.to_numpy(float), y.to_numpy(float), rtol=rtol, atol=1e-12,
-                               equal_nan=True):
+            if not np.allclose(
+                x.to_numpy(float), y.to_numpy(float), rtol=rtol, atol=1e-12, equal_nan=True
+            ):
                 worst = float(np.nanmax(np.abs(x.to_numpy(float) - y.to_numpy(float))))
                 return f"column {column} differs (largest absolute difference {worst:.3g})"
         elif not x.fillna("").astype(str).equals(y.fillna("").astype(str)):
@@ -102,8 +105,10 @@ def check_dry_run(spec: dict) -> str | None:
         if hit.empty:
             problems.append(f"no row for H={row['horizon']} {row['model']}")
         elif not np.isclose(hit.rmse_log.iloc[0], row["value"], rtol=DRY_RTOL, atol=0):
-            problems.append(f"H={row['horizon']} {row['model']}: {hit.rmse_log.iloc[0]!r} "
-                            f"against {row['value']!r}")
+            problems.append(
+                f"H={row['horizon']} {row['model']}: {hit.rmse_log.iloc[0]!r} "
+                f"against {row['value']!r}"
+            )
     return "; ".join(problems) or None
 
 
@@ -111,10 +116,14 @@ def init() -> None:
     """Record every generated table of the reference tag; keeps the other keys if present."""
     old = json.loads(EXPECTED.read_text()) if EXPECTED.exists() else {}
     listing = ["git", "ls-tree", "-r", "--name-only", BASE_TAG, "validation_part/reports"]
-    names = subprocess.run(listing, cwd=ROOT, capture_output=True, text=True,
-                           check=True).stdout.split()
-    tables = [{"base_path": n, "path": n, "sha256": hashlib.sha256(git_show(n)).hexdigest()}
-              for n in names if n.endswith((".csv", ".json"))]
+    names = subprocess.run(
+        listing, cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.split()
+    tables = [
+        {"base_path": n, "path": n, "sha256": hashlib.sha256(git_show(n)).hexdigest()}
+        for n in names
+        if n.endswith((".csv", ".json"))
+    ]
     EXPECTED.parent.mkdir(exist_ok=True)
     EXPECTED.write_text(json.dumps({**old, "tag": BASE_TAG, "tables": tables}, indent=1) + "\n")
     print("wrote", EXPECTED, len(tables), "tables")
