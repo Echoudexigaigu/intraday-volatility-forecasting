@@ -3,7 +3,9 @@
 IEOR 4525 team project (forecast log realized volatility over the next 5, 15 and 30 minutes for
 17 assets). The team repository holds everyone's work; **my part is validation (PDF section 6)**.
 Everything I add lives beside classmates' work: `validation_part/` (logs and reports), `tests/`,
-`.claude/`. Current state, always read first: @validation_part/STATUS.md
+`.claude/`. This file is written for the validation owner's own sessions (it is first person);
+classmates' sessions can ignore its workflow. Current state, always read first:
+@validation_part/STATUS.md
 
 ## Commands (run from the repository root)
 
@@ -32,7 +34,9 @@ Mac run `brew install libomp`. Always call `.venv/bin/python`, never a bare `pyt
 - Raw data and July are guarded by two hooks (`.claude/hooks/`). They are wired only in my personal,
   uncommitted `.claude/settings.local.json`, never in the shared settings, so they do not affect
   classmates or the evaluation owner. Wiring to copy: `.claude/hooks/settings.local.example.json`.
-  To run July on purpose, start Claude Code with `ALLOW_FINAL_TEST=1`.
+  To run July on purpose, start Claude Code with `ALLOW_FINAL_TEST=1`. The hooks are guards
+  against accidents, not a sandbox: a flag hidden in a shell variable, a path built at run time or
+  a script that writes are not seen. They call `python3`, which must exist on the PATH.
 
 ## Stage workflow (one stage per session, branch `val/NN-<slug>`, one pull request into `validation`)
 
@@ -81,7 +85,7 @@ Willard, validation me. Merging into `main` is a team decision; do not prepare i
   "selected" feature scores on those folds are optimistic. Windows were also chosen on March to June.
 - `scripts/run_regression.py:59` defines the "regime" from the realized `rv` (the outcome).
 - Zero-RV rows are dropped for feature selection but kept for modelling, with epsilon 1e-8 so
-  `y = log(1e-8) = -18.4`. Epsilon is provisional (`configs/modeling.yaml`).
+  `y = log(1e-8) = -18.4`. Epsilon is provisional (`configs/modeling.yaml:1-2`).
 - `--final-test` has no guard against being run twice.
 - `src/extra_experiments.py` imports from `scripts/`; scripts use `sys.path` edits. Run from the
   repository root with `python -m pytest`.

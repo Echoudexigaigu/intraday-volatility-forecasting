@@ -17,7 +17,7 @@ the models.
 | # | Criterion | How it is shown |
 |---|---|---|
 | A1 | The diff against `validation` contains only added files | `git diff --name-status validation...val/00-setup` |
-| A2 | One command runs lint and the whole test suite without the data and passes | `bash validation_part/check.sh` on an export that has no `data/raw`, output shown |
+| A2 | One command runs lint and the whole test suite without the data and passes | `bash validation_part/check.sh` on the working tree and on an export of `HEAD` with `data/raw` removed, output shown |
 | A3 | Each new validation test fails when the behaviour it guards is broken | `validation_part/mutation_check.py`, output shown |
 | A4 | The two hooks block what they should and allow ordinary work | `tests/test_claude_hooks.py` plus one live probe |
 | A5 | `CLAUDE.md` is short and holds commands, data rules, July rule, fold rules, workflow, classmate rule, gotchas | read it |
@@ -33,7 +33,8 @@ no change to `.gitignore` or `requirements.txt`, no merge preparation for `main`
 
 ## 2. Research (read 2026-12-08)
 
-Pages were opened and read in full by fetch subagents, not only searched. No page shows a
+Pages were opened and read by fetch subagents, not only searched (exceptions listed at the end
+of this section; their summaries could not be checked from the repository). No page shows a
 publication date; scikit-learn's page is the 1.9.1 documentation. Sections the fetchers could only
 summarise are flagged.
 
@@ -61,31 +62,45 @@ What changed the work:
 - Project hooks in `.claude/settings.json` are shared by everyone who opens the repository;
   `settings.local.json` is the personal, uncommitted alternative. The user chose the latter.
 - scikit-learn's `gap` counts samples removed between train and test; here the purge is in
-  minutes of the target window (`t + H < start`), which for one-minute origins is H+1 minutes
-  between the last training origin and the first scored origin. The tests state this exactly.
+  minutes of the target window (`t + H < start`): a label-overlap rule. On a continuous
+  one-minute grid it leaves H+1 minutes between the last training origin and the first scored
+  origin, and the tests assert exactly that. It is one reading of PDF section 6 ("a gap of at least
+  H minutes between the end of training and the start of validation"): if "end of training" meant
+  the end of the last training target window, the gap would be 1 minute. I keep the standard
+  label-overlap reading (decision D-009). On the real data origins exist only in the regular
+  session and targets do not cross the close, so month boundaries fall between sessions and the
+  actual gap is at least the overnight or weekend break; a test on a session-shaped grid checks
+  the gap is at least H there too.
 - Not read: the last ~20k characters of the hooks page and parts of the permissions page that the
   fetcher summarised. Nothing in them is relied on.
 
 ## 3. What was done, tried and measured
 
-Commits on `val/00-setup`: `615d79a` plan, `65fd1e4` protocol tests, `40b9f08` hooks (first wired
-in the shared settings), `25fafd5` check command and mutation check, `f953c7f` review skill,
-`7f82d6e` hooks moved to personal settings. Failures and fixes are in `EXPERIMENTS.md`.
+Commits on `val/00-setup` (this list leaves out the commits that add the documents and the review
+fixes, which cannot name themselves; `git log` has them): `615d79a` plan, `65fd1e4` protocol
+tests, `40b9f08` hooks (first wired in the shared settings), `25fafd5` check command and mutation
+check, `f953c7f` review skill, `7f82d6e` hooks moved to personal settings, `c90ef99` documents.
+Failures and fixes are in `EXPERIMENTS.md`. The numbers below are those of the final state after
+review round 1 (X-012); the round-1 state is X-010 and X-011.
 
-**Tests for existing validation code that had none** (`tests/test_validation_protocol.py`, 22
+**Tests for existing validation code that had none** (`tests/test_validation_protocol.py`, 25
 tests). They use the real `configs/experiment.yaml` and one origin per minute from 2021-01-04 to
 2021-08-02. They check: the configured folds equal PDF Table 1; the default folds are the four
 months and never July; the July fold exists only on request and last; boundaries are local
 midnights across the 14 March DST change; the gap between the last training origin and the first
-scored origin is at least H minutes for H = 5, 15, 30 and exactly H origins are purged; no target
+scored origin is exactly H+1 minutes for H = 5, 15, 30 on a continuous grid and at least H on a
+session-shaped grid; exactly H origins are purged; no target
 window reaches into or past its period; the exact boundary origins are in or out; training windows
 expand and scored periods never overlap; development folds never touch July; naive timestamps are
 rejected; the development panel drops windows that reach July (`load_panel`); the final-test run
-refuses development options before reading any data. Existing tests (`tests/test_features.py`)
+refuses `--pilot` and `--folds` before reading any data (the only two options the code refuses;
+`--horizons`, `--strategies`, `--features` and `--epsilon` are accepted, see proposal M1). Existing tests (`tests/test_features.py`)
 already covered a 15-minute purge at a custom boundary and `inner_split`; they were not duplicated.
 
-**Mutation check** (`validation_part/mutation_check.py`, commit `7f82d6e`): the unmodified copy
-passes and 13 of 13 mutants are killed.
+**Mutation check** (`validation_part/mutation_check.py`): the unmodified copy passes and 29 of 29
+mutants are killed. M1 to M13 are the first set (round 0). Review round 1 showed that M9 to M12
+broke each hook wholesale and said little about its branches (six branch-level hook mutants
+survived), so M14 to M29 were added, one per branch.
 
 | Mutant | Broken behaviour | Killed by |
 |---|---|---|
@@ -99,17 +114,29 @@ passes and 13 of 13 mutants are killed.
 | M8 | a fold boundary moved in the config | config test |
 | M9 to M12 | raw guard blind; raw guard fails open; July guard blind; July guard over-blocks | hook tests |
 | M13 | hooks wired in the shared settings | shared-settings test |
+| M14 to M16 | `<=` instead of `<` at the training boundary or the period end; first minute of a period not scored | boundary and gap tests |
+| M17 to M22 | raw guard: `cd` ignored; `dd of=`; `sed --in-place`; `find -delete/-exec`; parent directory removed recursively; `xargs` | one hook test case each |
+| M23 to M25 | tokenizer: double quotes; output redirections; newline separator | hook tests |
+| M26 to M29 | July guard: 2021-08 dates; `final_test=True`; wrappers (first word only); `git`/`echo` treated as a run | hook tests |
 
-**Check command** (`bash validation_part/check.sh`), on a clean export of `HEAD` with no
-`data/raw`: lint clean, **90 passed in 4.8 s** (20 existing and 70 new), "check passed". The same
-on the working tree: 90 passed in 4.6 s. A live probe confirmed the July hook fires in a session
-(X-008). Compute: under 2 minutes in total.
+**Check command** (`bash validation_part/check.sh`): after review round 1, on the working tree,
+lint clean and **146 passed in 5.0 s** (20 existing, 25 protocol, 101 hook tests), "check passed"
+(X-012). Before the fixes, on `git archive HEAD` of `c90ef99` with `data/raw` removed by hand
+(a plain export contains the 214 MB of raw data), 90 passed in 4.3 s (X-010); the check needs no
+data either way. A live probe confirmed the July hook fires in a session (X-008, and again when it
+blocked one of my own commands that contained the flag). Compute: under 5 minutes in total.
 
 ## 4. Decisions and limits
 
-Decisions are in `DECISIONS.md` (D-001 to D-008). Limits: the hooks are best-effort guards against
-accidents and a Python script that writes to `data/raw` by a path built at run time is not caught;
-the raw-data hook was tested only by unit tests; no model, fold score or data was touched in this
+Decisions are in `DECISIONS.md` (D-001 to D-009). Limits: the hooks are best-effort guards against
+accidents, not a sandbox. They share a small shell tokenizer (`.claude/hooks/shellparse.py`) that
+sees quotes, separators, redirections, `cd`/`pushd`, wrappers and `$(...)`. Not caught: a Python
+script that writes to `data/raw` by a path built at run time, a path or flag held in a shell
+variable, an alias, a script whose contents do the writing. The raw-data hook fires on quoted
+text that contains a redirection into the raw path only if it is a real redirection; plain
+mentions in `echo` or commit messages are allowed. The hooks call `python3`, which must exist
+(a missing interpreter returns 127, which Claude Code lets through). The raw-data hook was tested
+only by unit tests (a live probe would write under `data/raw`); no model, fold score or data was touched in this
 stage, so nothing here says anything about the models yet; the pandas 3.1 deprecation warning in
 `tests/test_preprocessing_edges.py` belongs to a classmate's code and is left alone.
 

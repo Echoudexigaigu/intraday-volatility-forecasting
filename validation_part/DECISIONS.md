@@ -54,3 +54,13 @@ Nothing is decided yet.
 ## D-008 (stage 00) Preprocessing build
 To be regenerated locally from the raw data with the existing preprocessing code in a later stage,
 recording the command and how long it took. The team has been asked whether a build already exists.
+
+## D-009 (stage 00) What "gap" means in the purge
+The protocol keeps the existing rule in `src/validation.py`: an origin t is usable for training iff
+`t + H < start` (its target window ends before the period starts). Alternatives: (a) a gap of H
+minutes between the last training origin and the first scored origin, which allows a training
+target window to end one minute before the period starts; (b) the reading where "end of training"
+is the end of the last target window, which is what this rule implements and is the standard
+label-overlap purge. PDF section 6 does not say which, so (b) is kept: it is the stricter one
+against leakage, and the code and the team's results already use it. On the real data month
+boundaries fall between sessions, so the actual gap is at least the overnight or weekend break.

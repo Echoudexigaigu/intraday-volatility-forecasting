@@ -6,7 +6,7 @@ most severe first. Grades: blocker (a result is wrong or unusable), major, minor
 
 ## For the evaluation owner (Willard) - read before the July run
 
-**E1 [blocker for the regime results] The "market regime" is defined from the outcome.**
+**E1 [blocker for the regime breakdown only] The "market regime" is defined from the outcome.**
 `scripts/run_regression.py:59` sets `regime = "high"` when the realized `rv` exceeds a training
 quantile. A regime that depends on the value being predicted makes every per-regime metric
 conditional on the outcome, so errors by regime are biased by construction. PDF section 7 asks for
@@ -33,12 +33,15 @@ folds would show how stable a comparison is before July.
 ## For the models owner (Haoxuan)
 
 **M1 [major] Nothing prevents running July twice.** `scripts/run_regression.py:84` only refuses to
-combine `--final-test` with `--pilot` or `--folds`. Suggested: write the run hash and commit to a
-lock file on the first final run and refuse a second one.
+combine `--final-test` with `--pilot` or `--folds`; it still accepts `--horizons`, `--strategies`,
+`--features` and `--epsilon`, so a reduced July run, or one with a changed epsilon (a modelling
+decision taken at the final run), is possible. Suggested: write the run hash and commit to a lock
+file on the first final run, refuse a second one, and refuse every development option.
 
 **M2 [major] Zero realized volatility and epsilon.** Feature selection drops zero-RV rows
 (`configs/experiment.yaml:35`, `scripts/run_feature_selection.py:49`); modelling keeps them with
-`y = log(1e-8) = -18.4` and epsilon is "provisional" (`configs/modeling.yaml:2`, `MODELING.md`).
+`y = log(1e-8) = -18.4` and epsilon is provisional (`configs/modeling.yaml:1-2` says "confirm epsilon via pilot before July";
+`MODELING.md:33` calls it provisional).
 The epsilon pilot described in `MODELING.md` is not run. I will measure this as a validation
 experiment and apply one policy in my runs; I suggest you adopt the same one.
 
@@ -69,8 +72,10 @@ validation stage and report it.
 **F2 [major] Zero-RV handling differs between selection and modelling** (see M2).
 
 **F3 [minor] Two documents disagree about missing trades.** `FEATURE_ENGINEERING.md:59` treats a
-minute without a trade as zero activity; `START_HERE.md:44-45` says activity stays missing and
-that quotes alone do not show zero volume. Suggested: state one convention in both.
+minute without a trade as zero activity once the session has shown any record; `START_HERE.md:44-45`
+says activity stays missing and that quotes alone do not show zero volume. They may describe
+different layers (features versus the bar table); if so, say which layer each one covers, and
+otherwise state one convention in both.
 
 **F4 [minor] Authorship.** Four commits on `feature-engineering` are authored as
 `Claude <noreply@anthropic.com>` (`git shortlog -sne --all`). Suggested: set `git config user.name`
@@ -92,7 +97,8 @@ on January and February with few assets. Suggested: put this table in `data/READ
 ## For the whole team
 
 **T1 [note] Never make the repository public.** `data/raw/` holds the course data (214 MB, committed
-in `7473eec`), and the repository's own README says not to redistribute it.
+in `7473eec`), and the repository's own README says restricted datasets are not to be
+redistributed (`README.md:20`).
 
 **T2 [minor] `README.md:41` is stale** ("Scaffold only ... No experiments have been run"). The
 config key `validation.purge_minutes` (`configs/experiment.yaml:52`) is never read; the purge comes
@@ -102,5 +108,5 @@ from the horizon in `src/validation.py`.
 The tests need no data (`bash validation_part/check.sh` runs them in about 5 seconds), so a CI job
 is cheap if the team wants one.
 
-**T4 [note] Python version.** The syllabus mentions Python 3.8 for homework; `exchange-calendars`
-and the README need 3.10 or later. Worth confirming with the teacher.
+**T4 [note] Python version.** `exchange-calendars` and the README need Python 3.10 or later;
+worth confirming with the teacher that this is acceptable for grading.

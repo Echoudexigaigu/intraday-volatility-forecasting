@@ -34,7 +34,7 @@ pytest 9.2.0.
 
 ```bash
 bash validation_part/check.sh                       # lint + all tests (about 5 s, no data)
-.venv/bin/python validation_part/mutation_check.py  # 13 mutants, about 1 minute
+.venv/bin/python validation_part/mutation_check.py  # 29 mutants, about 1 minute
 ```
 
 ## Guard hooks (optional, personal)
@@ -44,3 +44,7 @@ run. They are not wired in any committed settings. To use them, copy
 `.claude/hooks/settings.local.example.json` to `.claude/settings.local.json` and keep that file out
 of Git (for example with a line in `.git/info/exclude`). To run July on purpose, start Claude Code
 with `ALLOW_FINAL_TEST=1`.
+
+The hooks run with `python3` from the PATH, which must exist: a missing interpreter returns exit
+code 127, which Claude Code does not treat as a block. They are guards against accidents, not a
+sandbox (see the limits in `reports/00-setup.md`, section 4).
