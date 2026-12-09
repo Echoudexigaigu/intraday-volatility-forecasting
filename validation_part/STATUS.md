@@ -6,4 +6,4 @@ Stage 03 done, 2026-12-09: leave-one-asset-out for XGBoost and Ridge (`reports/0
 
 **Open:** P4; M3, M6, M7; E1, E2; F1 minor.
 
-**Minors:** per-asset XGBoost weakness from short histories untested; LOAO has no QLIKE; frozen scores optimistic; tie rule rough with 4 folds; thresholds are conventions (incl. the 10 % few-label mark); feature causality and final-period branch untested.
+**Minors:** `report_loao.py`, LOAO XGBoost path untested (recomputed instead); per-asset XGBoost weakness from short histories untested; LOAO has no QLIKE; frozen scores optimistic; tie rule rough with 4 folds; thresholds are conventions (incl. the 10 % few-label mark); feature causality and final-period branch untested.

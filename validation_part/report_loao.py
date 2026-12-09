@@ -11,6 +11,7 @@ same rows as the pooled and per-asset fits.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -96,6 +97,30 @@ def summary(preds, table):
     return pd.DataFrame(rows)
 
 
+def params_agreement(model):
+    """Share of leave-one-asset-out fits whose tuned parameters equal those of the pooled fit.
+
+    The pooled fit is the stage 02 one of the same horizon and fold (the early-stopping rounds are
+    not compared). Written to 03-loao-params-<model>.csv.
+    """
+    files = sorted(loao.WORK.glob(f"fits_{model}_h*_fold_*.csv"))
+    fits = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+
+    def chosen(text):
+        value = json.loads(text)
+        return json.dumps(value.get("params", value), sort_keys=True)
+
+    fits["chosen"] = fits.params.map(chosen)
+    pooled = fits[fits.fit == "pooled"].set_index(["horizon", "fold"]).chosen
+    own = fits[fits.fit == "loao"].copy()
+    own["same"] = [pooled[(h, f)] == c for h, f, c in zip(own.horizon, own.fold, own.chosen)]
+    out = own.groupby("horizon").same.agg(fits="size", same="sum").reset_index()
+    total = pd.DataFrame([{"horizon": "all", "fits": len(own), "same": int(own.same.sum())}])
+    out = pd.concat([out, total], ignore_index=True).assign(share=lambda d: d.same / d.fits)
+    out.to_csv(OUT / f"03-loao-params-{model}.csv", index=False)
+    return out
+
+
 def markdown(table, model):
     lines = [f"Leave-one-asset-out, {model}: RMSE on log RV over the four development folds "
              "(March to June), pooled over each asset's scored rows. `per-asset` = own past only; "
@@ -171,6 +196,7 @@ def main():
     summ = summary(preds, table)
     summ.to_csv(OUT / f"03-loao-summary-{a.model}.csv", index=False)
     figure(table, a.model, OUT / f"03-fig-loao-{a.model}.png")
+    print(params_agreement(a.model).round(3).to_string(index=False))
     pd.set_option("display.width", 250, "display.max_columns", 40)
     print(summ.round(4).T.to_string())
 
