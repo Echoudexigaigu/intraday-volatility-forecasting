@@ -27,6 +27,7 @@ LINTED=(
   tests/test_validation_protocol.py
   tests/test_claude_hooks.py
   validation_part/mutation_check.py
+  validation_part/build_preprocessing.py
 )
 echo "== lint ($("$RUFF" --version))"
 "$RUFF" check --config validation_part/ruff.toml "${LINTED[@]}"
