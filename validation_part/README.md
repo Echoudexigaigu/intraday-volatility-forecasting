@@ -34,7 +34,7 @@ pytest 9.2.0.
 
 ```bash
 bash validation_part/check.sh                       # lint + all tests (about 5 s, no data)
-.venv/bin/python validation_part/mutation_check.py  # 29 mutants, about 1 minute
+.venv/bin/python validation_part/mutation_check.py  # 71 mutants, about 3 minutes
 ```
 
 ## Guard hooks (optional, personal)

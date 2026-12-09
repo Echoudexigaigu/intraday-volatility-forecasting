@@ -81,7 +81,7 @@ fixes, which cannot name themselves; `git log` has them): `615d79a` plan, `65fd1
 tests, `40b9f08` hooks (first wired in the shared settings), `25fafd5` check command and mutation
 check, `f953c7f` review skill, `7f82d6e` hooks moved to personal settings, `c90ef99` documents.
 Failures and fixes are in `EXPERIMENTS.md`. The numbers below are those of the final state after
-review round 1 (X-012); the round-1 state is X-010 and X-011.
+review round 2 (X-013); the earlier states are X-010 to X-012.
 
 **Tests for existing validation code that had none** (`tests/test_validation_protocol.py`, 25
 tests). They use the real `configs/experiment.yaml` and one origin per minute from 2021-01-04 to
@@ -97,10 +97,12 @@ refuses `--pilot` and `--folds` before reading any data (the only two options th
 `--horizons`, `--strategies`, `--features` and `--epsilon` are accepted, see proposal M1). Existing tests (`tests/test_features.py`)
 already covered a 15-minute purge at a custom boundary and `inner_split`; they were not duplicated.
 
-**Mutation check** (`validation_part/mutation_check.py`): the unmodified copy passes and 29 of 29
-mutants are killed. M1 to M13 are the first set (round 0). Review round 1 showed that M9 to M12
-broke each hook wholesale and said little about its branches (six branch-level hook mutants
-survived), so M14 to M29 were added, one per branch.
+**Mutation check** (`validation_part/mutation_check.py`): the unmodified copy passes and 71 of 71
+mutants are killed ("killed" means a named test function fails; the count of failing cases is not
+shown). M1 to M13 are the first set. Review round 1 showed that M9 to M12 broke each hook
+wholesale and said little about its branches (six branch-level hook mutants survived), and round 2
+showed that many branches still had no case, so M14 to M71 mutate one branch or one regular-
+expression alternative each; the table groups them.
 
 | Mutant | Broken behaviour | Killed by |
 |---|---|---|
@@ -115,13 +117,17 @@ survived), so M14 to M29 were added, one per branch.
 | M9 to M12 | raw guard blind; raw guard fails open; July guard blind; July guard over-blocks | hook tests |
 | M13 | hooks wired in the shared settings | shared-settings test |
 | M14 to M16 | `<=` instead of `<` at the training boundary or the period end; first minute of a period not scored | boundary and gap tests |
-| M17 to M22 | raw guard: `cd` ignored; `dd of=`; `sed --in-place`; `find -delete/-exec`; parent directory removed recursively; `xargs` | one hook test case each |
-| M23 to M25 | tokenizer: double quotes; output redirections; newline separator | hook tests |
-| M26 to M29 | July guard: 2021-08 dates; `final_test=True`; wrappers (first word only); `git`/`echo` treated as a run | hook tests |
+| M17 to M23 | raw guard: `cd` ignored; `dd of=`; `sed --in-place`; `find -delete`; `find -exec` of a writer; parent directory removed recursively; `xargs` | one hook test case each |
+| M24 to M30 | raw guard: `git clean`; `truncate`; `mkdir`; `unlink`/`shred`; `--target-directory`; `rsync`/`install`/`ln`/`scp`; a directory listing raw files | one hook test case each |
+| M31 to M38 | raw guard blocks `grep`/`echo`, `gzip -c`, harmless `find`, `git --dry-run`; misses `tar -C`/`curl -o`; mv of the parent directory; symlinked cwd; globs | allowed and blocked cases, symlink test |
+| M39 to M46 | script one-liners: `open(...,'w')`, method calls (`write_text`, `to_csv`), `os.*`, `rmtree`, `shutil`, `subprocess`, `np.save`, other interpreters | one case each |
+| M47 to M50 | `bash -c`, `eval`, substitutions, heredoc fed to a shell | one case each |
+| M51 to M59 | tokenizer: quotes, redirections, newline, substitutions (plain and quoted), heredoc bodies, comments, backslash, assignments | hook tests |
+| M60 to M71 | July guard: dates, `final_test`, wrappers, git/echo, `./script`, `*.sh`, substitutions, heredoc bodies, `RUN_JULY`, the final notebook, abbreviations, `july_test` | one case each |
 
-**Check command** (`bash validation_part/check.sh`): after review round 1, on the working tree,
-lint clean and **146 passed in 5.0 s** (20 existing, 25 protocol, 101 hook tests), "check passed"
-(X-012). Before the fixes, on `git archive HEAD` of `c90ef99` with `data/raw` removed by hand
+**Check command** (`bash validation_part/check.sh`): after review round 2, on the working tree,
+lint clean and **257 passed in 8.0 s** (20 existing, 25 protocol, 212 hook tests), "check passed"
+(X-013). Before the fixes, on `git archive HEAD` of `c90ef99` with `data/raw` removed by hand
 (a plain export contains the 214 MB of raw data), 90 passed in 4.3 s (X-010); the check needs no
 data either way. A live probe confirmed the July hook fires in a session (X-008, and again when it
 blocked one of my own commands that contained the flag). Compute: under 5 minutes in total.
@@ -130,11 +136,13 @@ blocked one of my own commands that contained the flag). Compute: under 5 minute
 
 Decisions are in `DECISIONS.md` (D-001 to D-009). Limits: the hooks are best-effort guards against
 accidents, not a sandbox. They share a small shell tokenizer (`.claude/hooks/shellparse.py`) that
-sees quotes, separators, redirections, `cd`/`pushd`, wrappers and `$(...)`. Not caught: a Python
-script that writes to `data/raw` by a path built at run time, a path or flag held in a shell
-variable, an alias, a script whose contents do the writing. The raw-data hook fires on quoted
-text that contains a redirection into the raw path only if it is a real redirection; plain
-mentions in `echo` or commit messages are allowed. The hooks call `python3`, which must exist
+sees quotes, separators, redirections, `cd`/`pushd`, wrappers, `bash -c`, `eval`, `$(...)` also in
+double quotes, heredoc bodies and globs; plain mentions of a path in `echo`, `grep` or commit
+messages are allowed. The list of writers is closed. Not caught (round 2 found these and they are
+accepted): a path or flag held in a shell variable, an alias, a script whose contents do the
+writing, a symlink created in one command and used in the next, `(cd x && ...)` scoping, perl or
+ruby code that does not use the listed calls, tools other than Bash and the file tools (an MCP
+terminal tool, computer use), and editing the notebook switch `RUN_JULY` with an editor tool. The hooks call `python3`, which must exist
 (a missing interpreter returns 127, which Claude Code lets through). The raw-data hook was tested
 only by unit tests (a live probe would write under `data/raw`); no model, fold score or data was touched in this
 stage, so nothing here says anything about the models yet; the pandas 3.1 deprecation warning in

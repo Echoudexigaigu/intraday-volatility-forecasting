@@ -4,10 +4,10 @@ Rewritten in full at each stage. Last updated: stage 00 (setup), 2026-12-09.
 
 **Done.** Branches: `validation` (= team `model-training` at `0874dc9`, pushed to the team
 repository) and `val/00-setup`. Added beside classmates' files, none edited: `CLAUDE.md`, this
-folder, 25 protocol tests (folds, H-minute gap, July lock), 101 hook tests, two guard hooks with a
+folder, 25 protocol tests (folds, H-minute gap, July lock), 212 hook tests, two guard hooks with a
 shared shell tokenizer (wired only in my personal `settings.local.json`), the `stage-review`
-skill, the check command and a mutation check. `bash validation_part/check.sh`: lint clean, 146
-tests pass in 5 s without data. 29 of 29 mutants are caught.
+skill, the check command and a mutation check. `bash validation_part/check.sh`: lint clean, 257
+tests pass in 8 s without data. 71 of 71 mutants are caught.
 
 **Next (stage 01).** Regenerate the preprocessing build locally from the raw data with the
 existing code, recording command and duration; then measure the leakage risks (nested versus
