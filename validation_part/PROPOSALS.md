@@ -1,9 +1,23 @@
-# Proposals for classmates
+# Proposals for classmates (final)
 
-Nothing here has been changed in anyone's file. Each entry is a suggestion for its owner, with the
-evidence verified on `model-training` at `0874dc9`. Grouped by owner, most severe first.
+Nothing here has been changed in anyone's file. Each entry is a suggestion for its owner. Evidence
+was verified on `model-training` at `0874dc9` and re-checked on `validation` at `5d13fd2`
+(2026-12-09): `src/`, `scripts/` and `configs/` have not changed since, and the line numbers below
+still hold. Ranked inside each owner's section: first what could change a reported number or the
+validity of the final run, then what clarifies it, then housekeeping. Labels: blocker, major, minor,
+note; "was major" marks a proposal downgraded after I measured it.
 
-## Evaluation owner (Willard): read before the July run
+## One line per owner (the top proposal)
+
+| Owner | Top proposal | In one line |
+|---|---|---|
+| Evaluation (Willard) | **E1** | Define the volatility regime from information known at the origin, not from the outcome `rv`. |
+| Models (Haoxuan) | **M1** | Make the final run impossible to repeat: write a lock file on the first one, refuse a second run and every development option. |
+| Features (Can) | **F1** | Select features inside each outer fold (one lasso and forest fit per fold): hygiene, no bias found (within 0.5 % of RMSE). |
+| Preprocessing (Faru) | **P4** | Decide and write down what the price is in a quiet minute: a strict label empties TGP and USX and thins ASML, ABR, UBS. |
+| Whole team | **T1** | Never make the repository public: `data/raw/` is course data. |
+
+## Evaluation owner (Willard): read before the final run
 
 **E1 [blocker for the regime breakdown only] The "market regime" is defined from the outcome.**
 `scripts/run_regression.py:59` sets `regime = "high"` when the realized `rv` exceeds a training
@@ -35,14 +49,6 @@ stable a comparison is before July.
 `--epsilon` are still accepted. Suggested: write the run hash and commit to a lock file on the
 first final run and refuse a second one and every development option.
 
-**M2 [major] Zero RV and epsilon.** Selection drops zero-RV rows (`configs/experiment.yaml:35`);
-modelling keeps them with `y = log(1e-8) = -18.4`, epsilon provisional (`configs/modeling.yaml:1-2`,
-`MODELING.md:33`). The pilot described there is not run. **Measured (stage 02, D-017):** zero-RV
-labels are rare (719 rows at H = 5, 0.12 %; none at H = 15 and 30), and dropping them from training
-with epsilon 1e-6 for scoring is best on a policy-free yardstick, tied with keeping them at 1e-4;
-the team's 1e-8 is not tied. The gain is 0.001 on an RMSE of 0.335, so the choice is minor.
-Suggested: set `epsilon: 1.0e-6` and drop zero-RV rows from training in `run_regression.py`.
-
 **M8 [major, for reading the H = 5 numbers] The H = 5 RMSE is mostly the scoring epsilon.** Notebook 05
 reports XGBoost 0.588 and a baseline of 0.794 at H = 5; the same fits scored with epsilon 1e-6 give
 0.485 and 0.656. The 588 zero-RV scored rows (0.13 %) have a target of log(1e-8) = -18.4 and carry
@@ -50,6 +56,25 @@ about half of the squared error; without them the two epsilons agree (`reports/0
 `04-reconcile.csv`, `reconcile_rmse.py`). At H = 15 and 30 nothing differs. Suggested: report
 `rmse_log_reference` (already computed, fixed epsilon) beside `rmse_log`, or RMSE with and without
 zero-RV rows, and name the epsilon in every table; no model changes.
+
+**M3 [minor, evidence is coverage only] Two inner splits.** `src/validation.py:50` holds out the last calendar month (feature
+selection); `src/train.py:10` the last 20 % of trading days (tuning, early stopping, calibration).
+The protocol uses the second (D-012). In fold 1 at H = 15 the month rule holds out 88k rows and
+trains on 60k, and 11 of 16 assets have the 30 inner rows per-asset early stopping needs, against
+15 (X-018). Suggested: both stages call `validation_part.protocol.protocol_folds`, or take the cut
+from the pooled training days once per fold (`src/train.py:62` uses each asset's own days).
+
+**M6 [minor] `min_train_rows: 30` does not protect against a tiny training set.** It scores TGP in
+fold 1 at H = 15 with 40 training rows over 6 days, and at H = 30 removes one row (99,315 scored
+rows become 99,314, TGP's). Suggested: a threshold in trading days (for example 20).
+
+**M2 [minor, was major] Zero RV and epsilon.** Selection drops zero-RV rows (`configs/experiment.yaml:35`);
+modelling keeps them with `y = log(1e-8) = -18.4`, epsilon provisional (`configs/modeling.yaml:1-2`,
+`MODELING.md:33`). The pilot described there is not run. **Measured (stage 02, D-017):** zero-RV
+labels are rare (719 rows at H = 5, 0.12 %; none at H = 15 and 30), and dropping them from training
+with epsilon 1e-6 for scoring is best on a policy-free yardstick, tied with keeping them at 1e-4;
+the team's 1e-8 is not tied. The gain is 0.001 on an RMSE of 0.335, so the choice is minor.
+Suggested: set `epsilon: 1.0e-6` and drop zero-RV rows from training in `run_regression.py`.
 
 **M9 [note] A HAR-RV benchmark and a ridge + XGBoost mean were scored in stage 04** (reimplemented in
 `validation_part/tracks.py`, nothing of yours edited). HAR (7 past-volatility regressors, OLS) is
@@ -69,17 +94,6 @@ cells in your candidate features can be filled and the downstream change is retr
 returns the centre 0 for an asset with no training history (a log RV of 0, far off; `extra_tracks.mf_fill`
 skips such assets), and `mf_experiment` reads a feature table that reaches July (`dev_split`) and one fold.
 Suggested: keep the median; if the idea stays in the report, show the cell count next to the result.
-
-**M3 [major] Two inner splits.** `src/validation.py:50` holds out the last calendar month (feature
-selection); `src/train.py:10` the last 20 % of trading days (tuning, early stopping, calibration).
-The protocol uses the second (D-012). In fold 1 at H = 15 the month rule holds out 88k rows and
-trains on 60k, and 11 of 16 assets have the 30 inner rows per-asset early stopping needs, against
-15 (X-018). Suggested: both stages call `validation_part.protocol.protocol_folds`, or take the cut
-from the pooled training days once per fold (`src/train.py:62` uses each asset's own days).
-
-**M6 [major] `min_train_rows: 30` does not protect against a tiny training set.** It scores TGP in
-fold 1 at H = 15 with 40 training rows over 6 days, and at H = 30 removes one row (99,315 scored
-rows become 99,314, TGP's). Suggested: a threshold in trading days (for example 20).
 
 **M7 [minor]** Write `validation_part.protocol.fold_fingerprint` in `run_config.json` so that "same
 folds for every model" is checkable. **M4 [minor]** `src/extra_experiments.py:20` imports from
@@ -101,6 +115,12 @@ optimism is not detectable at this sample size; the change is hygiene, not a cor
 visible bias, so the severity is minor. Not tested: the rolling-window choice. Nested selection is
 one lasso fit per fold, noisier than a 3-of-4 consensus.
 
+**F2 [minor, was major]** Zero-RV handling differs between selection and modelling (M2). **F3 [minor]**
+`FEATURE_ENGINEERING.md:59` treats a minute without a trade as zero activity; `START_HERE.md:44-45`
+says it stays missing; say which layer each covers. **F4 [minor]** Four commits on
+`feature-engineering` are authored as `Claude <noreply@anthropic.com>`; set `git config user.name`
+and `user.email`.
+
 **F5 [note] A time-of-day profile of the target and of the volatility features does not help the frozen
 model (stage 05, nothing of yours edited).** Removing a per-asset, 5-minute profile of `rv_*`, `hl_range_*`,
 `xa_rv_*` and of the target (fitted on the training rows, added back to the forecast) makes the
@@ -109,12 +129,6 @@ half hour; ridge alone improves (-0.7, -0.4 %), XGBoost worsens (+0.9, +1.3 %). 
 (`minutes_since_open`, half-hour dummies, `volume_tod_*`) already carry the pattern for the trees
 (`reports/05-extra-tracks.md`, `05-tod-*.csv`). Suggested: none; if a linear model is reported alone, an
 explicit profile is a cheap gain for it.
-
-**F2 [major]** Zero-RV handling differs between selection and modelling (M2). **F3 [minor]**
-`FEATURE_ENGINEERING.md:59` treats a minute without a trade as zero activity; `START_HERE.md:44-45`
-says it stays missing; say which layer each covers. **F4 [minor]** Four commits on
-`feature-engineering` are authored as `Claude <noreply@anthropic.com>`; set `git config user.name`
-and `user.email`.
 
 ## Preprocessing owner (Faru)
 
