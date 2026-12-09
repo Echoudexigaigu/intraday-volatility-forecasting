@@ -17,6 +17,7 @@ import json
 import multiprocessing as mp
 import time
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import pandas as pd
 
@@ -24,11 +25,12 @@ from intraday_vol.config import ROOT
 from intraday_vol.features.build import feature_config
 from intraday_vol.studies import model_study as ms
 from intraday_vol.validation import loao
-from intraday_vol.validation.protocol import protocol_folds
+from intraday_vol.validation.folds import protocol_folds
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]
 FROZEN = ROOT / "validation_part" / "frozen"
+DEFAULT_WORK = loao.WORK  # where `prepare` writes the xa_* tables, whatever --work says
 
 
 def log(*args):
@@ -36,7 +38,7 @@ def log(*args):
 
 
 def xa_path(asset):
-    return loao.WORK / f"xa_without_{asset}.parquet"
+    return DEFAULT_WORK / f"xa_without_{asset}.parquet"
 
 
 def prepare():
@@ -98,7 +100,10 @@ def main():
     p.add_argument("--folds", nargs="+", default=FOLDS)
     p.add_argument("--workers", type=int, default=5)
     p.add_argument("--threads", type=int, default=2)
+    p.add_argument("--work", help="directory for the results of `run` (default stage03)")
     a = p.parse_args()
+    if a.work:
+        loao.WORK = Path(a.work)
     if a.stage == "prepare":
         prepare()
     else:

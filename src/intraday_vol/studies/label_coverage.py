@@ -17,9 +17,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from intraday_vol.config import ROOT
+from intraday_vol.config import ROOT, load_configs
 from intraday_vol.data.ingest import active_build
-from intraday_vol.validation.protocol import load_configs
 from intraday_vol.validation.verify import read_development
 
 

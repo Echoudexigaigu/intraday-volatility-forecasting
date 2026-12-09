@@ -105,6 +105,10 @@ def run(args):
         settings["max_rounds"] = min(settings["max_rounds"], 200)
     if args.final_test and (args.pilot or args.folds):
         raise ValueError("Final test is a separate explicit run")
+    if args.final_test:
+        raise SystemExit(
+            "the final period is run once, by `python -m intraday_vol.validation.final`"
+        )
     run_dir = active_build(ROOT, cfg)
     fdir = feature_dir(ROOT, cfg, run_dir.name)
     table, groups = load_feature_table(fdir)

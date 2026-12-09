@@ -374,5 +374,28 @@
    }
   ],
   "note": "frozen models on development fold 4; recorded 2026-12-09 on the tag's code"
+ },
+ "grid": {
+  "reference_dir": "data/processed/stage02",
+  "pattern": "grid_h*_fold_*.csv",
+  "rerun": [
+   "python",
+   "-m",
+   "intraday_vol.studies.run_study",
+   "grid",
+   "--work",
+   "<DIR>"
+  ]
+ },
+ "loao": {
+  "reference_dir": "data/processed/stage03",
+  "rerun": [
+   "python",
+   "-m",
+   "intraday_vol.studies.run_loao",
+   "run",
+   "--work",
+   "<DIR>"
+  ]
  }
 }

@@ -47,7 +47,7 @@ def test_configured_periods_follow_the_pdf_table():
     ]
     assert CFG["validation"]["final_test_start"] == "2021-07-01"
     assert CFG["validation"]["final_test_end_exclusive"] == "2021-08-01"
-    assert CFG["validation"]["n_folds"] == len(bounds)
+    assert len(CFG["validation"]["fold_boundaries"]) == len(bounds)
     assert CFG["target"]["horizons"] == [5, 15, 30]
 
 
