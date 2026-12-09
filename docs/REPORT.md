@@ -174,6 +174,62 @@ the rule of §5; only the ensemble did, so the frozen files at H = 15 and 30 wer
 
 ---
 
+## Definitions
+
+The assignment asks for these terms to be explained. Notation: `RV` is the realized volatility of the
+next H minutes, `ŷ` the forecast of `y = log(RV + ε)`.
+
+| Term | Meaning | Used in |
+|---|---|---|
+| Realized volatility | Square root of the sum of the squared one-minute log returns over a window | §2–3, §4 (`rv_k`: the past k minutes), the baseline |
+| Rolling high–low range | The log of `log(highest high / lowest low)` over the last k minutes, plus a small floor | §4 (`hl_range_k`) |
+| Pooled model | One model fitted on the rows of all assets together | §5 |
+| Pooled with asset identifiers | The pooled model plus one indicator per asset and features standardized asset by asset on the training rows | §5 |
+| QLIKE | Loss for variance forecasts, `log σ̂² + σ²/σ̂²` (lower is better); it punishes under-prediction of variance more than over-prediction | §5 tables |
+| Rank correlation | Spearman correlation between forecast and realized volatility; insensitive to scale | §5 tables |
+| PR-AUC | Area under the precision–recall curve of the high-volatility classifier; its baseline is the share of positives | §7 |
+| Recall in the top decile | Share of the highest-volatility intervals the classifier flags | §7 |
+| Calibration | Whether a predicted probability of 0.3 is followed by a high-volatility interval 30 % of the time | §7 |
+| Baseline R² | `1 − MSE(model) / MSE(baseline)`: the share of the baseline's squared error removed | §5 |
+
+---
+
+## Requirement map
+
+Every item of the assignment, where it is done and its status. *Done*: implemented, run on the
+development folds and reported here. *Partial* and *Not done* say why. Final-period (July) results
+belong to the evaluation owner's single run and are listed as pending until it exists.
+
+| PDF | Item | Where | Status | Reason or next step |
+|---|---|---|---|---|
+| §1 | Central question | headline above; §5, §6 | Done on development folds | July confirmation pending (§7) |
+| §2 | `y = log(RV + ε)`, H = 5, 15, 30 | `data/target.py`; §2–3 | Done | ε = 10⁻⁶ in the models, 10⁻⁸ in the label table; §5 shows the effect |
+| §2 | Classification: top decile of the historical RV | `extras/extra_experiments.py` (pilot) | Partial | Pilot code only, not run through the validation protocol, no reported result; to be done in §7 with the evaluation owner |
+| §3 | Parse trade, bid, ask separately; common time zone; merge by asset and timestamp | `data/parse.py`, `data/clean.py` | Done | |
+| §3 | Duplicates, missing minutes, bid not above ask | `data/build.py`; `results/data/` | Done | Crossed quotes are set to missing and counted |
+| §3 | Features use information up to t only; targets crossing the close or a gap removed | `features/`, `data/target.py` | Done | Tested on synthetic data (`tests/test_features.py`), not on the real feature table |
+| §4.1–4.4 | Price, activity, quote, calendar and cross-asset features | `features/` (136 predictors) | Done | |
+| §4 | Experiment with the rolling-window size | `results/features/window_experiment.csv` | Done | 5 to 240 minutes; longest is best (§4) |
+| §5 | Baseline, ridge, lasso, XGBoost | `models/` | Done | |
+| §5 | Three pipelines: per asset, pooled, pooled with identifiers | `models/strategies.py`; `results/models/` | Done | |
+| §5 | Hyperparameters chosen inside each training fold | `models/fit.py` | Done | |
+| §6 | Expanding-window folds, gap of at least H, no random split | `validation/folds.py` | Done | |
+| §6 | Selection, scaling, tuning on the training part only | `validation/folds.py`, `models/study.py` | Done | Nested selection compared with the consensus lists: no detectable inflation |
+| §6 | July untouched until the end | `validation/final.py`, lock file | Done | Not read at any step; the single run is pending |
+| §6 | Leave-one-asset-out | `validation/loao.py`; `results/validation/` | Done | |
+| §7 | MAE, RMSE of log RV, R² against the baseline, QLIKE, rank correlation | `results/models/table-h*.md` | Done on development folds | July values pending |
+| §7 | Classification: PR-AUC, recall in the top decile, calibration | not in the repository | Not done | Needs the evaluation owner's branch; definitions are above |
+| §7 | Results by horizon | `results/models/` | Done | |
+| §7 | Results by asset | `results/validation/loao-asset-*.csv` | Partial | Only the leave-one-asset-out fits are broken down by asset; the pooled fits are not |
+| §7 | Results by time of day | `results/extras/tod-by-time.csv` | Partial | Only the time-of-day adjustment study; the chosen models are not broken down by time of day |
+| §7 | Results by market-volatility regime | not in the repository | Not done | The ex-ante regime (cross-asset volatility above its training 90th percentile) is agreed but unbuilt; evaluation owner |
+| §8.1 | Boosted trees against baseline and linear models | §5, extra studies | Done | XGBoost: relative MSE −45 %, −49 %, −55 % against the baseline; −2.7 %, −4.5 %, −5.5 % against ridge |
+| §8.2 | Do quotes add value beyond trade data? | §5, extra studies | Done | Small gain: 0.0008 to 0.0028 RMSE, within about 1.4 standard errors of zero |
+| §8.3 | Pooled against independent models | §5, §6 | Done | Pooled 0.485 / 0.269 / 0.229 against per asset 0.495 / 0.292 / 0.258 |
+| §8.4 | Accuracy across assets, horizons, times of day | §5, §6, extra studies | Partial | By horizon and by held-out asset only; times of day pending as above |
+
+---
+
 ## Changes to the team's code
 
 The classmates' branches are untouched. Every edit made on this branch to their files:
