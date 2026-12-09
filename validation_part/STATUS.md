@@ -1,6 +1,6 @@
 # STATUS
 
-Stage 04 done, 2026-12-09: HAR-RV, ensemble, significance, SHAP; the rule freezes the ridge + XGBoost mean at H = 15 and 30 (D-025), XGBoost at H = 5; July not read. H = 5 RMSE 0.59 against 0.485: scoring epsilon on zero-RV rows.
+Stage 04 done, 2026-12-09: HAR-RV, ensemble, significance, SHAP; the rule freezes the ridge + XGBoost mean at H = 15 and 30 (D-025), XGBoost at H = 5; July not read. H = 5 RMSE gap: scoring epsilon on zero-RV rows.
 
 **Next:** pull requests (stages 03, 04); evaluation owner runs the final period once; global review.
 
