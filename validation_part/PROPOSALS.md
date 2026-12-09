@@ -59,6 +59,17 @@ H = 15 and 30 (`04-track3-significance.csv`). Suggested: add both as rows of the
 `HAR_TEAM_COLUMNS` in `tracks.py` shows the same HAR on your `rv_5, rv_15, rv_30`, which is
 stronger than my strict-window version (0.502 / 0.294 / 0.252).
 
+**M10 [note] Matrix-factorization imputation (`src/extra_experiments.py`) was compared with the
+median on the frozen pipeline (stage 05, nothing of yours edited).** It reconstructs hidden spreads better than the median (RMSE 0.95 against 1.16 for the asset median
+and 1.88 for the pooled median the pipeline uses) but not hidden volatilities (1.00 against 1.00 and
+0.94; rank 1 gets 0.87, rank 5 is worse than the medians). However 99.7 % of the missing
+cells are the first minute of the session, where every asset is missing at once, so only 19 of 16,438
+cells in your candidate features can be filled and the downstream change is retraining noise
+(`reports/05-extra-tracks.md`, `05-mf-*.csv`). Two things to know if you keep it: `CrossAssetMF.transform`
+returns the centre 0 for an asset with no training history (a log RV of 0, far off; `extra_tracks.mf_fill`
+skips such assets), and `mf_experiment` reads a feature table that reaches July (`dev_split`) and one fold.
+Suggested: keep the median; if the idea stays in the report, show the cell count next to the result.
+
 **M3 [major] Two inner splits.** `src/validation.py:50` holds out the last calendar month (feature
 selection); `src/train.py:10` the last 20 % of trading days (tuning, early stopping, calibration).
 The protocol uses the second (D-012). In fold 1 at H = 15 the month rule holds out 88k rows and
@@ -89,6 +100,15 @@ better in 3 of 9 horizon-model cells, worse in 6), and no larger gap in the earl
 optimism is not detectable at this sample size; the change is hygiene, not a correction of a
 visible bias, so the severity is minor. Not tested: the rolling-window choice. Nested selection is
 one lasso fit per fold, noisier than a 3-of-4 consensus.
+
+**F5 [note] A time-of-day profile of the target and of the volatility features does not help the frozen
+model (stage 05, nothing of yours edited).** Removing a per-asset, 5-minute profile of `rv_*`, `hl_range_*`,
+`xa_rv_*` and of the target (fitted on the training rows, added back to the forecast) makes the
+ridge + XGBoost forecast worse by 0.4, 0.5, 1.0 % of RMSE at H = 5, 15, 30, mostly in the first
+half hour; ridge alone improves (-0.7, -0.4 %), XGBoost worsens (+0.9, +1.3 %). Your calendar features
+(`minutes_since_open`, half-hour dummies, `volume_tod_*`) already carry the pattern for the trees
+(`reports/05-extra-tracks.md`, `05-tod-*.csv`). Suggested: none; if a linear model is reported alone, an
+explicit profile is a cheap gain for it.
 
 **F2 [major]** Zero-RV handling differs between selection and modelling (M2). **F3 [minor]**
 `FEATURE_ENGINEERING.md:59` treats a minute without a trade as zero activity; `START_HERE.md:44-45`

@@ -1,0 +1,18 @@
+asset,"eligible, peers observed (MF fills)",first minute of the session,"not eligible (no trade or quote at the origin, or window not yet filled)",rows_in_panel
+ABR,0,866,6,18714
+AMZN,0,1240,0,42406
+ASML,0,980,0,14962
+BA,0,1170,0,43855
+COIN,9,540,1,20176
+GS,0,1170,0,42395
+NET,3,1180,9,45762
+NFLX,1,1040,3,38196
+NIO,0,1190,0,44605
+NKE,0,1190,0,44589
+NVDA,0,1240,0,46404
+TGP,1,0,3,185
+TSLA,0,1240,0,46500
+UAL,0,1170,0,43875
+UBS,0,940,0,21231
+USX,5,50,1,1320
+ZNGA,0,1190,0,44561
