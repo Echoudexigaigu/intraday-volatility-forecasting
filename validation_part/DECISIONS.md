@@ -200,3 +200,42 @@ An asset is marked when its strict-label share (`01-label-coverage.csv`, share o
 with a label) is below 10 % at that horizon. A convention, chosen from the gap in the data
 (TGP at every horizon, USX at H = 15 and 30; USX at H = 5 has 11 % and is not marked; the next
 lowest asset at H = 30 has 23 %), not a tested threshold; the table also gives the share.
+
+## D-024 (stage 04) Extra tracks: how they enter the selection, written before any result
+Same rows, folds, policy (drop zero-RV, epsilon 1e-6) and fits as stage 02: `FoldContext`.
+- **Selection.** HAR-RV (pooled OLS, a fixed set of 7 past-volatility regressors) and its per-asset
+  version, and the simple ensemble (mean of the tuned pooled ridge and the tuned pooled XGBoost,
+  all features, in log RV), join the 19 candidates of D-016 and go through the same rule, with the
+  same four fold scores, gate and one-SE tie. Complexity order for ties (D-016's key, extended): pooled HAR sorts before every
+  other candidate (fewest parameters, no tuning, fixed features), per-asset HAR sorts by D-016's strategy
+  order; the ensemble counts as XGBoost with more fits, so it sorts after XGBoost pooled. A track becomes the frozen choice only if the rule
+  picks it; it then replaces the frozen file of that horizon, with a note for the evaluation owner.
+  Adding candidates adds optimism to the minimum (21 instead of 19 candidates): said in the report.
+- **HAR regressors** (all causal, from the build bars, July filtered at read time): log of the past
+  realized volatility over 5, 15, 30 and 60 minutes of the same session (`historical_rv`, epsilon
+  1e-5 as the team's `rv_k`), and log of the previous session's, the previous 5 sessions' and the
+  previous 22 sessions' per-minute realized volatility (sessions with at least 30 valid returns;
+  weekly needs 3 sessions, monthly 10), the daily ones scaled to the H-minute unit. Missing values are
+  filled with the training-fold median. Fixed before results; no search over windows. The strict
+  windows are missing for the thin assets (TGP, USX, ASML, ABR, UBS: 66 to 100 % of rows), so one
+  sensitivity variant, not ranked, takes the team's `rv_5`, `rv_15`, `rv_30` instead.
+- **Significance.** Loss: squared error of log RV (the criterion of D-016). Unit: the trading day
+  (all assets and folds of a day form one block). Per horizon, XGBoost against HAR, the baseline and
+  the ensemble: (a) day-block bootstrap of the mean loss difference, 10,000 draws, seed 42, 95 %
+  percentile interval; (b) Diebold-Mariano on the daily mean differences, Bartlett (Newey-West) long-run
+  variance with 5 lags, Harvey-Leybourne-Newbold factor, t reference with n-1 degrees of freedom;
+  (c) folds in which XGBoost is better. "Better" is stated only if the interval excludes zero and
+  the Holm-adjusted DM p-value over the 9 tests is below 0.05; otherwise "no clear difference".
+  Alternatives rejected: per-row tests (rows of one minute are strongly dependent), a bootstrap
+  over assets (17 blocks, same-minute market moves shared).
+- **Interactions.** XGBoost's own exact TreeSHAP (`pred_contribs`, `pred_interactions`; the `shap`
+  package is not installed and adds nothing), on a random sample of scored rows per fold (seed 42:
+  20,000 for contributions, 3,000 for interactions). Families: trade = price + activity groups,
+  quote = liquidity group (the only quote-derived one, D-018), calendar, cross-asset. The PDF §5
+  interaction is measured two ways: (i) the share of off-diagonal interaction mass on volume x spread
+  feature pairs against the share of such pairs among all pairs (enrichment); (ii) a partial
+  dependence of the prediction on the volume feature with the volume feature set to its asset-wise 10th and
+  90th percentile, per tercile of the spread feature, the terciles taken within each asset. The volume
+  and spread features shown are the volume-type and spread-level features with the largest mean
+  |SHAP| (chosen from importance, not from the interaction), and "widening" is shown by the level
+  and, second, by the 5-minute change of the spread. No other pair is searched.

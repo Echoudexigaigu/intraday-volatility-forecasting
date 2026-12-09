@@ -236,14 +236,17 @@ def fold_contexts(horizon, policy_name, n_jobs, cfg=None, settings=None, include
 
 # ----- the selection rule of D-016 -----------------------------------------------------------
 
-COMPLEXITY = {"model": {"lasso": 0, "ridge": 0.5, "xgboost": 1},
+COMPLEXITY = {"model": {"har": -1, "lasso": 0, "ridge": 0.5, "xgboost": 1, "ensemble": 2},
               "strategy": {"pooled": 0, "pooled_with_asset_id": 1, "per_asset": 2},
-              "features": {"nested": 0, "all": 1}}
+              "features": {"fixed": -1, "nested": 0, "all": 1}}
 
 
 def complexity(model, strategy, features):
-    """Sort key of D-016: linear before xgboost, fewer fits, selected features, lasso first."""
-    return (int(model == "xgboost"), COMPLEXITY["strategy"][strategy],
+    """Sort key of D-016: linear before xgboost, fewer fits, selected features, lasso first.
+
+    Stage 04 (D-024) adds HAR (fixed features, sorts first) and the ridge + XGBoost ensemble
+    (counts as XGBoost, sorts after it); the order of the stage 02 candidates is unchanged."""
+    return (int(model in ("xgboost", "ensemble")), COMPLEXITY["strategy"][strategy],
             COMPLEXITY["features"][features], COMPLEXITY["model"][model])
 
 

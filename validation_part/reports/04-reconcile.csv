@@ -1,0 +1,17 @@
+model,training_policy,scoring_eps,zero_rv_rows,rmse,n
+historical_volatility,drop,1e-08,in,0.7944388154966142,446870
+historical_volatility,drop,1e-08,out,0.6792261147709929,446282
+historical_volatility,drop,1e-06,in,0.6560875338623049,446870
+historical_volatility,drop,1e-06,out,0.607270886725998,446282
+historical_volatility,keep_1e-8,1e-08,in,0.7939277038594562,446870
+historical_volatility,keep_1e-8,1e-08,out,0.6789443684439218,446282
+historical_volatility,keep_1e-8,1e-06,in,0.6555872756159442,446870
+historical_volatility,keep_1e-8,1e-06,out,0.6069488118985428,446282
+xgboost_pooled_all,drop,1e-08,in,0.5884720250153885,446870
+xgboost_pooled_all,drop,1e-08,out,0.4147155108334346,446282
+xgboost_pooled_all,drop,1e-06,in,0.4847211105439979,446870
+xgboost_pooled_all,drop,1e-06,out,0.4142800821117647,446282
+xgboost_pooled_all,keep_1e-8,1e-08,in,0.5877683708320558,446870
+xgboost_pooled_all,keep_1e-8,1e-08,out,0.4180907280617585,446282
+xgboost_pooled_all,keep_1e-8,1e-06,in,0.48535714268259067,446870
+xgboost_pooled_all,keep_1e-8,1e-06,out,0.4176568016847082,446282

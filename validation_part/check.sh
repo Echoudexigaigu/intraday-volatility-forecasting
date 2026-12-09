@@ -38,6 +38,11 @@ LINTED=(
   validation_part/run_loao.py
   validation_part/report_loao.py
   tests/test_loao.py
+  validation_part/tracks.py
+  validation_part/run_tracks.py
+  validation_part/report_tracks.py
+  validation_part/reconcile_rmse.py
+  tests/test_tracks.py
   tests/test_protocol_module.py
   tests/test_final_period.py
 )
