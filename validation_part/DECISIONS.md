@@ -256,3 +256,34 @@ and averages them (`FoldContext.ensemble`), and `frozen/NOTE_FOR_EVALUATION_OWNE
 changed. The dry run on fold 4 reproduces the stage 04 ensemble forecasts exactly (X-045). Stage 02's
 reports stay as the history. Alternative kept out: leaving XGBoost frozen because the gain is
 small (the rule was written before the result so that this judgement is not made after it).
+
+## D-026 (stage 05) Two extra tracks, choices fixed before any result (2026-12-09)
+Both tracks touch other owners' parts (imputation: models owner; target and features: preprocessing
+and features owners), so each is a track beside the frozen pipeline in `validation_part/extra_tracks.py`,
+scored on the development folds only, with nothing of theirs edited; improvements go to PROPOSALS.md.
+Nothing here changes the frozen files: the frozen model (XGBoost at H = 5, ridge + XGBoost mean at
+H = 15 and 30, policy "drop", all features) is the reference, and its forecasts are the stage 04 ones.
+**Track 1, imputation.** Compared: today's handling (the training median of each feature, pooled over
+assets, fitted on the training rows) against the training owner's `CrossAssetMF` (imported, not
+edited), his candidate features (`rv_*`, `spread_mean_*`, `spread_std_*` with a training missing share
+between 0.1 and 50 %), his eligibility proxy, rank 3, 8 iterations. Loadings are fitted on the
+timestamp x asset grid before each fold's scored period; each timestamp is then filled from its own
+peers. Cells MF does not fill stay NaN and go to the median as before. One addition of mine: an asset
+with no training history is never filled (his transform returns the centre 0 for it, which for a log
+RV is far off). Same tuning and fit code as the frozen models, refitted on the filled panel. Also
+reported: the anatomy of the missing cells, and his reconstruction check (10 % of observed eligible
+cells hidden, MF against the asset median and the pooled median) at ranks 1, 3, 5. Downstream only at
+rank 3, his default.
+**Track 2, time of day.** A profile per asset of the training target `y` and of the log-scale
+volatility features (`rv_*`, `hl_range_*`, `xa_rv_*`), by 5-minute bin of the origin, estimated on the
+training rows of the fold only: asset mean removed, bin mean of the residual shrunk toward the
+all-asset shape with 50 pseudo-observations (thin assets get the common shape). Only the intraday
+shape is removed (the asset level stays in the data); the profile of `y` is added back to the
+forecast, which is then floored at log epsilon as before. The calendar dummies, `volume_tod_*` and the
+other features are left as they are, so the question is whether an explicit adjustment adds
+something beyond them. Same models, same tuning code, refitted on the adjusted panel. Known limit:
+the profile is fitted on the whole training part, so the tuning step's inner validation days enter it
+(it changes the hyperparameter choice at most, never a scored row).
+**Reading.** Per horizon: mean fold RMSE, folds better, 95 % day-block interval of the relative MSE
+difference and a Diebold-Mariano test (`tracks.py`), by asset; track 2 also by 30-minute block of the
+origin. A change under its interval is "no clear difference". Not part of the Holm family of stage 04.
