@@ -39,6 +39,7 @@ from validation_part.protocol import common_scoring, load_configs, protocol_fold
 
 FAMILY = {"ridge": "linear", "lasso": "linear", "xgboost": "tree"}
 MODELS = ["ridge", "lasso", "xgboost"]
+ENSEMBLE_MEMBERS = ("ridge", "xgboost")   # stage 04: the simple ensemble
 STRATEGIES = ["pooled", "pooled_with_asset_id", "per_asset"]
 WORK = ROOT / "data" / "processed" / "stage02"
 KEYS = ["asset", "timestamp"]
@@ -206,6 +207,19 @@ class FoldContext:
                 "pool": "none", "n_features": 0, **row, "runtime_seconds": 0.0,
                 "baseline_coverage": float(self.available.mean())}
 
+    def ensemble(self, strategy, mode, members=ENSEMBLE_MEMBERS):
+        """Stage 04 (D-024, D-025): the mean of the members' log-RV forecasts, each tuned alone."""
+        rows, preds = [], []
+        for kind in members:
+            rows.append(self.candidate(kind, strategy, mode))
+            preds.append(self.last_result.pred.to_numpy())
+        pred = np.mean(preds, axis=0)
+        self.last_result = self.last_result[["asset", "timestamp", "rv", "y"]].assign(pred=pred)
+        return {"model": "ensemble", "strategy": strategy, "features": mode, "pool": "all",
+                "n_features": rows[0]["n_features"], **self.metrics(pred),
+                "runtime_seconds": sum(r["runtime_seconds"] for r in rows),
+                "params": json.dumps({r["model"]: json.loads(r["params"]) for r in rows})}
+
     def candidate(self, kind, strategy, mode, pool="all", consensus=None):
         started = time.perf_counter()
         cols = self.columns(mode, kind, pool, consensus)
@@ -236,14 +250,17 @@ def fold_contexts(horizon, policy_name, n_jobs, cfg=None, settings=None, include
 
 # ----- the selection rule of D-016 -----------------------------------------------------------
 
-COMPLEXITY = {"model": {"lasso": 0, "ridge": 0.5, "xgboost": 1},
+COMPLEXITY = {"model": {"har": -1, "lasso": 0, "ridge": 0.5, "xgboost": 1, "ensemble": 2},
               "strategy": {"pooled": 0, "pooled_with_asset_id": 1, "per_asset": 2},
-              "features": {"nested": 0, "all": 1}}
+              "features": {"fixed": -1, "nested": 0, "all": 1}}
 
 
 def complexity(model, strategy, features):
-    """Sort key of D-016: linear before xgboost, fewer fits, selected features, lasso first."""
-    return (int(model == "xgboost"), COMPLEXITY["strategy"][strategy],
+    """Sort key of D-016: linear before xgboost, fewer fits, selected features, lasso first.
+
+    Stage 04 (D-024) adds HAR (fixed features, sorts first) and the ridge + XGBoost ensemble
+    (counts as XGBoost, sorts after it); the order of the stage 02 candidates is unchanged."""
+    return (int(model in ("xgboost", "ensemble")), COMPLEXITY["strategy"][strategy],
             COMPLEXITY["features"][features], COMPLEXITY["model"][model])
 
 

@@ -200,3 +200,59 @@ An asset is marked when its strict-label share (`01-label-coverage.csv`, share o
 with a label) is below 10 % at that horizon. A convention, chosen from the gap in the data
 (TGP at every horizon, USX at H = 15 and 30; USX at H = 5 has 11 % and is not marked; the next
 lowest asset at H = 30 has 23 %), not a tested threshold; the table also gives the share.
+
+## D-024 (stage 04) Extra tracks: how they enter the selection, written before any result
+Same rows, folds, policy (drop zero-RV, epsilon 1e-6) and fits as stage 02: `FoldContext`.
+- **Selection.** HAR-RV (pooled OLS, a fixed set of 7 past-volatility regressors) and its per-asset
+  version, and the simple ensemble (mean of the tuned pooled ridge and the tuned pooled XGBoost,
+  all features, in log RV), join the 18 models of D-016 (written "19 candidates" before the review: the baseline is the 19th row) and go through the same rule, with the
+  same four fold scores, gate and one-SE tie. Complexity order for ties (D-016's key, extended): pooled HAR sorts before every
+  other candidate (fewest parameters, no tuning, fixed features), per-asset HAR sorts by D-016's strategy
+  order; the ensemble counts as XGBoost with more fits, so it sorts after XGBoost pooled. A track becomes the frozen choice only if the rule
+  picks it; it then replaces the frozen file of that horizon, with a note for the evaluation owner.
+  Adding candidates adds optimism to the minimum (21 models instead of 18): said in the report.
+- **HAR regressors** (all causal, from the build bars, July filtered at read time): log of the past
+  realized volatility over 5, 15, 30 and 60 minutes of the same session (`historical_rv`, epsilon
+  1e-5 as the team's `rv_k`), and log of the previous session's, the previous 5 sessions' and the
+  previous 22 sessions' per-minute realized volatility (sessions with at least 30 valid returns;
+  weekly needs 3 sessions, monthly 10), the daily ones scaled to the H-minute unit. Missing values are
+  filled with the training-fold median. Fixed before results; no search over windows. The strict
+  windows are missing for the thin assets (TGP, USX, ASML, ABR, UBS: 66 to 100 % of rows), so one
+  sensitivity variant, not ranked, takes the team's `rv_5`, `rv_15`, `rv_30` instead.
+- **Significance.** Loss: squared error of log RV (the criterion of D-016). Unit: the trading day
+  (all assets and folds of a day form one block). Per horizon, XGBoost against HAR, the baseline and
+  the ensemble: (a) day-block bootstrap of the mean loss difference, 10,000 draws, seed 42, 95 %
+  percentile interval; (b) Diebold-Mariano on the daily mean differences, Bartlett (Newey-West) long-run
+  variance with 5 lags, Harvey-Leybourne-Newbold factor, t reference with n-1 degrees of freedom;
+  (c) folds in which XGBoost is better. "Better" is stated only if the interval excludes zero and
+  the Holm-adjusted DM p-value over the 9 tests is below 0.05; otherwise "no clear difference".
+  Alternatives rejected: per-row tests (rows of one minute are strongly dependent), a bootstrap
+  over assets (17 blocks, same-minute market moves shared).
+- **Interactions.** XGBoost's own exact TreeSHAP (`pred_contribs`, `pred_interactions`; the `shap`
+  package is not installed and adds nothing), on a random sample of scored rows per fold (seed 42:
+  20,000 for contributions, 3,000 for interactions). Families: trade = price + activity groups,
+  quote = liquidity group (the only quote-derived one, D-018), calendar, cross-asset. The PDF §5
+  interaction is measured two ways: (i) the share of off-diagonal interaction mass on volume x spread
+  feature pairs against the share of such pairs among all pairs (enrichment); (ii) a partial
+  dependence of the prediction on the volume feature with the volume feature set to its asset-wise 10th and
+  90th percentile, per tercile of the spread feature, the terciles taken within each asset. The volume
+  and spread features shown are the volume-type and spread-level features with the largest mean
+  |SHAP| (chosen from importance, not from the interaction), and "widening" is shown by the level
+  and, second, by the 5-minute change of the spread. No other pair is searched.
+
+## D-025 (stage 04) The ensemble replaces XGBoost at H = 15 and H = 30
+D-024's rule, run on the 21 models (`reports/04-selection.csv`): at H = 15 and 30 the best mean
+fold RMSE is the mean of the tuned ridge and the tuned XGBoost (0.2677 and 0.2270 against XGBoost's
+0.2690 and 0.2287); XGBoost's paired difference to it (0.0013 and 0.0018) is larger than its
+standard error (0.0010 and 0.0008), so XGBoost is not tied and the ensemble is chosen. At H = 5
+the ensemble is tied (0.4849 against 0.4847) and the simpler XGBoost stays. The size is small
+(0.5 % and 0.8 % of RMSE; the ensemble is better in 2 of 4 folds at H = 15 and 4 of 4 at H = 30; the
+day-block interval and the DM test in `04-track3-significance.csv` favour it at both, but at H = 15 the
+Holm p-value is 0.027 with the 5 DM lags of D-024 and 0.054 with 10: borderline), and it is a minimum over 21 models instead of
+18, so the gain is optimistic by an amount I have not measured. Because July has not been run, the
+rule says to update the frozen files: `frozen/h15.json` and `h30.json` now name the ensemble
+(`replaces` keeps the earlier entry), `final_run.py` fits both members with the frozen settings
+and averages them (`FoldContext.ensemble`), and `frozen/NOTE_FOR_EVALUATION_OWNER.md` says what
+changed. The dry run on fold 4 reproduces the stage 04 ensemble forecasts exactly (X-045). Stage 02's
+reports stay as the history. Alternative kept out: leaving XGBoost frozen because the gain is
+small (the rule was written before the result so that this judgement is not made after it).

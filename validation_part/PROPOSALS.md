@@ -17,6 +17,13 @@ only, no baseline. PDF §7 asks for PR-AUC, recall among the highest-volatility 
 calibration. Suggested: all folds and horizons, a recall at a fixed alert rate, a reliability
 curve, a historical-volatility baseline.
 
+**E5 [note] Significance of "better".** `src/statistical_tests.py` has the paired day-block bootstrap;
+stage 04 added a Diebold-Mariano test on daily mean differences (Bartlett variance, 5 lags,
+Harvey-Leybourne-Newbold factor) and Holm adjustment over the comparisons (`tracks.py`,
+`reports/04-track3-significance.csv`); the two agree on every comparison and my bootstrap
+reproduces your function's mean difference exactly. Suggested for the July table: the same
+interval and test for the frozen model against the baseline and HAR, per horizon.
+
 **E3 [minor]** `report/` holds only `.gitkeep`. **E4 [note]** The day-block bootstrap
 (`src/statistical_tests.py`) is used only in notebook 09; per-fold means and spread would show how
 stable a comparison is before July.
@@ -35,6 +42,22 @@ labels are rare (719 rows at H = 5, 0.12 %; none at H = 15 and 30), and dropping
 with epsilon 1e-6 for scoring is best on a policy-free yardstick, tied with keeping them at 1e-4;
 the team's 1e-8 is not tied. The gain is 0.001 on an RMSE of 0.335, so the choice is minor.
 Suggested: set `epsilon: 1.0e-6` and drop zero-RV rows from training in `run_regression.py`.
+
+**M8 [major, for reading the H = 5 numbers] The H = 5 RMSE is mostly the scoring epsilon.** Notebook 05
+reports XGBoost 0.588 and a baseline of 0.794 at H = 5; the same fits scored with epsilon 1e-6 give
+0.485 and 0.656. The 588 zero-RV scored rows (0.13 %) have a target of log(1e-8) = -18.4 and carry
+about half of the squared error; without them the two epsilons agree (`reports/04-extra-tracks.md`,
+`04-reconcile.csv`, `reconcile_rmse.py`). At H = 15 and 30 nothing differs. Suggested: report
+`rmse_log_reference` (already computed, fixed epsilon) beside `rmse_log`, or RMSE with and without
+zero-RV rows, and name the epsilon in every table; no model changes.
+
+**M9 [note] A HAR-RV benchmark and a ridge + XGBoost mean were scored in stage 04** (reimplemented in
+`validation_part/tracks.py`, nothing of yours edited). HAR (7 past-volatility regressors, OLS) is
+the usual volatility benchmark and is far behind the tuned models (0.540 / 0.340 / 0.294 against
+0.485 / 0.269 / 0.229); the mean of your ridge and XGBoost is 0.5 to 0.8 % better in RMSE at
+H = 15 and 30 (`04-track3-significance.csv`). Suggested: add both as rows of the model comparison;
+`HAR_TEAM_COLUMNS` in `tracks.py` shows the same HAR on your `rv_5, rv_15, rv_30`, which is
+stronger than my strict-window version (0.502 / 0.294 / 0.252).
 
 **M3 [major] Two inner splits.** `src/validation.py:50` holds out the last calendar month (feature
 selection); `src/train.py:10` the last 20 % of trading days (tuning, early stopping, calibration).
