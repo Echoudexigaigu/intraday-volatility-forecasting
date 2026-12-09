@@ -252,6 +252,6 @@ that the ensemble is better at both horizons), and it is a minimum over 21 candi
 rule says to update the frozen files: `frozen/h15.json` and `h30.json` now name the ensemble
 (`replaces` keeps the earlier entry), `final_run.py` fits both members with the frozen settings
 and averages them (`FoldContext.ensemble`), and `frozen/NOTE_FOR_EVALUATION_OWNER.md` says what
-changed. The dry run on fold 4 must reproduce the stage 04 ensemble RMSE (X-entry). Stage 02's
+changed. The dry run on fold 4 reproduces the stage 04 ensemble forecasts exactly (X-045). Stage 02's
 reports stay as the history. Alternative kept out: leaving XGBoost frozen because the gain is
 small (the rule was written before the result so that this judgement is not made after it).
