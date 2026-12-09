@@ -60,9 +60,9 @@ H = 15 and 30 (`04-track3-significance.csv`). Suggested: add both as rows of the
 stronger than my strict-window version (0.502 / 0.294 / 0.252).
 
 **M10 [note] Matrix-factorization imputation (`src/extra_experiments.py`) was compared with the
-median on the frozen pipeline (stage 05, nothing of yours edited).** It reconstructs hidden cells better
-than the median (RMSE 0.97 against 1.10 for the asset median and 1.57 for the pooled median the
-pipeline uses; rank 1 is better than rank 3, rank 5 worse than the median), but 99.7 % of the missing
+median on the frozen pipeline (stage 05, nothing of yours edited).** It reconstructs hidden spreads better than the median (RMSE 0.95 against 1.16 for the asset median
+and 1.88 for the pooled median the pipeline uses) but not hidden volatilities (1.00 against 1.00 and
+0.94; rank 1 gets 0.87, rank 5 is worse than the medians). However 99.7 % of the missing
 cells are the first minute of the session, where every asset is missing at once, so only 19 of 16,438
 cells in your candidate features can be filled and the downstream change is retraining noise
 (`reports/05-extra-tracks.md`, `05-mf-*.csv`). Two things to know if you keep it: `CrossAssetMF.transform`

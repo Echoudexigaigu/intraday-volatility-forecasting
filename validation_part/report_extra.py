@@ -117,6 +117,13 @@ def track1():
                             "rmse_asset_median": np.sqrt(sums.se_asset_sum / sums.cells),
                             "rmse_pooled_median": np.sqrt(sums.se_pooled_sum / sums.cells)})
     overall.reset_index().to_csv(OUT / "05-mf-recon.csv", index=False)
+    kinds = recon.assign(kind=np.where(recon.feature.str.startswith("rv_"), "rv", "spread"))
+    k = kinds.groupby(["rank", "kind"])[["se_mf_sum", "se_asset_sum", "se_pooled_sum",
+                                         "cells"]].sum()
+    pd.DataFrame({"hidden_cells": k.cells, "rmse_mf": np.sqrt(k.se_mf_sum / k.cells),
+                  "rmse_asset_median": np.sqrt(k.se_asset_sum / k.cells),
+                  "rmse_pooled_median": np.sqrt(k.se_pooled_sum / k.cells)}
+                 ).reset_index().to_csv(OUT / "05-mf-recon-by-kind.csv", index=False)
     r3 = recon[recon["rank"] == et.MF_RANK].assign(
         kind=lambda d: np.where(d.feature.str.startswith("rv_"), "rv", "spread"))
     by = r3.groupby(["kind", "asset"])[["se_mf_sum", "se_asset_sum", "se_pooled_sum",

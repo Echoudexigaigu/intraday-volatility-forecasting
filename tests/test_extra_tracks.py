@@ -102,3 +102,19 @@ def test_mf_never_fills_an_asset_without_training_history():
     fill, _ = et.mf_fill(table, flags(table), ["rv_15"], cut,
                          table.timestamp.max() + pd.Timedelta(minutes=1))
     assert fill.rv_15.isna().all()
+
+
+def test_reconstruction_hides_scored_cells_only_and_centres_on_the_fit_window():
+    data = panel()
+    table = data[["asset", "timestamp", "rv_15"]].copy()
+    cut = table.timestamp.dt.normalize().unique()[4]
+    until = table.timestamp.max() + pd.Timedelta(minutes=1)
+    cells = et.reconstruction(table, flags(table), ["rv_15"], cut, until, share=0.2)
+    assert len(cells) > 0 and cells.feature.eq("rv_15").all()
+    fit = table[table.timestamp < cut].pivot(index="timestamp", columns="asset", values="rv_15")
+    for asset, part in cells.groupby("asset"):
+        assert np.isclose(part.asset_median.iloc[0], np.nanmedian(fit[asset]))
+    assert np.isclose(cells.pooled_median.iloc[0], np.nanmedian(fit.to_numpy()))
+    scored_truth = table[table.timestamp >= cut].rv_15
+    assert cells.truth.between(scored_truth.min(), scored_truth.max()).all()   # scored period
+    assert 0.1 < len(cells) / len(scored_truth) < 0.3                           # about 20 % hidden

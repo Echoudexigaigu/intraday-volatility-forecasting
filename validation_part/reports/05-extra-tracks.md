@@ -10,16 +10,18 @@ Development folds only; reference: the frozen model (D-026).
 | time-of-day adjusted | 0.4865 | 0.2692 | 0.2292 |
 
 **Track 1, matrix factorization** (his `CrossAssetMF`, imported). Of 16,438 missing cells in his
-candidate features, 99.7 % are the session's first minute, when all assets are missing together and no
-peer helps; 19 are fillable. On 483,060 hidden cells it rebuilds with RMSE 0.97 (rank 3), against 1.10
-for the asset median and 1.57 for the pooled median the pipeline uses; worse than the asset median for
-TGP, USX and six assets' spreads. Refitted, only 27, 4, 3 scored cells change, so the differences (at
-most 0.25 % of MSE, mixed signs) are retraining noise. Cost: 2 s per fold, plus a guard for assets without history. **No: it imputes well, but there is almost nothing to fill.**
+candidate features, 99.7 % are the session's first
+minute; 19 are fillable by peers. On 483,060 hidden cells, rank 3
+rebuilds spreads well (RMSE 0.95 against 1.16 for the asset median, 1.88 for the pooled median the
+pipeline uses) but not volatilities (1.00, 1.00, 0.94); only rank 1 beats both (0.87). Worse than
+the asset median for TGP, USX. Refitted, 27, 4, 3 scored cells change, so the
+differences (at most 0.25 % of MSE, mixed signs) look like retraining noise. The 28-feature variant
+mostly fills early-January cells with the asset median. Cost: 2 s per fold. **No: there is almost nothing to fill.**
 
 **Track 2, time of day.** Worse by 0.4, 0.5, 1.0 % of RMSE (MSE +0.7, +1.1, +2.0 %, intervals above
-0). It shows at the open (first half hour +1.8, +3.2, +8.7 % of MSE), fades by 11:30, and is largest
-for USX (+18 % at H = 30) and ASML (+9 %). Ridge improves (−0.7, −0.4 %), XGBoost worsens (+0.9, +1.3 %),
-consistent with trees already reading minutes since the open; mean errors are unchanged. **No: keep the frozen model.**
+0). Largest at the open (first half hour +1.8, +3.2, +8.7 % of MSE), still above 0 in some later blocks
+at H = 5 and 15, and for ASML (+9 % at H = 30). Ridge improves (−0.7, −0.4 %), XGBoost worsens (+0.9,
++1.3 %); trees may already read minutes since the open (not tested). **No: keep the frozen model.**
 
 **Limits.** Random hiding flatters MF; the profile sees the tuning step's inner validation days;
-retraining noise is inferred, not measured.
+retraining noise is not measured; block intervals are uncorrected.
