@@ -176,3 +176,27 @@ D-017 chose "drop zero-RV rows from training, epsilon 1e-6": the default (keep, 
 with the best. Zero-RV labels exist only at H = 5 (719 rows), so the policy matters little (X-028).
 D-016 chose XGBoost, pooled, all features at every horizon; no other candidate was tied with it, so
 the tie order (simpler first) never decided (X-030).
+
+## D-022 (stage 03) Leave-one-asset-out design (PDF §6)
+Run inside the four development folds of `protocol.py` (same gap, same scored rows as stage 02):
+for each fold, horizon and asset a, the frozen pipeline (XGBoost, pooled, all features, drop
+zero-RV, epsilon 1e-6) is fitted on the other 16 assets' training rows and scores a's rows on the
+common support (R7). Everything fitted uses those rows only: medians, scaling, the tuning grid
+(re-run on the 16 assets), early stopping, variance floor. The frozen files fix the procedure, not
+parameters (D-020), so "the hyperparameters chosen in stage 02" means that grid and rule, not the
+numbers. Reusing the stage-02 numbers would use parameters picked on inner validation rows that
+include a. The cross-asset features `xa_*` of a training row average the other assets at the same
+minute, so they would carry a's data into every other asset's rows: they are recomputed without a
+(`loao.xa_without`); a's own rows keep the original average of the 16 others. Baseline: stage 02's
+(its fallback uses the asset's own training mean: a reference, not a competitor). Alternatives
+rejected: one train/test split over January to June (the other assets' same-minute market moves
+would sit in training, PDF §6 forbids this kind of leak); reusing the stage-02 parameters (above).
+Two companions are scored on the same rows: the stage-02 pooled fit (a's past seen) and the
+per-asset fit (own past only), with the same tuned parameters as pooled (the models owner's
+`strategy_predictions`).
+
+## D-023 (stage 03) Few-label mark
+An asset is marked when its strict-label share (`01-label-coverage.csv`, share of scheduled minutes
+with a label) is below 10 % at that horizon. A convention, chosen from the gap in the data
+(TGP at every horizon, USX at H = 15 and 30; USX at H = 5 has 11 % and is not marked; the next
+lowest asset at H = 30 has 23 %), not a tested threshold; the table also gives the share.
