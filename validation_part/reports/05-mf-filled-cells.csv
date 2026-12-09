@@ -1,0 +1,7 @@
+variant,horizon,missing_cells_train,filled_cells_train,missing_cells_score,filled_cells_score,rows_score,mf_seconds_per_fold,features
+MF imputation (his features),5,36749,130,12562.0,27.0,446870.0,2.1339365207240917,11.0
+MF imputation (his features),15,35208,47,12096.0,4.0,407090.0,2.1339365207240917,11.0
+MF imputation (his features),30,34656,35,11842.0,3.0,370622.0,2.1339365207240917,11.0
+MF imputation (wide),5,793582,596694,23910.0,1259.0,446870.0,5.230176760262111,28.0
+MF imputation (wide),15,727441,539354,22091.0,304.0,407090.0,5.230176760262111,28.0
+MF imputation (wide),30,670755,489133,21401.0,86.0,370622.0,5.230176760262111,28.0

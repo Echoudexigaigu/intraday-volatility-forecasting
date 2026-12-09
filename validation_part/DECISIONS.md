@@ -287,3 +287,12 @@ the profile is fitted on the whole training part, so the tuning step's inner val
 **Reading.** Per horizon: mean fold RMSE, folds better, 95 % day-block interval of the relative MSE
 difference and a Diebold-Mariano test (`tracks.py`), by asset; track 2 also by 30-minute block of the
 origin. A change under its interval is "no clear difference". Not part of the Holm family of stage 04.
+
+## D-027 (stage 05) Neither extra track changes the frozen configuration
+Results in `reports/05-extra-tracks.md`: matrix-factorization imputation leaves the frozen model
+unchanged within retraining noise (it can fill 19 of 16,438 missing cells), and the time-of-day
+adjustment makes it worse by 0.4 to 1.0 % of RMSE with intervals above zero. The rule of D-016 needs
+an improvement to replace a frozen choice and there is none, so the frozen files and
+`frozen/NOTE_FOR_EVALUATION_OWNER.md` stay as they are. Both are recorded as proposals M10 and F5.
+Alternative kept out: freezing the adjusted ridge with the raw XGBoost (-0.18 % and 0.00 % of RMSE),
+a combination chosen after seeing the member table, with no gain beyond noise.
