@@ -12,8 +12,14 @@ classmates' sessions can ignore its workflow. Current state, always read first:
 ```bash
 bash validation_part/check.sh                           # lint + all tests; needs no data
 .venv/bin/python -m pytest -q tests                      # tests only
-.venv/bin/python validation_part/mutation_check.py       # optional, 3 min: shows the tests catch breakage
+.venv/bin/python validation_part/mutation_check.py       # optional, 7 min: shows the tests catch breakage
+.venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s); needs data/raw
+.venv/bin/python validation_part/verify_protocol.py      # the protocol on the build; writes report tables
 ```
+
+The one protocol (folds, inner split, audit, coverage flags) is `validation_part/protocol.py`; use
+it, never re-derive folds. The assignment is `intraday_project.pdf` at the repository root, kept out
+of Git (my `.git/info/exclude`); cite it by name and never `git add` it.
 
 Environment: Python 3.10 or later (built with 3.12 in `./.venv`, ignored by Git). The recipe is in
 `validation_part/README.md`. XGBoost needs the OpenMP runtime: conda-forge brings it, with pip on a

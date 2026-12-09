@@ -46,9 +46,14 @@ The epsilon pilot described in `MODELING.md` is not run. I will measure this as 
 experiment and apply one policy in my runs; I suggest you adopt the same one.
 
 **M3 [major] Two different inner splits.** `src/validation.py:50` holds out the last calendar
-month; `src/train.py:10` holds out the last 20% of trading days, and tuning uses that single
-split. A validation protocol will be delivered by the validation stage; suggested: both stages use
-it.
+month (used by feature selection); `src/train.py:10` holds out the last 20% of trading days (used
+by tuning, early stopping and calibration). Stage 01 chose the second as the protocol (D-012) and
+measured the first: in fold 1 at H = 15 the calendar-month rule holds out 88k rows and trains on
+60k, and leaves 11 of 16 assets with enough rows to tune, against 15 (EXPERIMENTS X-018). Suggested:
+both stages call `validation_part.protocol.protocol_folds`, or at least take the inner cut from the
+pooled training days once per fold, so that per-asset fits do not each pick their own cut date
+(`src/train.py:62` computes it on the asset's own days, so an asset that starts late gets a
+different cut from the others).
 
 **M4 [minor] `src/extra_experiments.py:20` imports from `scripts/run_regression.py`** (library code
 depending on a script, so everything must run from the repository root). Suggested: move
@@ -58,9 +63,21 @@ depending on a script, so everything must run from the repository root). Suggest
 repository. Suggested: commit compact result tables (`results/notebooks/*.csv`) so numbers can be
 read without rerunning.
 
+**M6 [major] `min_train_rows: 30` does not protect against a tiny training set.** It lets TGP be
+scored in fold 1 at H = 15 with 40 training rows over 6 days, while at H = 30 it removes exactly one
+TGP row of 99,315 (EXPERIMENTS X-018, `reports/01-protocol-support.csv`). A threshold in days (for
+example 20 trading days of history) says what is meant; the protocol reports `short_history` and
+`thin` flags meanwhile (D-011).
+
+**M7 [minor] Record the fold fingerprint in each run.** `validation_part.protocol.fold_fingerprint`
+hashes the row keys of every mask; writing it in `run_config.json` makes "same folds for every
+model" checkable from the results.
+
 ## For the features owner (Can)
 
-**F1 [major] The selected feature lists are not nested inside the folds.** The lists in
+**F1 [major] The selected feature lists are not nested inside the folds, and selection uses the
+other inner split** (last calendar month, `inner_split`; the protocol's is the last 20 % of the
+training days, see M3 and D-012). The lists in
 `configs/selected_features.yaml` come from `consensus` (`src/features/selection.py:266`, called at
 `scripts/run_feature_selection.py:142`): a feature stays if the lasso keeps it in at least 3 of the
 4 folds. The later folds' training windows contain earlier folds' validation months, and the
@@ -93,6 +110,15 @@ commands, and the build command with how long it took.
 **P3 [note] Uneven coverage.** First trade-block row by file: COIN 2021-04-14; ABR, ASML, TGP, UBS
 2021-02-01; BA, GS, NIO, UAL, ZNGA, NKE 2021-01-11; the others 2021-01-04. Fold 1 therefore trains
 on January and February with few assets. Suggested: put this table in `data/README.md`.
+
+**P4 [note] TGP is almost unusable with strict labels.** It has 20,607 observed trade minutes, and a
+strict label needs H consecutive trade minutes: at H = 30 it has 0 or 1 training rows in every
+development fold (`reports/01-protocol-support.csv`). The carry-forward labels (`_limited`) would
+raise that; the PDF's definition is the strict one, so the choice is the team's.
+
+**P5 [minor] The build command and its duration are not written anywhere.** The notebook is the only
+entry point. `validation_part/build_preprocessing.py` runs its cells 1, 3 and 5 in 14 s; a script in
+`scripts/` or a line in `START_HERE.md` would spare the next person the notebook.
 
 ## For the whole team
 
