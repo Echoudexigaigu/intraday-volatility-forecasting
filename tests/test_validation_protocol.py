@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from intraday_vol.studies.extra_experiments import load_panel
+from intraday_vol.extras.extra_experiments import load_panel
 from intraday_vol.validation.folds import expanding_window_folds, period_bounds
 
 ROOT = Path(__file__).resolve().parents[1]

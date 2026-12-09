@@ -1,4 +1,4 @@
-"""Stage 02: the rules that would silently corrupt a reported number.
+"""Model study: the rules that would silently corrupt a reported number.
 
 1. The selection rule of D-016 (gate against the baseline, tie goes to the simpler model).
 2. Nothing fitted in a fold sees a scored row: selection and tuning do not move when every row from
@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from intraday_vol.config import load_configs
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 from intraday_vol.validation.folds import protocol_folds
 
 BASE = ("historical_volatility", "benchmark", "none")

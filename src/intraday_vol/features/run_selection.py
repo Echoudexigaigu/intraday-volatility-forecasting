@@ -8,9 +8,9 @@ published a build:
 
 Stages
   build    write data/features/builds/<build_id>/predictors.parquet
-  windows  rolling-window size experiment  -> results/feature_selection/window_experiment.csv
+  windows  rolling-window size experiment  -> results/features/window_experiment.csv
   select   forward stepwise, lasso, elastic net, ridge and random forest on
-           each fold and horizon            -> results/feature_selection/*.csv
+           each fold and horizon            -> results/features/*.csv
                                                configs/selected_features.yaml
 
 Only rows whose target window ends before the July test are used.
@@ -34,7 +34,7 @@ from intraday_vol.features.build import (
 )
 from intraday_vol.validation.folds import expanding_window_folds, inner_split
 
-OUT = ROOT / "results" / "feature_selection"
+OUT = ROOT / "results" / "features"
 
 
 def log(*args):

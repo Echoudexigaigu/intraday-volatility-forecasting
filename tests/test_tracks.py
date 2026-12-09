@@ -1,11 +1,11 @@
-"""Stage 04: the HAR regressors use only what is known at the origin; the tests behind the
+"""Extra studies: the HAR regressors use only what is known at the origin; the tests behind the
 significance numbers behave on cases with a known answer."""
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from intraday_vol.studies import tracks
+from intraday_vol.extras import tracks
 
 TZ = "America/New_York"
 
@@ -185,7 +185,7 @@ class StubContext:
 
 
 def test_ensemble_is_the_plain_mean_of_the_two_tuned_members():
-    from intraday_vol.studies import model_study as ms
+    from intraday_vol.models import study as ms
 
     ctx = StubContext()
     row = ms.FoldContext.ensemble(ctx, "pooled", "all")
@@ -202,11 +202,11 @@ def test_frozen_files_hold_the_stage_04_choice():
 
     import pandas as pd
 
-    from intraday_vol.studies import model_study as ms
-    from intraday_vol.studies import report_study as rs
+    from intraday_vol.models import report_study as rs
+    from intraday_vol.models import study as ms
     from intraday_vol.validation import final as fr
 
-    chosen = pd.read_csv(fr.ROOT / "validation_part/reports/04-selection.csv")
+    chosen = pd.read_csv(fr.ROOT / "results/extras/tracks-selection.csv")
     chosen = chosen[(chosen.candidate_set == "with HAR and ensemble") & chosen.chosen]
     xgboost = {"model": "xgboost", "strategy": "pooled", "features": "all"}
     for h in (5, 15, 30):
@@ -223,7 +223,7 @@ def test_frozen_files_hold_the_stage_04_choice():
 
 
 def test_stage02_spec_prefers_the_replaced_entry():
-    from intraday_vol.studies import report_study as rs
+    from intraday_vol.models import report_study as rs
 
     assert rs.stage02_spec({"spec": {"model": "a"}}) == {"model": "a"}
     assert rs.stage02_spec(
@@ -232,7 +232,7 @@ def test_stage02_spec_prefers_the_replaced_entry():
 
 
 def test_complexity_order_of_the_stage_04_candidates():
-    from intraday_vol.studies import model_study as ms
+    from intraday_vol.models import study as ms
 
     c = ms.complexity
     assert c("xgboost", "pooled", "all") == (1, 0, 1, 1)  # unchanged from stage 02
@@ -245,7 +245,7 @@ def test_complexity_order_of_the_stage_04_candidates():
 def test_frozen_files_name_a_spec_the_final_run_can_execute():
     import json
 
-    from intraday_vol.studies import model_study as ms
+    from intraday_vol.models import study as ms
     from intraday_vol.validation import final as fr
 
     for h in (5, 15, 30):

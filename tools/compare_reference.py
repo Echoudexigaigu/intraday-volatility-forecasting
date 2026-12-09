@@ -2,13 +2,16 @@
 
     python tools/compare_reference.py --regenerate            # tables and build (about 1 minute)
     python tools/compare_reference.py --regenerate --dry-run  # plus the frozen path on fold 4
-    python tools/compare_reference.py --init                  # (re)write reference/expected.json
+    python tools/compare_reference.py --grid DIR              # a rerun of the 12 grid tasks
+    python tools/compare_reference.py --loao DIR              # leave-one-asset-out cells rerun
 
-The reference is the tag itself: every table listed in `reference/expected.json` is read from the
-tag (`git show submission-base:<path>`) and compared with the file now at `path`. Identical bytes
-pass. A CSV that differs passes only if every numeric cell agrees to a relative 1e-9 and every
-other cell is equal. Intentional changes are logged in `reference/CHANGES.md` and edit
-`expected.json`. Nothing here reads a row of the final period: the build check cuts at July.
+The reference is the tag itself (the `validation` branch as handed over). `tools/reference.json`
+lists the 53 generated tables (path at the tag, path now, SHA-256), the cheap commands that rewrite
+them, the content the preprocessing build must have, the frozen path on development fold 4 and the
+slow reruns. A table passes if its bytes are identical, or if it is a CSV whose numeric cells agree
+to a relative 1e-9 and whose other cells are equal. Changing a reference number on purpose needs a
+line in `docs/REPORT.md` (Changes to the team's code) and the matching edit of `reference.json`.
+Nothing here reads a row of the final period: the build check cuts at July.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED = ROOT / "reference" / "expected.json"
+EXPECTED = ROOT / "tools" / "reference.json"
 BASE_TAG = "submission-base"
 RTOL = 1e-9
 DRY_RTOL = 1e-8  # the frozen path runs threaded XGBoost; sums may differ in the last digits
@@ -153,33 +156,13 @@ def check_loao(spec: dict, work: str) -> str | None:
     return "; ".join(problems) or None
 
 
-def init() -> None:
-    """Record every generated table of the reference tag; keeps the other keys if present."""
-    old = json.loads(EXPECTED.read_text()) if EXPECTED.exists() else {}
-    listing = ["git", "ls-tree", "-r", "--name-only", BASE_TAG, "validation_part/reports"]
-    names = subprocess.run(
-        listing, cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
-    tables = [
-        {"base_path": n, "path": n, "sha256": hashlib.sha256(git_show(n)).hexdigest()}
-        for n in names
-        if n.endswith((".csv", ".json"))
-    ]
-    EXPECTED.parent.mkdir(exist_ok=True)
-    EXPECTED.write_text(json.dumps({**old, "tag": BASE_TAG, "tables": tables}, indent=1) + "\n")
-    print("wrote", EXPECTED, len(tables), "tables")
-
-
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--regenerate", action="store_true", help="run the cheap table commands first")
     p.add_argument("--dry-run", action="store_true", help="also run the frozen path on fold 4")
-    p.add_argument("--init", action="store_true", help="write reference/expected.json")
     p.add_argument("--grid", metavar="DIR", help="compare a grid rerun in DIR with the stored grid")
     p.add_argument("--loao", metavar="DIR", help="compare leave-one-asset-out cells rerun in DIR")
     a = p.parse_args()
-    if a.init:
-        return init()
     expected = json.loads(EXPECTED.read_text())
     if a.loao:
         why = check_loao(expected["loao"], a.loao)

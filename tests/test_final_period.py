@@ -1,4 +1,4 @@
-"""Stage 02: the July lock, on synthetic data (no raw data, no real build).
+"""Final period: the July lock, on synthetic data (no raw data, no real build).
 
 1. `load_panel` without `include_test` never returns a row from July, even if the cached feature
    table, the targets and the bars all contain July rows; a row whose window crosses the cut is
@@ -6,7 +6,7 @@
 2. `final_run.py` refuses a second final run, and a settings or build mismatch refuses before the
    lock is written (so a mismatch does not use up the one run).
 3. A rebuild with a new random build id is accepted only if its development rows have the content
-   recorded in `frozen/BUILD_CONTENT.json`; rows from the final period are never read for it.
+   recorded in `frozen/build_content.json`; rows from the final period are never read for it.
 """
 
 import json
@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 
 from intraday_vol.config import load_configs
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 from intraday_vol.validation import final as fr
 
 TZ = "America/New_York"
@@ -168,7 +168,7 @@ def test_build_content_ignores_the_final_period_and_sees_changes(tmp_path):
 def test_rebuilt_build_with_a_new_id_is_accepted_only_with_the_same_content(
     frozen_dir, monkeypatch
 ):
-    recorded = frozen_dir / "frozen" / "BUILD_CONTENT.json"
+    recorded = frozen_dir / "frozen" / "build_content.json"
     write_bars(frozen_dir / "data" / "processed" / "builds" / "rebuilt", [1.0, 2.0, 3.0])
     recorded.write_text(
         json.dumps(fr.build_content(frozen_dir / "data" / "processed" / "builds" / "rebuilt"))

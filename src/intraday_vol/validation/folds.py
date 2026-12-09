@@ -136,7 +136,7 @@ def development_guard(data, horizon, cfg):
     if reaching:
         raise ValueError(
             f"{int(reaching)} rows have a target window reaching July; "
-            "development panels must drop them (`studies.model_study.load_panel`)"
+            "development panels must drop them (`models.study`)"
         )
 
 

@@ -1,4 +1,4 @@
-"""Stage 03 library: the leave-one-asset-out experiment of PDF section 6.
+"""Leave-one-asset-out library: the leave-one-asset-out experiment of PDF section 6.
 
 For each development fold (expanding window, gap of H minutes: `protocol.py`), each horizon and
 each asset a, the frozen pooled pipeline is fitted on the other assets' training rows and scores
@@ -20,8 +20,8 @@ import pandas as pd
 from intraday_vol.config import ROOT
 from intraday_vol.evaluation.metrics import variance_floor
 from intraday_vol.features.cross_asset import cross_asset_features
+from intraday_vol.models import study as ms
 from intraday_vol.models.fit import temporal_inner
-from intraday_vol.studies import model_study as ms
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage03"

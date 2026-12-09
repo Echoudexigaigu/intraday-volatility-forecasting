@@ -1,10 +1,10 @@
-"""Stage 05: what is fitted for the two extra tracks uses training rows only, observed cells are
-never overwritten, and the time-of-day adjustment is undone exactly."""
+"""Extra studies (imputation): what is fitted for the two extra tracks uses training rows only,
+observed cells are never overwritten, and the time-of-day adjustment is undone exactly."""
 
 import numpy as np
 import pandas as pd
 
-from intraday_vol.studies import extra_tracks as et
+from intraday_vol.extras import imputation_tod as et
 
 TZ = "America/New_York"
 ASSETS = ["A", "B", "C", "D", "E"]

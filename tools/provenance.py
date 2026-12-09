@@ -7,7 +7,7 @@ least 50 %), the table gives the old path, the new path and the share of lines p
 `git blame -w -C -C` (moved and copied lines are followed; formatting-only commits are skipped
 through .git-blame-ignore-revs). Files that are new in the submission are listed without an origin.
 Authors are the names and addresses in git; commits authored as `Claude` on the features branch
-are credited to the features owner in docs/stages/02-features.md.
+are credited to the features owner in docs/REPORT.md.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "submission-base"
 OUT = ROOT / "docs" / "PROVENANCE.md"
-SUFFIXES = {".py", ".sh", ".yaml", ".ipynb", ".md"}
+SUFFIXES = {".py", ".yaml", ".ipynb"}
 
 
 def git(*args: str) -> str:

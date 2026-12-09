@@ -1,41 +1,55 @@
-# Intraday Volatility Forecasting
+# Intraday volatility forecasting
 
-IEOR 4500 course project: forecasting short-horizon intraday volatility from one-minute trade, bid and ask activity for 17 assets.
+IEOR 4525 team project: forecast the log realized volatility of the next 5, 15 and 30 minutes for
+17 stocks from one-minute trade, bid and ask records (`intraday_project.pdf`). January to June 2021
+is development (four expanding-window folds); July is the final test, run once.
 
-## Objectives
-- Predict log future realized volatility for 5, 15 and 30 minute horizons.
-- Compare historical-volatility persistence, Ridge, Lasso and XGBoost.
-- Compare per-asset, pooled and pooled-with-asset-ID training strategies.
-- Assess the incremental value of trade, quote, calendar and cross-asset predictors.
-- Evaluate high-volatility classification and leave-one-asset-out generalization.
+**Start with [`docs/REPORT.md`](docs/REPORT.md)**: one section per part of the assignment, with who
+wrote it, the results, the decisions and the limits. The notebooks in `notebooks/` display the
+saved results of each part.
 
-## Setup (local or GCP Compute Engine)
-From the repository root, with Python 3.10+:
+## Layout
+
+| Path | Content | PDF section |
+|---|---|---|
+| `src/intraday_vol/data/` | parsing, minute bars, labels, the build | §2–3 |
+| `src/intraday_vol/features/` | predictors and feature selection | §4 |
+| `src/intraday_vol/models/` | ridge, lasso, XGBoost, training strategies, model study | §5 |
+| `src/intraday_vol/validation/` | folds, purge, leave-one-asset-out, the locked final run | §6 |
+| `src/intraday_vol/evaluation/` | metrics, breakdowns, significance tests | §7 |
+| `src/intraday_vol/extras/` | HAR-RV, ensemble, SHAP, imputation, time of day | beyond the PDF |
+| `configs/` | settings, selected features, `frozen/`: the chosen model per horizon | |
+| `results/<stage>/` | tables and figures written by the code, one folder per part | |
+| `notebooks/` | `1_data` `2_features` `3_models` `4_validation` `6_extras` | |
+| `tests/`, `tools/` | tests; comparison with the reference numbers, authorship table | |
+| `data/raw/` | the course CSV files (never edited); builds go to the ignored `data/processed/` | |
+
+## Setup and checks
+
+Python 3.10 or later.
+
 ```bash
-bash scripts/setup_env.sh
-source .venv/bin/activate
+make setup      # .venv with the package and its tools
+make check      # lint and all tests, no data needed (20 s)
+make compare    # regenerate the tables and compare them with the reference (1 min)
 ```
 
-## Data
-Place the 17 original CSV files (or the source ZIP) under `data/raw/` if course data-sharing permissions permit. Do not redistribute restricted datasets. Raw files may be kept locally instead.
-Trade, bid and ask blocks must be parsed independently and aligned by asset and timestamp, never by CSV row.
-Generated Parquet files belong in `data/processed/` and `data/features/`; they are excluded from Git. GCS is optional for persistent copies.
+## Reproduce a part
 
-## Experiment design
-- Regular trading hours: America/New_York, 09:30–16:00; confirm timestamp/bar conventions and actual session dates before processing.
-- Construct features using information available at the prediction timestamp. Exclude forward windows spanning session boundaries or missing minutes.
-- Use expanding-window validation, a purge gap of at least the forecast horizon, and a final chronological holdout.
-- Fit scaling, asset/time-of-day normalization, feature selection, high-volatility thresholds and hyperparameters on training data only.
-- Report MAE, log-RV RMSE, out-of-sample R² vs persistence, QLIKE (on a consistent variance scale), and rank correlation; classification: PR-AUC, recall and calibration.
+Each command runs from the repository root with `.venv/bin/python` and writes into `results/`.
 
-## Structure
-- `configs/`: experiment configuration.
-- `src/`: data parsing, features, targets, models, validation and evaluation.
-- `scripts/`: environment setup and future CLI entry points.
-- `notebooks/`: exploration, experiment orchestration and reporting.
-- `tests/`: alignment, leakage and metric checks.
-- `results/`: compact tables and plots; large models and predictions stay outside Git.
-- `report/`: report source.
+| Part | Command | Time |
+|---|---|---:|
+| Build the data | `-m intraday_vol.data.build` | 13 s |
+| Feature selection | `-m intraday_vol.features.run_selection`, then `-m intraday_vol.features.report` | 45 min |
+| Model grid and frozen files | `-m intraday_vol.models.run_study prepare policy grid quotes`, then `-m intraday_vol.models.report_study select` | 40 min |
+| Folds and audit | `-m intraday_vol.validation.verify` | 3 s |
+| Leave-one-asset-out | `-m intraday_vol.validation.run_loao prepare`, `run_loao run`, then `-m intraday_vol.validation.report_loao` | 2 h |
+| Extra studies | `-m intraday_vol.extras.run_tracks har_table`, `run_tracks run`, then `-m intraday_vol.extras.report_tracks` | 12 min |
+| Final period (once) | `-m intraday_vol.validation.final --final-test` | 15 min |
 
-## Status
-Scaffold only. CSV layout, timestamp convention, actual dates and model implementation are pending data inspection. No experiments have been run.
+The run scripts skip a task whose output exists, so a stopped run resumes. Intermediate outputs go
+to `data/processed/`. The final run refuses a changed `configs/modeling.yaml` or build and a second
+run (`results/final/LOCK.json`).
+
+`docs/PROVENANCE.md` lists who wrote each file; it is generated by `make provenance`.
