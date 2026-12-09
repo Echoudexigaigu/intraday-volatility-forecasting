@@ -10,8 +10,9 @@ The methods are the ones covered in the course:
 Following "the right way to do cross-validation", everything that is fitted
 (median imputation, standardization, the penalty, the number of forward steps,
 the forest) uses the training window of the fold only. Tuning holds out the
-last month of that window (`intraday_vol.validation.folds.inner_split`): each candidate is
-fitted on the earlier months and scored on the held-out month. The fold's own
+last 20 % of the training trading days (`intraday_vol.validation.folds.inner_split`, the one inner
+split of the project): each candidate is fitted on the earlier days and scored on the
+held-out days. The fold's own
 validation month is used only to report out-of-sample accuracy, and the July
 test is never touched.
 

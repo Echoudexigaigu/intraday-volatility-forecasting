@@ -1,29 +1,32 @@
-# Feature engineering and selection (Section 4)
+# Stage 4: feature engineering and selection (assignment section 4)
 
-This branch builds the predictors described in Section 4 of the project
+**Owner:** Can (features, selection; original text). The inner split and the development-rows-only
+loading were changed by the submission restructuring (`docs/CHANGES_TO_TEAM_CODE.md`).
+
+This stage builds the predictors described in Section 4 of the project
 description and selects among them with methods from the course: forward
 stepwise selection, the lasso, the elastic net, ridge regression and random
-forests. It starts from the `data-preprocessing` build (see `docs/stages/02-data.md`)
+forests. It starts from the preprocessing build (see `docs/stages/02-data.md`)
 and does not change any preprocessing code.
 
 ## Run it
 
-From the project root, after `notebooks/02_preprocessing.ipynb` has published a build:
+From the repository root, after `python -m intraday_vol.data.build` has published a build:
 
 ~~~bash
 python -m pytest -q tests/                  # includes the leakage tests in tests/test_features.py
-python scripts/run_feature_selection.py     # build features, window experiment, selection
+python -m intraday_vol.features.run_selection   # features, selection, window experiment
 ~~~
 
-The script takes about an hour on 4 cores (window experiment about 45
-minutes, selection about 20); `--stage build|windows|select` runs one stage. Then open `notebooks/03_feature_engineering.ipynb` to see the
+`--stage build|select|windows` runs one stage. Then open `notebooks/03_feature_engineering.ipynb` to see the
 results.
 
 | Output | Contents |
 |---|---|
-| `data/features/builds/<build_id>/predictors.parquet` | One row per asset and scheduled minute, 136 predictors (float32). Join to `features/targets.parquet` on `asset` and `timestamp`. Not in Git. |
-| `data/features/builds/<build_id>/manifest.json` | Feature to group map and the feature settings used. |
-| `configs/selected_features.yaml` | Recommended feature lists per horizon: `linear` (ridge, lasso) and `tree` (XGBoost, forests). |
+| `data/features/builds/<build_id>/predictors_dev.parquet` | One row per asset and scheduled minute before the final period, 136 predictors (float32). Join to `features/targets.parquet` on `asset` and `timestamp`. Not in Git. |
+| `data/features/builds/<build_id>/predictors_dev_groups.json` | Feature to group map. |
+| `configs/selected_features.yaml` | Recommended feature lists per horizon: `linear` (ridge, lasso) and `tree` (XGBoost, forests). Consensus over the four folds, so scores of these lists on the development folds are optimistic (the model comparison selects inside each fold instead). |
+| `configs/selected_features_calendar_month.yaml`, `results/feature_selection/legacy_calendar_month/` | The same outputs from the first version of the code (tuning held out the last calendar month). Kept because the leakage-inflation table of the validation part reads them. |
 | `results/feature_selection/feature_list.csv` | Every predictor and its group. |
 | `results/feature_selection/window_experiment.csv` | Rolling-window experiment, per window set, horizon, fold and model. |
 | `results/feature_selection/fold_metrics.csv` | Validation-month accuracy of each selection method, per horizon and fold. |
@@ -35,8 +38,8 @@ results.
 To use the selected features in a model:
 
 ~~~python
-from src.features.build import feature_dir, load_feature_table
-X, groups = load_feature_table(feature_dir(ROOT, cfg, run_dir.name))
+from intraday_vol.features.build import feature_cache
+X, groups = feature_cache(run_dir, cfg)   # development rows only
 selected = yaml.safe_load((ROOT / "configs/selected_features.yaml").read_text())
 cols = selected["horizons"][15]["tree"]          # or ["linear"]
 data = X.merge(targets[["asset", "timestamp", "y_15"]], on=["asset", "timestamp"]).dropna(subset=["y_15"])
@@ -126,7 +129,7 @@ minute (up to 16).
 
 ### Validation design
 
-`src/validation.py` implements the expanding-window folds from
+`intraday_vol.validation.folds` implements the expanding-window folds from
 `configs/experiment.yaml`, with the same rules as the preprocessing notebook:
 
 | Fold | Training origins | Validation month |
@@ -138,18 +141,20 @@ minute (up to 16).
 
 A training row's target window must end before the validation month starts
 (t + H < start), so more than H minutes always separate training from
-validation. The July test is never used here: the script keeps only rows whose
-target ends before 1 July.
+validation. The final period is never read here: the bars are loaded with a filter
+that stops before 1 July.
 
 ### Selection inside each fold
 
 All fitting uses the training months of the fold ("the right way to do
 cross-validation"): median imputation, standardization, every penalty and the
-number of forward steps. Hyperparameters are tuned on the **last month of the
-training window** (fit on the earlier months, score on that month), then the
-model is refitted on the whole training window and scored once on the
-validation month. For fold 1 that means training on January and tuning on
-February.
+number of forward steps. Hyperparameters are tuned on the **last 20 % of the
+training trading days** (fit on the earlier days, score on those days, with the
+purge gap inside the window), then the model is refitted on the whole training
+window and scored once on the validation month. This is the one inner split of
+the project, `intraday_vol.validation.folds.inner_split`; the first version of the
+code held out the last calendar month, which in fold 1 left the assets that start on
+1 February (ABR, ASML, NFLX, TGP, UBS) without any inner training row.
 
 | Method | What it gives |
 |---|---|
@@ -199,15 +204,15 @@ Ridge and random forest, mean validation RMSE of y_H (`window_experiment.csv`):
 
 | Rolling windows (long window of the ratios) | H = 5 ridge / RF | H = 15 ridge / RF | H = 30 ridge / RF | Mean |
 |---|---|---|---|---|
-| 5, 15, 30 (30) | 0.4307 / 0.4240 | 0.2888 / 0.2851 | 0.2504 / 0.2484 | 0.3212 |
-| 5, 15, 30, 60 (60) | 0.4277 / 0.4224 | 0.2850 / 0.2827 | 0.2440 / 0.2458 | 0.3179 |
-| 5, 15, 30, 60, 120 (120) | 0.4261 / 0.4221 | 0.2823 / 0.2819 | 0.2406 / 0.2447 | 0.3163 |
-| **5, 15, 30, 60, 120, 240 (240)** | **0.4251 / 0.4215** | **0.2802 / 0.2807** | **0.2388 / 0.2425** | **0.3148** |
+| 5/15/30 (long 30) | 0.4302 / 0.4240 | 0.2890 / 0.2851 | 0.2511 / 0.2484 | 0.3213 |
+| 5/15/30/60 (long 60) | 0.4280 / 0.4224 | 0.2835 / 0.2827 | 0.2453 / 0.2458 | 0.3180 |
+| 5/15/30/60/120 (long 120) | 0.4263 / 0.4221 | 0.2822 / 0.2819 | 0.2423 / 0.2447 | 0.3166 |
+| 5/15/30/60/120/240 (long 240) | 0.4253 / 0.4215 | 0.2807 / 0.2807 | 0.2404 / 0.2425 | 0.3152 |
 
 Longer windows help at every horizon and for both models. The 240-minute set
-beats the 120-minute set in all 24 fold × model × horizon comparisons, so it is
+beats the 120-minute set in 23 of 24 fold × model × horizon comparisons, so it is
 the setting in `configs/experiment.yaml`. The gain shrinks with each doubling
-(about 1%, then 0.5%, then 0.5% of RMSE). 240 minutes is already most of the
+(about 1%, then 0.4%, then 0.5% of RMSE). 240 minutes is already most of the
 390-minute session, so we stopped there.
 
 ### Accuracy of each selection method
@@ -216,18 +221,18 @@ the setting in `configs/experiment.yaml`. The gain shrinks with each doubling
 
 | Method | H = 5: features / RMSE / R² vs baseline | H = 15 | H = 30 |
 |---|---|---|---|
-| Baseline (past RV) | 1 / 0.586 / 0 | 1 / 0.357 / 0 | 1 / 0.323 / 0 |
-| Ridge, all features | 136 / 0.425 / 0.474 | 136 / 0.280 / 0.384 | 136 / 0.239 / 0.453 |
-| Lasso | 42 / 0.425 / 0.474 | 50 / 0.280 / 0.384 | 50 / 0.239 / 0.452 |
-| Elastic net | 58 / 0.425 / 0.474 | 56 / 0.280 / 0.386 | 58 / 0.239 / 0.450 |
-| Forward stepwise | 28 / 0.423 / 0.480 | 22 / 0.278 / 0.395 | 17 / 0.238 / 0.457 |
+| Baseline (past RV) | 1 / 0.586 / 0.000 | 1 / 0.357 / 0.000 | 1 / 0.323 / 0.000 |
+| Ridge, all features | 136 / 0.425 / 0.474 | 136 / 0.281 / 0.381 | 136 / 0.240 / 0.445 |
+| Lasso | 42 / 0.425 / 0.475 | 47 / 0.281 / 0.381 | 44 / 0.241 / 0.443 |
+| Elastic net | 51 / 0.424 / 0.476 | 55 / 0.280 / 0.384 | 59 / 0.240 / 0.446 |
+| Forward stepwise | 26 / 0.423 / 0.480 | 15 / 0.280 / 0.386 | 14 / 0.240 / 0.446 |
 | Random forest, all features | 136 / 0.422 / 0.483 | 136 / 0.281 / 0.381 | 136 / 0.243 / 0.435 |
-| Random forest, top 95% | 42 / 0.421 / 0.485 | 26 / 0.280 / 0.383 | 25 / 0.242 / 0.439 |
+| Random forest, top 95% | 42 / 0.421 / 0.484 | 26 / 0.280 / 0.382 | 25 / 0.242 / 0.439 |
 
 * Every method removes 38-48% of the baseline's squared error.
 * Selection costs nothing. The lasso keeps about a third of the features
-  with the same error as ridge on all 136. Forward stepwise, with 17-28
-  features, is the best linear model at every horizon. The forest refitted on
+  with the same error as ridge on all 136. Forward stepwise, with 14-26
+  features, is as good as or better than every other linear model at every horizon. The forest refitted on
   its top features is at least as good as the full forest.
 * The fold-to-fold spread (notebook 03, `fe_selection_accuracy.png`) is
   larger than the differences between methods. These numbers are for choosing
@@ -235,14 +240,20 @@ the setting in `configs/experiment.yaml`. The gain shrinks with each doubling
 
 ### Recommended feature sets (`configs/selected_features.yaml`)
 
+The tables of this section are written by `python -m intraday_vol.features.report`
+(`results/feature_selection/tables.md`). With the one inner split the linear sets
+are a little larger at H = 15 and 30 than in the first version
+(30 / 44 / 43 features became 36 / 37 / 35); the tree sets are identical, since the
+forest does not tune on the inner split, and the accuracies move by at most 0.006 in R².
+
 | Group (built) | Linear set H = 5 / 15 / 30 | Tree set H = 5 / 15 / 30 |
 |---|---|---|
-| price (29) | 11 / 15 / 14 | 16 / 12 / 11 |
-| activity (34) | 3 / 6 / 6 | 7 / 7 / 8 |
-| liquidity (46) | 8 / 11 / 12 | 15 / 8 / 7 |
-| calendar (19) | 2 / 6 / 6 | 1 / 1 / 1 |
-| cross_asset (8) | 6 / 6 / 5 | 4 / 0 / 0 |
-| **total (136)** | **30 / 44 / 43** | **43 / 28 / 27** |
+| price (29) | 14 / 15 / 13 | 16 / 12 / 11 |
+| activity (34) | 3 / 4 / 6 | 7 / 7 / 8 |
+| liquidity (46) | 9 / 8 / 9 | 15 / 8 / 7 |
+| calendar (19) | 5 / 4 / 2 | 1 / 1 / 1 |
+| cross_asset (8) | 5 / 6 / 5 | 4 / 0 / 0 |
+| **total (136)** | **36 / 37 / 35** | **43 / 28 / 27** |
 
 What the selection says:
 
@@ -251,7 +262,7 @@ What the selection says:
   ranges (`hl_range_5` to `hl_range_240`) close behind. The forest gives
   `rv_30` alone about a third of its importance.
 * **Quote variables are kept at every horizon.** Rolling spread means and
-  standard deviations and quote-update counts (`quote_ticks_*`) make up 8-12
+  standard deviations and quote-update counts (`quote_ticks_*`) make up 8-9
   of the linear set and 7-15 of the tree set. This is a first sign for the
   project's second question (do quotes add to trade data); the modeling stage
   should test it directly.
@@ -261,13 +272,13 @@ What the selection says:
   every horizon but by the forest only at H = 5.
 * **Calendar:** mainly the open and close half-hours (`tod_0930`, `tod_1530`)
   and `minutes_since_open`; no day-of-week effect.
-* **Never selected (66 of 136, at any horizon):** signed returns and
+* **Never selected (67 of 136, at any horizon):** signed returns and
   midpoint returns (they give the direction of the move, not its size), all
   bid/ask imbalances, day of week, dollar value (duplicates volume), volume
   acceleration, time-of-day-standardized volume, 1-minute realized volatility,
   distance from the recent low, the current spread and spread changes.
-* **Collinearity:** in the linear sets, the median VIF is 7-10, but the
-  overlapping moving averages and spread statistics reach VIF 50-130. The lasso
+* **Collinearity:** in the linear sets, the median VIF is 8-10, but the
+  overlapping moving averages and spread statistics reach VIF 70-140. The lasso
   copes with this for prediction, but those individual coefficients should not
   be interpreted one by one.
 

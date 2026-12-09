@@ -82,3 +82,48 @@ def load_feature_table(out_dir):
     out_dir = Path(out_dir)
     manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
     return pd.read_parquet(out_dir / "predictors.parquet"), manifest["groups"]
+
+
+# ----- development rows only: no row of the final period is ever read ----------------------------
+
+
+def period_end(cfg, include_test):
+    """End of the rows an analysis may read: the start of the final period, or its end."""
+    key = "final_test_end_exclusive" if include_test else "final_test_start"
+    return pd.Timestamp(cfg["validation"][key], tz=cfg["data"]["timezone"])
+
+
+def dev_bars(run_dir, cfg, include_test=False, columns=None):
+    """Bars per asset up to `period_end`; the parquet filter keeps later rows out of memory."""
+    end = period_end(cfg, include_test)
+    out = {}
+    for asset in cfg["data"]["assets"]:
+        out[asset] = pd.read_parquet(
+            Path(run_dir) / "bars" / f"{asset}.parquet",
+            columns=columns,
+            filters=[("timestamp", "<", end)],
+        )
+        assert out[asset].timestamp.max() < end
+    return out
+
+
+def feature_cache(run_dir, cfg, include_test=False, root=None):
+    """The predictor table of the development rows, cached beside the feature directory.
+
+    One table for every study and for the feature selection, built once per preprocessing build
+    from the bars before the final period (outside Git). Features use only past minutes, so these
+    rows equal the same rows of a table built on all the bars.
+    """
+    from intraday_vol.config import ROOT
+
+    directory = feature_dir(root or ROOT, cfg, Path(run_dir).name)
+    stem = "predictors_final" if include_test else "predictors_dev"
+    path, groups_path = directory / f"{stem}.parquet", directory / f"{stem}_groups.json"
+    if not path.exists():
+        directory.mkdir(parents=True, exist_ok=True)
+        table, groups = build_feature_table(
+            dev_bars(run_dir, cfg, include_test), feature_config(cfg)
+        )
+        table.to_parquet(path, index=False)
+        groups_path.write_text(json.dumps(groups), encoding="utf-8")
+    return pd.read_parquet(path), json.loads(groups_path.read_text(encoding="utf-8"))

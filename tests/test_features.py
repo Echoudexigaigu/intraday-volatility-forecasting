@@ -9,7 +9,11 @@ from intraday_vol.features.cross_asset import leave_one_out_mean
 from intraday_vol.features.panel import SessionPanel, rolling_mean, trailing_profile
 from intraday_vol.features.price import realized_vol
 from intraday_vol.features.selection import cumulative_top, one_standard_error
-from intraday_vol.validation.folds import expanding_window_folds, inner_split
+from intraday_vol.validation.folds import (
+    calendar_month_split,
+    expanding_window_folds,
+    inner_split,
+)
 
 ZONE = "America/New_York"
 CFG = dict(
@@ -176,15 +180,36 @@ def test_folds_purge_overlapping_targets_and_skip_july():
     assert expanding_window_folds(t, 15, cfg, include_test=True)[-1].score[-1]
 
 
-def test_inner_split_holds_out_the_last_training_month():
+def test_calendar_month_split_holds_out_the_last_training_month():
     t = pd.Series(
         pd.to_datetime(
             ["2021-01-29 15:50", "2021-01-31 23:58", "2021-02-01 09:30", "2021-02-26 15:00"]
         ).tz_localize(ZONE)
     )
-    inner_train, inner_valid = inner_split(t, np.ones(4, bool), 5)
+    inner_train, inner_valid = calendar_month_split(t, np.ones(4, bool), 5)
     assert inner_train.tolist() == [True, False, False, False]  # 23:58 + 5 min ends in February
     assert inner_valid.tolist() == [False, False, True, True]
+
+
+def test_inner_split_holds_out_the_last_fifth_of_the_training_days_with_a_purge():
+    days = pd.bdate_range("2021-01-04", periods=10, tz=ZONE)  # 10 trading days
+    t = pd.Series(days.repeat(2) + pd.to_timedelta([0, 15 * 60 + 58] * 10, unit="min"))
+    train = np.ones(len(t), bool)
+    train[0] = False  # a row outside the training window stays in neither part
+    inner_train, inner_valid = inner_split(t, train, 5)
+    cut = days[8]  # the last 20 % = the last 2 of 10 days
+    assert inner_valid.tolist() == (t >= cut).tolist()
+    # the 15:58 origin of day 8 ends at 16:03, still before the cut (day 9 starts at 00:00)
+    assert not (inner_train & inner_valid).any()
+    assert not inner_train[0] and not inner_valid[0]
+    assert (t[inner_train] + pd.Timedelta(minutes=5) < cut).all()
+    assert inner_train.sum() == 15  # days 0 to 7 (16 rows) minus the excluded first row
+
+
+def test_inner_split_with_too_few_days_is_empty():
+    t = pd.Series(pd.date_range("2021-01-04 09:30", periods=3, freq="min", tz=ZONE))
+    inner_train, inner_valid = inner_split(t, np.ones(3, bool), 5)
+    assert not inner_train.any() and not inner_valid.any()
 
 
 def test_selection_helpers():

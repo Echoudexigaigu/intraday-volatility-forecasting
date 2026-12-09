@@ -48,11 +48,29 @@ def expanding_window_folds(timestamps, horizon, cfg, include_test=False):
     return folds
 
 
-def inner_split(timestamps, train, horizon):
-    """Split a training window for tuning: its last calendar month is held out.
+def inner_split(timestamps, train, horizon, fraction=0.20):
+    """The one inner split: the last `fraction` of the training trading days is held out.
 
-    The same purge rule applies inside the training window, so the inner
-    training rows end before the held-out month begins.
+    Used for every tuning and selection step inside a training window (feature selection,
+    penalties, boosting rounds). The same purge rule applies inside the window, so an inner
+    training row's label ends before the first held-out day. Returns two boolean masks over
+    `timestamps`. Fewer than three training days give two empty masks.
+    """
+    t = pd.Series(timestamps).reset_index(drop=True)
+    train = np.asarray(train, dtype=bool)
+    days = pd.Index(t[train].dt.normalize().unique()).sort_values()
+    if len(days) < 3:
+        return np.zeros(len(t), bool), np.zeros(len(t), bool)
+    cut = days[max(1, len(days) - max(1, int(np.ceil(len(days) * fraction))))]
+    finish = t + pd.Timedelta(minutes=horizon)
+    return train & (finish < cut).to_numpy(), train & (t >= cut).to_numpy()
+
+
+def calendar_month_split(timestamps, train, horizon):
+    """The earlier rule of the feature-selection code: the last calendar month is held out.
+
+    Kept for the audit that compares it with `inner_split` (`validation.verify`); nothing is
+    tuned with it any more. It leaves assets that start late without inner training rows.
     """
     t = pd.Series(timestamps).reset_index(drop=True)
     month_start = t[train].max().normalize().replace(day=1)

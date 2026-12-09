@@ -30,7 +30,9 @@ from intraday_vol.evaluation.metrics import (
     variance_predictions,
 )
 from intraday_vol.features import selection as sel
-from intraday_vol.features.build import build_feature_table, feature_config, feature_dir
+from intraday_vol.features.build import dev_bars as _bars
+from intraday_vol.features.build import feature_cache as _feature_cache
+from intraday_vol.features.build import period_end as _end
 from intraday_vol.models.baseline import benchmark, historical_rv
 from intraday_vol.models.fit import strategy_predictions, temporal_inner, tune_pooled
 from intraday_vol.validation.protocol import common_scoring, load_configs, protocol_folds
@@ -65,35 +67,9 @@ DEFAULT_POLICY = "keep_1e-8"
 # ----- development panel: no row of July is ever read ---------------------------------------
 
 
-def _end(cfg, include_test):
-    key = "final_test_end_exclusive" if include_test else "final_test_start"
-    return pd.Timestamp(cfg["validation"][key], tz=cfg["data"]["timezone"])
-
-
-def _bars(run_dir, cfg, include_test, columns=None):
-    end = _end(cfg, include_test)
-    out = {}
-    for asset in cfg["data"]["assets"]:
-        out[asset] = pd.read_parquet(
-            run_dir / "bars" / f"{asset}.parquet",
-            columns=columns,
-            filters=[("timestamp", "<", end)],
-        )
-        assert out[asset].timestamp.max() < end
-    return out
-
-
 def feature_cache(run_dir, cfg, include_test=False):
-    """Predictor table cached beside the team's feature directory (outside Git)."""
-    directory = feature_dir(ROOT, cfg, run_dir.name)
-    stem = "predictors_final" if include_test else "predictors_dev"
-    path, groups_path = directory / f"{stem}.parquet", directory / f"{stem}_groups.json"
-    if not path.exists():
-        directory.mkdir(parents=True, exist_ok=True)
-        table, groups = build_feature_table(_bars(run_dir, cfg, include_test), feature_config(cfg))
-        table.to_parquet(path, index=False)
-        groups_path.write_text(json.dumps(groups), encoding="utf-8")
-    return pd.read_parquet(path), json.loads(groups_path.read_text(encoding="utf-8"))
+    """The development predictor table (`features.build.feature_cache`) under this module's ROOT."""
+    return _feature_cache(run_dir, cfg, include_test, root=ROOT)
 
 
 def load_panel(horizon, cfg, include_test=False, run_dir=None):
@@ -395,4 +371,6 @@ def choose_policy(probe):
 
 
 def load_consensus():
-    return yaml.safe_load((ROOT / "configs" / "selected_features.yaml").read_text("utf-8"))
+    """The calendar-month consensus lists: the leaky "consensus" rows of the inflation table."""
+    path = ROOT / "configs" / "selected_features_calendar_month.yaml"
+    return yaml.safe_load(path.read_text("utf-8"))
