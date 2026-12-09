@@ -91,10 +91,11 @@ and shared by every asset and model. Why: (1) every model fit already uses this 
 pooled fits are unchanged by adopting it (per-asset fits compute their own cut today, so a shared
 cut would change them: M3); (2) it scales with the history: in fold 1 at H = 15 the last calendar
 month (`src.validation.inner_split`) holds out 88k of 148k rows (more than it trains on: 60k) and
-leaves 11 of 16 assets with enough rows to tune, against 15 for the 20 % rule (X-018). The evidence
-is coverage only, and from fold 1 alone: in folds 2 to 4 the numbers of tunable assets are equal, and
-nothing here measures which rule tunes better. The cost of the chosen rule is a short fold-1 holdout
-(8 trading days). Alternatives: the last calendar month (feature selection's rule); a nested
+gives 11 of 16 assets the 30 inner training rows that per-asset early stopping and calibration
+need, against 15 for the 20 % rule (X-018). Hyperparameter tuning itself is pooled, and both rules
+leave it workable. The evidence is coverage only, from fold 1 alone (later folds tie), and shows
+nothing about which rule tunes better. The cost of the chosen rule is a short fold-1 holdout (8
+trading days). Alternatives: the last calendar month (feature selection's rule); a nested
 scheme with several inner folds (more compute and not what any code does). The calendar-month rule
 becomes proposals F1 and M3 for its owners.
 
