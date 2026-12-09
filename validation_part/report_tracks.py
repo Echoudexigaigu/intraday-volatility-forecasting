@@ -9,6 +9,7 @@ Reads what run_tracks.py wrote (data/processed/stage04/) and the stage 02 fold m
 from __future__ import annotations
 
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -79,7 +80,7 @@ def rmse(frame, column):
 
 def reproduction(metrics):
     old = pd.read_csv(OUT / "02-fold-metrics.csv")
-    old = old[(old.policy == "drop") & (old.pool == "all")]
+    old = old[(old.policy == "drop") & old.pool.isin(["all", "none"])]
     keys = [("xgboost", "pooled", "all"), ("ridge", "pooled", "all"),
             ("historical_volatility", "benchmark", "none")]
     rows = []
@@ -147,7 +148,8 @@ def ensemble_table(metrics):
 
 def selection(metrics):
     old = pd.read_csv(OUT / "02-fold-metrics.csv")
-    old = old[(old.policy == "drop") & (old.features != "consensus") & (old.pool == "all")]
+    old = old[(old.policy == "drop") & (old.features != "consensus")
+              & old.pool.isin(["all", "none"])]
     key = ["horizon", "fold", "model", "strategy", "features", "rmse_log"]
     new = metrics[metrics.model.isin(["har", "ensemble"])][key]
     rows, chosen = [], {}
@@ -176,7 +178,8 @@ def significance(preds):
     others = [("har", "HAR-RV, pooled", True),
               ("historical_volatility", "historical baseline", True),
               ("ensemble", "ridge + XGBoost ensemble", True)]
-    extra = [("har_asset", "HAR-RV, per asset", False), ("ridge", "ridge, pooled", False)]
+    extra = [("har_asset", "HAR-RV, per asset", False), ("ridge", "ridge, pooled", False),
+             ("har_team", "HAR-RV, team's rv_k (sensitivity)", False)]
     for h in HORIZONS:
         frame = preds[preds.horizon == h]
         for name, label, family in others + extra:
@@ -258,7 +261,8 @@ def feature_groups():
 
 
 def load_shap(h):
-    return [np.load(tracks.WORK / f"shap_h{h}_{f}.npz", allow_pickle=False) for f in FOLDS]
+    # our own files from run_tracks.py (the asset names are an object array): trusted
+    return [np.load(tracks.WORK / f"shap_h{h}_{f}.npz", allow_pickle=True) for f in FOLDS]
 
 
 def shap_tables(groups):
@@ -400,7 +404,7 @@ def dependence_tables(imp):
         change = np.concatenate([p["z"][:, cols.index("spread_chg_5")] for p in parts])
         frame = pd.DataFrame({"asset": asset, "day": stamp.normalize(), "delta": delta,
                               "level": level, "change": change})
-        rank = frame.groupby("asset").level.rank(pct=True)
+        rank = frame.groupby("asset")["level"].rank(pct=True)
         frame["level_group"] = np.select([rank <= 1 / 3, rank > 2 / 3], ["narrow", "wide"],
                                          "middle")
         frame["change_group"] = np.select([frame.change < 0, frame.change > 0],
@@ -464,7 +468,40 @@ def day_difference(frame, col, low, high, draws=2000, seed=42):
     return float(point), float(np.quantile(boot, 0.025)), float(np.quantile(boot, 0.975))
 
 
+def freeze(chosen, selected):
+    """D-025: rewrite the frozen file of every horizon where the rule, run with the stage 04
+    candidates, picks something other than the file's model. Development rows only; the July run
+    has not happened."""
+    frozen_dir = ROOT / "validation_part" / "frozen"
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
+                            text=True, check=True).stdout.strip()
+    for h in HORIZONS:
+        model, strategy, features = chosen[(h, "with HAR and ensemble")]
+        path = frozen_dir / f"h{h}.json"
+        old = json.loads(path.read_text(encoding="utf-8"))
+        if old["spec"]["model"] == model:
+            print(f"h{h}: unchanged ({model})")
+            continue
+        if model != "ensemble":
+            raise SystemExit(f"h{h}: the rule picked {model}, only the ensemble is wired in")
+        mean = float(selected[(selected.horizon == h) & (selected.candidate_set ==
+                                                         "with HAR and ensemble")
+                              & (selected.model == model)].mean_rmse.iloc[0])
+        new = dict(old, spec={"model": "ensemble", "members": list(ms.ENSEMBLE_MEMBERS),
+                              "strategy": strategy, "features": features},
+                   mean_fold_rmse_log=mean,
+                   rule="D-016 with the stage 04 candidates (D-024, D-025)",
+                   selection_code_commit=commit,
+                   replaces={"spec": old["spec"], "mean_fold_rmse_log": old["mean_fold_rmse_log"],
+                             "rule": old["rule"],
+                             "selection_code_commit": old["selection_code_commit"]})
+        path.write_text(json.dumps(new, indent=2) + "\n", encoding="utf-8")
+        print(f"h{h}: frozen file rewritten, {old['spec']['model']} -> ensemble, "
+              f"mean fold RMSE {old['mean_fold_rmse_log']:.4f} -> {mean:.4f}")
+
+
 def main():
+    freezing = "--freeze" in sys.argv
     OUT.mkdir(exist_ok=True)
     preds, metrics = load()
     print("== reproduction of stage 02\n", reproduction(metrics).to_string(index=False))
@@ -473,6 +510,8 @@ def main():
     table, chosen = selection(metrics)
     print("== selection rule\n", table.round(4).to_string(index=False))
     print("chosen:", chosen)
+    if freezing:
+        freeze(chosen, table)
     sig, check = significance(preds)
     print("== significance\n", sig.round(4).to_string(index=False))
     print("== cross-check against src.statistical_tests\n", check.to_string(index=False))

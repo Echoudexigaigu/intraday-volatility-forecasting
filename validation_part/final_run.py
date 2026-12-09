@@ -55,7 +55,11 @@ def run_horizon(h, fold, final, jobs):
         rows = [ctx.baseline_row()]
         pred = None
         if frozen["choice"] == "model":
-            rows.append(ctx.candidate(spec["model"], spec["strategy"], spec["features"]))
+            if spec["model"] == "ensemble":   # frozen in stage 04 (D-025): mean of ridge, XGBoost
+                assert tuple(spec["members"]) == ms.ENSEMBLE_MEMBERS
+                rows.append(ctx.ensemble(spec["strategy"], spec["features"]))
+            else:
+                rows.append(ctx.candidate(spec["model"], spec["strategy"], spec["features"]))
             pred = ctx.last_result
         out = pd.DataFrame(rows).assign(horizon=h, fold=fold, frozen_choice=frozen["choice"])
         return out, pred, ctx

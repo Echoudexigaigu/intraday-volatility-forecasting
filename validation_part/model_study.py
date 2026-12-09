@@ -39,6 +39,7 @@ from validation_part.protocol import common_scoring, load_configs, protocol_fold
 
 FAMILY = {"ridge": "linear", "lasso": "linear", "xgboost": "tree"}
 MODELS = ["ridge", "lasso", "xgboost"]
+ENSEMBLE_MEMBERS = ("ridge", "xgboost")   # stage 04: the simple ensemble
 STRATEGIES = ["pooled", "pooled_with_asset_id", "per_asset"]
 WORK = ROOT / "data" / "processed" / "stage02"
 KEYS = ["asset", "timestamp"]
@@ -205,6 +206,19 @@ class FoldContext:
         return {"model": "historical_volatility", "strategy": "benchmark", "features": "none",
                 "pool": "none", "n_features": 0, **row, "runtime_seconds": 0.0,
                 "baseline_coverage": float(self.available.mean())}
+
+    def ensemble(self, strategy, mode, members=ENSEMBLE_MEMBERS):
+        """Stage 04 (D-024, D-025): the mean of the members' log-RV forecasts, each tuned alone."""
+        rows, preds = [], []
+        for kind in members:
+            rows.append(self.candidate(kind, strategy, mode))
+            preds.append(self.last_result.pred.to_numpy())
+        pred = np.mean(preds, axis=0)
+        self.last_result = self.last_result[["asset", "timestamp", "rv", "y"]].assign(pred=pred)
+        return {"model": "ensemble", "strategy": strategy, "features": mode, "pool": "all",
+                "n_features": rows[0]["n_features"], **self.metrics(pred),
+                "runtime_seconds": sum(r["runtime_seconds"] for r in rows),
+                "params": json.dumps({r["model"]: json.loads(r["params"]) for r in rows})}
 
     def candidate(self, kind, strategy, mode, pool="all", consensus=None):
         started = time.perf_counter()

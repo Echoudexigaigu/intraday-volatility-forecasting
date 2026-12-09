@@ -239,3 +239,19 @@ Same rows, folds, policy (drop zero-RV, epsilon 1e-6) and fits as stage 02: `Fol
   and spread features shown are the volume-type and spread-level features with the largest mean
   |SHAP| (chosen from importance, not from the interaction), and "widening" is shown by the level
   and, second, by the 5-minute change of the spread. No other pair is searched.
+
+## D-025 (stage 04) The ensemble replaces XGBoost at H = 15 and H = 30
+D-024's rule, run on the 21 candidates (`reports/04-selection.csv`): at H = 15 and 30 the best mean
+fold RMSE is the mean of the tuned ridge and the tuned XGBoost (0.2677 and 0.2270 against XGBoost's
+0.2690 and 0.2287); XGBoost's paired difference to it (0.0013 and 0.0018) is larger than its
+standard error (0.0010 and 0.0008), so XGBoost is not tied and the ensemble is chosen. At H = 5
+the ensemble is tied (0.4849 against 0.4847) and the simpler XGBoost stays. The size is small
+(0.5 % and 0.8 % of RMSE; day-block interval and DM test in `04-track3-significance.csv` agree
+that the ensemble is better at both horizons), and it is a minimum over 21 candidates instead of
+19, so the gain is optimistic by an amount I have not measured. Because July has not been run, the
+rule says to update the frozen files: `frozen/h15.json` and `h30.json` now name the ensemble
+(`replaces` keeps the earlier entry), `final_run.py` fits both members with the frozen settings
+and averages them (`FoldContext.ensemble`), and `frozen/NOTE_FOR_EVALUATION_OWNER.md` says what
+changed. The dry run on fold 4 must reproduce the stage 04 ensemble RMSE (X-entry). Stage 02's
+reports stay as the history. Alternative kept out: leaving XGBoost frozen because the gain is
+small (the rule was written before the result so that this judgement is not made after it).

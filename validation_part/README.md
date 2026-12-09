@@ -18,6 +18,8 @@ or Claude Code configuration is here; classmates' files are never edited.
 | `run_study.py` | Stage 02 runs (policy probe, model grid, quote comparison); one CSV per task in `data/processed/stage02/` |
 | `report_study.py` | Stage 02 tables, figures and frozen files, from those CSVs |
 | `final_run.py` | Runs the frozen configurations once on the final period (`--dry-fold` tests the path on a development fold) |
+| `tracks.py`, `run_tracks.py`, `report_tracks.py` | Stage 04: HAR-RV, ensemble, significance tests, SHAP; one task per horizon x fold in `data/processed/stage04/`, then tables and figures in `reports/04-*` |
+| `reconcile_rmse.py` | Stage 04: scores the same rows under the models owner's and our epsilon and zero-RV rules (why 0.59 against 0.485 at H = 5) |
 | `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
 | `ruff.toml` | Lint settings for the files this part adds |
 

@@ -143,3 +143,48 @@ def test_dm_rejects_nothing_on_constant_zero_series():
     assert np.isnan(out["dm"])
     with pytest.raises(ValueError):
         tracks.fit_har(frame()[0], frame(10)[0].assign(asset="ZZZ"), 1e-6, per_asset=True)
+
+
+# ----- the ensemble in the frozen path (D-025) ------------------------------------------------
+
+class StubContext:
+    """Just enough of FoldContext for `ensemble`: two members with known forecasts."""
+    def __init__(self):
+        self.frame = pd.DataFrame({"asset": ["A", "A"], "timestamp": [1, 2], "rv": [1.0, 2.0],
+                                   "y": [0.0, 1.0]})
+        self.forecasts = {"ridge": [1.0, 3.0], "xgboost": [3.0, 5.0]}
+        self.seen = []
+
+    def candidate(self, kind, strategy, mode):
+        self.seen.append(kind)
+        self.last_result = self.frame.assign(pred=self.forecasts[kind])
+        return {"model": kind, "n_features": 4, "runtime_seconds": 1.0, "params": "{}"}
+
+    def metrics(self, pred):
+        return {"mean_pred": float(np.mean(pred))}
+
+
+def test_ensemble_is_the_plain_mean_of_the_two_tuned_members():
+    from validation_part import model_study as ms
+    ctx = StubContext()
+    row = ms.FoldContext.ensemble(ctx, "pooled", "all")
+    np.testing.assert_allclose(ctx.last_result.pred, [2.0, 4.0])
+    assert row["model"] == "ensemble" and row["mean_pred"] == 3.0
+    assert ctx.seen == ["ridge", "xgboost"] and row["runtime_seconds"] == 2.0
+    assert list(ctx.last_result.columns) == ["asset", "timestamp", "rv", "y", "pred"]
+
+
+def test_frozen_files_name_a_spec_the_final_run_can_execute():
+    import json
+
+    from validation_part import final_run as fr
+    from validation_part import model_study as ms
+    for h in (5, 15, 30):
+        frozen = json.loads((fr.FROZEN / f"h{h}.json").read_text())
+        spec = frozen["spec"]
+        assert frozen["choice"] == "model" and frozen["horizon"] == h
+        assert spec["strategy"] == "pooled" and spec["features"] == "all"
+        if spec["model"] == "ensemble":
+            assert tuple(spec["members"]) == ms.ENSEMBLE_MEMBERS
+        else:
+            assert spec["model"] in ms.MODELS
