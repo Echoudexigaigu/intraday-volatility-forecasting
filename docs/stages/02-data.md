@@ -1,17 +1,39 @@
-# IEOR 4525 minute bars and volatility labels
+# Stage 2: minute bars and volatility labels (assignment sections 2 and 3)
 
-## Run the notebooks on your project branch
+**Owner:** Faru (preprocessing, parsing, labels; original text of this document). Moved into the
+package and the build made a module by the submission restructuring (see
+`docs/CHANGES_TO_TEAM_CODE.md`).
 
-1. Extract the archive outside the project directory. Copy the four Python modules, two notebooks, configuration file, `requirements.txt`, and test file into the project, preserving their relative paths. If a teammate has edited one of these files, merge the changes. The `verified_results/` directory contains reference summaries for the 17 course CSV files.
-2. Open PowerShell in the project root (the directory containing `configs`, `src`, and `data`). Run the following commands with the project's virtual environment. The requirements file includes `exchange-calendars`.
+## What this stage does
 
-   ~~~powershell
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-   .\.venv\Scripts\python.exe -m pytest -q tests/test_preprocessing_edges.py
-   .\.venv\Scripts\python.exe -m jupyterlab
-   ~~~
+Each raw CSV holds three blocks (trades, bid quotes, ask quotes) of minute records. The stage
+turns the 17 files into one table per asset with a row for every regular-session minute (09:30 to
+16:00 America/New_York, calendar `XNYS`), flags for which blocks have a record, the cleaned
+prices and spreads, and then attaches the future realized-volatility labels.
 
-3. In JupyterLab, restart the kernel. Select **Run All** in `01_data_inspection.ipynb`, then run `02_preprocessing.ipynb` from top to bottom. The first notebook independently calculates labels from raw TSLA prices, checks windows at the market close and around a gap in ASML trades, and inspects crossed NIO quotes. The second notebook builds the full dataset, writes the outputs, and displays the results. The build logic lives in that notebook.
+| Step | Module | What it decides |
+|---|---|---|
+| Parse | `intraday_vol.data.parse` | The three blocks, timestamps in Eastern time (DST-safe), invalid timestamps counted not dropped silently |
+| Clean | `intraday_vol.data.clean` | The minute grid, the has-trade and has-quote flags, crossed quotes set to missing, carried prices (limited) |
+| Label | `intraday_vol.data.target` | `rv_fwd_H` and `y_H = log(rv_fwd_H + epsilon)` for H = 5, 15, 30; strict and carry-forward (`_limited`) versions |
+| Audit | `intraday_vol.data.audit` | Diagnostics tables used by the validation part |
+| Build | `intraday_vol.data.build` | Runs the above for all assets, writes the coverage tables, publishes `CURRENT.json` atomically |
+
+`notebooks/01_data_inspection.ipynb` checks the labels independently from raw TSLA prices, and
+`notebooks/02_preprocessing.ipynb` runs the build and shows the audit tables.
+
+## Run
+
+~~~bash
+.venv/bin/python -m pip install -r requirements.txt && .venv/bin/python -m pip install -e .
+.venv/bin/python -m intraday_vol.data.build        # about 15 s, needs data/raw, writes data/processed
+.venv/bin/python -m pytest -q tests/test_preprocessing_edges.py
+~~~
+
+Each build gets a random `build_id`, so two builds from the same raw files differ in name but not in
+content (`tests/test_validation_protocol.py` and `make compare` check the content). The rebuild
+after the restructuring was compared with the build it replaced: the 17 bar tables, the target
+table and the four coverage tables are identical (development rows).
 
 ## Find and read the results
 
@@ -19,10 +41,14 @@ Each successful build writes its files to `data/processed/builds/<build_id>/`. A
 
 Previous builds remain available. Reading from one published build keeps all assets on the same version and avoids picking up assets removed from the configuration. If a build is interrupted, readers can continue using the previous published build. The pointer switches only after the full build succeeds, so processes on the same machine can read a complete batch. On Windows, if another application has locked `CURRENT.json`, close that application and rerun the build. Each build uses disk space. Remove an old build manually only after confirming that nobody is reading it.
 
-After running the notebook setup cell, read the active build as follows.
+Read the active build as follows.
 
 ~~~python
-run_dir = active_build(ROOT, cfg)
+import pandas as pd
+from intraday_vol.config import ROOT, load_configs
+from intraday_vol.data.ingest import active_build
+
+run_dir = active_build(ROOT, load_configs()[0])
 bars = pd.read_parquet(run_dir / "bars/TSLA.parquet")
 targets = pd.read_parquet(run_dir / "features/targets.parquet")
 daily = pd.read_csv(run_dir / "metrics/daily_coverage.csv")

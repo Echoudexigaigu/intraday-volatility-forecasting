@@ -3,7 +3,7 @@
 This branch builds the predictors described in Section 4 of the project
 description and selects among them with methods from the course: forward
 stepwise selection, the lasso, the elastic net, ridge regression and random
-forests. It starts from the `data-preprocessing` build (see `START_HERE.md`)
+forests. It starts from the `data-preprocessing` build (see `docs/stages/02-data.md`)
 and does not change any preprocessing code.
 
 ## Run it
@@ -45,7 +45,7 @@ data = X.merge(targets[["asset", "timestamp", "y_15"]], on=["asset", "timestamp"
 ## Conventions
 
 * **No look-ahead.** The value at minute t uses bars at or before t only. The
-  target at t starts from the close of bar t (`src/features/targets.py`), so bar t
+  target at t starts from the close of bar t (`src/intraday_vol/data/target.py`), so bar t
   itself is known. `tests/test_features.py` changes every input after a cutoff
   and checks that no feature at or before the cutoff moves.
 * **Sessions.** Every rolling window stays inside the regular session

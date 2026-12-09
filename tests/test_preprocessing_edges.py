@@ -9,7 +9,7 @@ import pytest
 from intraday_vol.data.clean import clean_bars
 from intraday_vol.data.ingest import discover_files
 from intraday_vol.data.parse import BLOCKS, FIELDS, NAMES, parse_csv
-from intraday_vol.features.targets import make_targets
+from intraday_vol.data.target import make_targets
 
 
 def test_clock_windows_do_not_cross_missing_minute_close_or_asset():

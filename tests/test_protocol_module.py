@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from intraday_vol.features.targets import make_targets
+from intraday_vol.data.target import make_targets
 from intraday_vol.models.fit import temporal_inner
 from intraday_vol.validation.folds import inner_split
 from intraday_vol.validation.protocol import (

@@ -6,12 +6,13 @@ in the restructuring are credited to the author of that commit.
 
 | File | Moved from | Lines by author |
 |---|---|---|
+| `docs/stages/02-data.md` | `START_HERE.md` | fw2461@columbia.edu 57 %, malo.tamalet.2023@polytechnique.org 43 % |
 | `src/intraday_vol/__init__.py` | `src/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/data/__init__.py` | `src/data/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
-| `src/intraday_vol/data/build_preprocessing.py` | `validation_part/build_preprocessing.py` | malo.tamalet.2023@polytechnique.org 100 % |
 | `src/intraday_vol/data/clean.py` | `src/data/preprocessing.py` | fw2461@columbia.edu 98 %, malo.tamalet.2023@polytechnique.org 2 % |
 | `src/intraday_vol/data/ingest.py` | `src/data/ingest.py` | fw2461@columbia.edu 100 % |
 | `src/intraday_vol/data/parse.py` | `src/data/parser.py` | fw2461@columbia.edu 100 % |
+| `src/intraday_vol/data/target.py` | `src/features/targets.py` | fw2461@columbia.edu 94 %, malo.tamalet.2023@polytechnique.org 6 % |
 | `src/intraday_vol/features/__init__.py` | `src/features/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/features/activity.py` | `src/features/activity.py` | noreply@anthropic.com 97 %, malo.tamalet.2023@polytechnique.org 3 % |
 | `src/intraday_vol/features/build.py` | `src/features/build.py` | noreply@anthropic.com 92 %, malo.tamalet.2023@polytechnique.org 8 % |
@@ -22,7 +23,6 @@ in the restructuring are credited to the author of that commit.
 | `src/intraday_vol/features/price.py` | `src/features/price.py` | noreply@anthropic.com 86 %, malo.tamalet.2023@polytechnique.org 14 % |
 | `src/intraday_vol/features/run_selection.py` | `scripts/run_feature_selection.py` | noreply@anthropic.com 92 %, malo.tamalet.2023@polytechnique.org 8 % |
 | `src/intraday_vol/features/selection.py` | `src/features/selection.py` | noreply@anthropic.com 97 %, malo.tamalet.2023@polytechnique.org 3 % |
-| `src/intraday_vol/features/targets.py` | `src/features/targets.py` | fw2461@columbia.edu 94 %, malo.tamalet.2023@polytechnique.org 6 % |
 | `src/intraday_vol/models/__init__.py` | `src/models/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/models/baseline.py` | `src/models/baseline.py` | stevelinhaoxuan@gmail.com 94 %, malo.tamalet.2023@polytechnique.org 6 % |
 | `src/intraday_vol/models/boosted.py` | `src/models/boosted.py` | stevelinhaoxuan@gmail.com 94 %, malo.tamalet.2023@polytechnique.org 6 % |
