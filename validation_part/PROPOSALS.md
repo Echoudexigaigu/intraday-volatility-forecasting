@@ -175,5 +175,5 @@ spare the notebook.
 course data and `README.md:20` says restricted datasets are not to be redistributed. **T2 [minor]**
 `README.md:41` is stale ("Scaffold only"); `validation.purge_minutes` is never read. **T3 [minor]**
 No CI, no PR template, unpinned `requirements.txt`; `bash validation_part/check.sh` needs no data and
-runs in about 90 s. **T4 [note]** `exchange-calendars` and the README need Python 3.10 or later:
+runs in under 2 minutes. **T4 [note]** `exchange-calendars` and the README need Python 3.10 or later:
 confirm with the teacher.

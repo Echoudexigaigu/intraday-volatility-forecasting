@@ -49,7 +49,7 @@ pytest 9.2.0.
 ## Commands, from the repository root
 
 ```bash
-bash validation_part/check.sh                       # lint + all tests (about 90 s, no data)
+bash validation_part/check.sh                       # lint + all tests (25 to 90 s, no data)
 .venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
 .venv/bin/python validation_part/verify_protocol.py      # protocol on the build, writes reports/01-*.csv
 ```
@@ -64,7 +64,7 @@ can choose.
 
 | Numbers | Command | Time | Check against |
 |---|---|---:|---|
-| Tests and lint | `bash validation_part/check.sh` | 90 s | "check passed" |
+| Tests and lint | `bash validation_part/check.sh` | 25 to 90 s | "check passed" |
 | Build | `validation_part/build_preprocessing.py` | 14 s | 873,210 scheduled and 800,586 trade minutes |
 | Folds, gap, audit | `validation_part/verify_protocol.py` | 3 s | `reports/01-protocol-*.csv` (X-018) |
 | Label coverage | `validation_part/label_coverage.py` | seconds | `reports/01-label-coverage.csv` (X-019) |

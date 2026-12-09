@@ -310,4 +310,9 @@ a combination chosen after seeing the member table, with no gain beyond noise.
   Alternative: keep the first labels, which overstated what was measured.
 - "Fresh clone of `validation`" is checked on a clone of this branch, which equals `validation` plus
   this stage; the slow runs are listed in the README with their logged times and not repeated.
+- The fresh clone showed that `final_run.py` refused every rebuild (random build id). Decision: keep
+  the id check and also accept a build whose rows before the final period have the content in
+  `frozen/BUILD_CONTENT.json` (rows and column sums per asset). Alternatives: hand the evaluation
+  owner my 65 MB build (outside Git, fragile); drop the check (it guards against a changed
+  preprocessing). The frozen configurations are untouched; `frozen/COMMIT` names the new code commit.
 - `PRESENTATION_GUIDE.md` (French, personal) is not committed. `DEFENCE_SHEET.md` is committed.
