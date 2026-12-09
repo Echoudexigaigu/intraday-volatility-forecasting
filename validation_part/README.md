@@ -1,0 +1,46 @@
+# validation_part: the validation work of this project
+
+My part of the team project is validation (PDF section 6). Everything of mine that is not a test
+or Claude Code configuration is here; classmates' files are never edited.
+
+| File | What it is |
+|---|---|
+| `STATUS.md` | Where things stand, at most 300 words, rewritten at each stage |
+| `DECISIONS.md` | Decision log: what, why, alternatives |
+| `EXPERIMENTS.md` | Everything run, including failures, with numbers and commits |
+| `PROPOSALS.md` | Suggestions for classmates, grouped by owner, ranked |
+| `reports/NN-<slug>.md` | One report per stage |
+| `check.sh` | The one check command: lint + all tests, no data needed |
+| `mutation_check.py` | Breaks the guarded behaviour in temporary copies and shows the tests fail |
+| `ruff.toml` | Lint settings for the files this part adds |
+
+Other places: `CLAUDE.md` (rules and workflow), `tests/test_validation_protocol.py` and
+`tests/test_claude_hooks.py`, `.claude/hooks/` and `.claude/skills/stage-review/`.
+
+## Environment (Python 3.10 or later)
+
+```bash
+mamba create -y -p ./.venv -c conda-forge python=3.12 numpy pandas pyarrow scipy scikit-learn \
+  xgboost matplotlib seaborn pyyaml pytest ruff exchange-calendars
+```
+
+Built this way in about 30 seconds (conda-forge ships the OpenMP runtime XGBoost needs). With pip:
+`python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt ruff pytest`, and on a Mac
+`brew install libomp` first. `./.venv` is ignored by Git. Versions used for the recorded results:
+Python 3.12.16, numpy 2.5.5, pandas 3.1.2, scikit-learn 1.9.1, xgboost 3.4.2, ruff 0.17.6,
+pytest 9.2.0.
+
+## Commands, from the repository root
+
+```bash
+bash validation_part/check.sh                       # lint + all tests (about 5 s, no data)
+.venv/bin/python validation_part/mutation_check.py  # 13 mutants, about 1 minute
+```
+
+## Guard hooks (optional, personal)
+
+`.claude/hooks/` holds two Claude Code hooks: no writes under `data/raw`, no July or final-test
+run. They are not wired in any committed settings. To use them, copy
+`.claude/hooks/settings.local.example.json` to `.claude/settings.local.json` and keep that file out
+of Git (for example with a line in `.git/info/exclude`). To run July on purpose, start Claude Code
+with `ALLOW_FINAL_TEST=1`.
