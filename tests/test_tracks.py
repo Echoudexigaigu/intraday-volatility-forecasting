@@ -174,6 +174,49 @@ def test_ensemble_is_the_plain_mean_of_the_two_tuned_members():
     assert list(ctx.last_result.columns) == ["asset", "timestamp", "rv", "y", "pred"]
 
 
+def test_frozen_files_hold_the_stage_04_choice():
+    """h5 stays XGBoost; h15 and h30 hold the ensemble, with the mean RMSE of the selection table
+    and the replaced stage 02 entry (D-025). A rerun of stage 02 must not revert them."""
+    import json
+
+    import pandas as pd
+
+    from validation_part import final_run as fr
+    from validation_part import model_study as ms
+    from validation_part import report_study as rs
+    chosen = pd.read_csv(fr.ROOT / "validation_part/reports/04-selection.csv")
+    chosen = chosen[(chosen.candidate_set == "with HAR and ensemble") & chosen.chosen]
+    xgboost = {"model": "xgboost", "strategy": "pooled", "features": "all"}
+    for h in (5, 15, 30):
+        frozen = json.loads((fr.FROZEN / f"h{h}.json").read_text())
+        row = chosen[chosen.horizon == h].iloc[0]
+        assert frozen["spec"]["model"] == row.model
+        assert abs(frozen["mean_fold_rmse_log"] - row.mean_rmse) < 1e-9
+        assert rs.stage02_spec(frozen) == xgboost       # the stage 02 tables read this
+        if h == 5:
+            assert frozen["spec"] == xgboost and "replaces" not in frozen
+        else:
+            assert tuple(frozen["spec"]["members"]) == ms.ENSEMBLE_MEMBERS
+            assert frozen["replaces"]["spec"] == xgboost
+
+
+def test_stage02_spec_prefers_the_replaced_entry():
+    from validation_part import report_study as rs
+    assert rs.stage02_spec({"spec": {"model": "a"}}) == {"model": "a"}
+    assert rs.stage02_spec({"spec": {"model": "ensemble"},
+                            "replaces": {"spec": {"model": "xgboost"}}}) == {"model": "xgboost"}
+
+
+def test_complexity_order_of_the_stage_04_candidates():
+    from validation_part import model_study as ms
+    c = ms.complexity
+    assert c("xgboost", "pooled", "all") == (1, 0, 1, 1)          # unchanged from stage 02
+    assert c("har", "pooled", "fixed") < c("lasso", "pooled", "nested")
+    assert c("har", "per_asset", "fixed") > c("lasso", "pooled", "nested")   # D-016 strategy order
+    assert c("ensemble", "pooled", "all") > c("xgboost", "pooled", "all")
+    assert c("ensemble", "pooled", "all") < c("xgboost", "per_asset", "nested")
+
+
 def test_frozen_files_name_a_spec_the_final_run_can_execute():
     import json
 

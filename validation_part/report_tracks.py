@@ -36,7 +36,8 @@ BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
 FAMILY_COLOR = {"trade": BLUE, "quote": ORANGE, "calendar": AQUA, "cross_asset": YELLOW}
 LABEL = {"historical_volatility": "historical volatility (baseline)", "har": "HAR-RV, pooled",
          "har_asset": "HAR-RV, per asset", "har_team": "HAR-RV, team's rv_k (sensitivity)",
-         "ridge": "ridge, pooled, all features", "xgboost": "XGBoost, pooled, all (frozen)",
+         "ridge": "ridge, pooled, all features",
+         "xgboost": "XGBoost, pooled, all (stage 02 choice)",
          "ensemble": "ensemble: mean of ridge and XGBoost"}
 FORECAST = {"historical_volatility": "base"}   # column of the prediction table
 
@@ -186,7 +187,9 @@ def significance(preds):
             column = FORECAST.get(name, name)
             days = tracks.day_table(frame, "xgboost", column)
             boot = tracks.day_bootstrap(days)
-            dm = tracks.diebold_mariano((days.sum_d / days.n).to_numpy())
+            daily = (days.sum_d / days.n).to_numpy()
+            dm = tracks.diebold_mariano(daily)
+            dm10 = tracks.diebold_mariano(daily, lags=10)   # sensitivity to the 5 lags of D-024
             per_fold = [(((g.y - g.xgboost) ** 2) - ((g.y - g[column]) ** 2)).mean()
                         for _, g in frame.groupby("fold")]
             rows.append({"horizon": h, "xgboost_vs": label, "in_holm_family": family,
@@ -194,13 +197,16 @@ def significance(preds):
                          "ci_high": boot["diff_high"],
                          "relative_mse_percent": 100 * boot["rel_diff"],
                          "rel_low_percent": 100 * boot["rel_low"],
-                         "rel_high_percent": 100 * boot["rel_high"], "dm": dm["dm"], "p": dm["p"],
+                         "rel_high_percent": 100 * boot["rel_high"], "dm": dm["dm"],
+                         "p": dm["p"], "p_lag10": dm10["p"],
                          "folds_xgboost_better": int(sum(d < 0 for d in per_fold)),
                          "days": boot["days"], "rows": boot["rows"]})
     table = pd.DataFrame(rows)
     mask = table.in_holm_family
     table["p_holm"] = np.nan
     table.loc[mask, "p_holm"] = tracks.holm(table.loc[mask, "p"].to_numpy())
+    table["p_holm_lag10"] = np.nan
+    table.loc[mask, "p_holm_lag10"] = tracks.holm(table.loc[mask, "p_lag10"].to_numpy())
 
     def verdict(r):
         if not r.in_holm_family:
@@ -244,7 +250,7 @@ def significance(preds):
         ax.set_title(f"H = {h} min", color=INK, fontsize=10, loc="left")
         ax.set_xlabel("MSE of XGBoost relative to the other, %", color=MUTED, fontsize=9)
     axes[0].set_yticklabels(fam[fam.horizon == 5].xgboost_vs.tolist(), color=INK, fontsize=9)
-    fig.suptitle("Loss difference of the frozen XGBoost against each comparator, 95 % day-block "
+    fig.suptitle("Loss difference of the stage 02 XGBoost against each comparator, 95 % day-block "
                  "interval (left of 0: XGBoost better)", color=INK, fontsize=10, x=0.01, ha="left")
     fig.tight_layout()
     fig.savefig(OUT / "04-fig-significance.png", dpi=160, facecolor="white")

@@ -205,12 +205,12 @@ lowest asset at H = 30 has 23 %), not a tested threshold; the table also gives t
 Same rows, folds, policy (drop zero-RV, epsilon 1e-6) and fits as stage 02: `FoldContext`.
 - **Selection.** HAR-RV (pooled OLS, a fixed set of 7 past-volatility regressors) and its per-asset
   version, and the simple ensemble (mean of the tuned pooled ridge and the tuned pooled XGBoost,
-  all features, in log RV), join the 19 candidates of D-016 and go through the same rule, with the
+  all features, in log RV), join the 18 models of D-016 (written "19 candidates" before the review: the baseline is the 19th row) and go through the same rule, with the
   same four fold scores, gate and one-SE tie. Complexity order for ties (D-016's key, extended): pooled HAR sorts before every
   other candidate (fewest parameters, no tuning, fixed features), per-asset HAR sorts by D-016's strategy
   order; the ensemble counts as XGBoost with more fits, so it sorts after XGBoost pooled. A track becomes the frozen choice only if the rule
   picks it; it then replaces the frozen file of that horizon, with a note for the evaluation owner.
-  Adding candidates adds optimism to the minimum (21 instead of 19 candidates): said in the report.
+  Adding candidates adds optimism to the minimum (21 models instead of 18): said in the report.
 - **HAR regressors** (all causal, from the build bars, July filtered at read time): log of the past
   realized volatility over 5, 15, 30 and 60 minutes of the same session (`historical_rv`, epsilon
   1e-5 as the team's `rv_k`), and log of the previous session's, the previous 5 sessions' and the
@@ -241,14 +241,15 @@ Same rows, folds, policy (drop zero-RV, epsilon 1e-6) and fits as stage 02: `Fol
   and, second, by the 5-minute change of the spread. No other pair is searched.
 
 ## D-025 (stage 04) The ensemble replaces XGBoost at H = 15 and H = 30
-D-024's rule, run on the 21 candidates (`reports/04-selection.csv`): at H = 15 and 30 the best mean
+D-024's rule, run on the 21 models (`reports/04-selection.csv`): at H = 15 and 30 the best mean
 fold RMSE is the mean of the tuned ridge and the tuned XGBoost (0.2677 and 0.2270 against XGBoost's
 0.2690 and 0.2287); XGBoost's paired difference to it (0.0013 and 0.0018) is larger than its
 standard error (0.0010 and 0.0008), so XGBoost is not tied and the ensemble is chosen. At H = 5
 the ensemble is tied (0.4849 against 0.4847) and the simpler XGBoost stays. The size is small
-(0.5 % and 0.8 % of RMSE; day-block interval and DM test in `04-track3-significance.csv` agree
-that the ensemble is better at both horizons), and it is a minimum over 21 candidates instead of
-19, so the gain is optimistic by an amount I have not measured. Because July has not been run, the
+(0.5 % and 0.8 % of RMSE; the ensemble is better in 2 of 4 folds at H = 15 and 4 of 4 at H = 30; the
+day-block interval and the DM test in `04-track3-significance.csv` favour it at both, but at H = 15 the
+Holm p-value is 0.027 with the 5 DM lags of D-024 and 0.054 with 10: borderline), and it is a minimum over 21 models instead of
+18, so the gain is optimistic by an amount I have not measured. Because July has not been run, the
 rule says to update the frozen files: `frozen/h15.json` and `h30.json` now name the ensemble
 (`replaces` keeps the earlier entry), `final_run.py` fits both members with the frozen settings
 and averages them (`FoldContext.ensemble`), and `frozen/NOTE_FOR_EVALUATION_OWNER.md` says what

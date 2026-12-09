@@ -46,6 +46,14 @@ def stage_policy():
     print("chosen", choice, "tied", tied)
 
 
+def stage02_spec(frozen):
+    """The stage 02 choice of a frozen file: its own spec, or the one stage 04 replaced (D-025).
+
+    The stage 02 tables and the quote comparison read the stage 02 grid, which holds no ensemble.
+    """
+    return frozen.get("replaces", frozen)["spec"]
+
+
 def stage_select():
     grid = collect("grid")
     grid.to_csv(OUT / "02-fold-metrics.csv", index=False)
@@ -71,7 +79,12 @@ def stage_select():
                   "settings_file": "configs/modeling.yaml", "settings_sha256": hashlib.sha256(
                       (ROOT / "configs/modeling.yaml").read_bytes()).hexdigest(), "build_id":
                   json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]}
-        (FROZEN / f"h{h}.json").write_text(json.dumps(frozen, indent=2) + "\n")
+        path = FROZEN / f"h{h}.json"
+        if path.exists() and "replaces" in json.loads(path.read_text()):
+            print(h, "kept: replaced in stage 04 (D-025), not overwritten; stage 02 would freeze",
+                  spec)   # rerunning stage 02 must not revert a later decision
+            continue
+        path.write_text(json.dumps(frozen, indent=2) + "\n")
         print(h, "frozen", frozen["choice"], spec, round(float(row.mean_rmse), 5))
     pd.concat(ranking).to_csv(OUT / "02-ranking.csv", index=False)
 
@@ -107,7 +120,7 @@ def stage_tables():
     for h in HORIZONS:
         part = grid[grid.horizon == h]
         frozen = json.loads((FROZEN / f"h{h}.json").read_text())
-        spec = frozen["spec"]
+        spec = stage02_spec(frozen)
         keys = ["model", "strategy", "features"]
         mean = part.groupby(keys).rmse_log.mean()
         shown = [ms.BASELINE]
@@ -199,7 +212,7 @@ def stage_quotes():
     quotes = collect("quotes")
     rows = []
     for h in HORIZONS:
-        spec = json.loads((FROZEN / f"h{h}.json").read_text())["spec"]
+        spec = stage02_spec(json.loads((FROZEN / f"h{h}.json").read_text()))
         both = grid[(grid.horizon == h) & (grid.model == spec["model"])
                     & (grid.strategy == spec["strategy"]) & (grid.features == spec["features"])]
         trade = quotes[quotes.horizon == h]
