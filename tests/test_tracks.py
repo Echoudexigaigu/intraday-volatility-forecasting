@@ -206,7 +206,7 @@ def test_frozen_files_hold_the_stage_04_choice():
     from intraday_vol.studies import report_study as rs
     from intraday_vol.validation import final as fr
 
-    chosen = pd.read_csv(fr.ROOT / "validation_part/reports/04-selection.csv")
+    chosen = pd.read_csv(fr.ROOT / "results/extras/tracks-selection.csv")
     chosen = chosen[(chosen.candidate_set == "with HAR and ensemble") & chosen.chosen]
     xgboost = {"model": "xgboost", "strategy": "pooled", "features": "all"}
     for h in (5, 15, 30):

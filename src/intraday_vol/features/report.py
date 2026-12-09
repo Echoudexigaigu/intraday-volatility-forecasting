@@ -2,7 +2,7 @@
 
     .venv/bin/python -m intraday_vol.features.report
 
-Writes `results/feature_selection/tables.md`. The tables in `docs/stages/04-features.md` are
+Writes `results/features/tables.md`. The tables in `docs/stages/04-features.md` are
 pasted from it, so no number of that document is typed by hand.
 """
 
@@ -10,7 +10,7 @@ import pandas as pd
 
 from intraday_vol.config import ROOT
 
-OUT = ROOT / "results" / "feature_selection"
+OUT = ROOT / "results" / "features"
 HORIZONS = [5, 15, 30]
 METHODS = [
     ("baseline_rv", "Baseline (past RV)"),

@@ -126,9 +126,9 @@ def main():
 
         policy = (
             a.policy
-            or json.loads(
-                (ms.ROOT / "validation_part" / "reports" / "02-policy-choice.json").read_text()
-            )["policy"]
+            or json.loads((ms.ROOT / "results" / "models" / "policy-choice.json").read_text())[
+                "policy"
+            ]
         )
         if a.stage == "grid":
             tasks = [
@@ -137,9 +137,7 @@ def main():
             ]
         else:
             frozen = {
-                h: json.loads((ms.ROOT / "validation_part" / "frozen" / f"h{h}.json").read_text())[
-                    "spec"
-                ]
+                h: json.loads((ms.ROOT / "configs" / "frozen" / f"h{h}.json").read_text())["spec"]
                 for h in a.horizons
             }
             tasks = [

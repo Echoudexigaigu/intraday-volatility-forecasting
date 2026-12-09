@@ -21,7 +21,7 @@ from intraday_vol.config import ROOT
 from intraday_vol.evaluation.significance import paired_day_bootstrap
 from intraday_vol.validation import loao
 
-OUT = ROOT / "validation_part" / "reports"
+OUT = ROOT / "results" / "validation"
 FEW_LABELS = 0.10  # strict-label share below this marks an asset (a convention, D-023)
 FITS = ["per_asset", "pooled", "loao"]
 LABEL = {"per_asset": "per-asset", "pooled": "pooled, asset seen", "loao": "leave-one-asset-out"}
@@ -51,7 +51,7 @@ def score(frame):
 
 
 def coverage():
-    cov = pd.read_csv(OUT / "01-label-coverage.csv").set_index("asset")
+    cov = pd.read_csv(ROOT / "results" / "data" / "label-coverage.csv").set_index("asset")
     return {h: cov[f"strict_{h}"] for h in (5, 15, 30)}
 
 
@@ -109,7 +109,7 @@ def params_agreement(model):
     """Share of leave-one-asset-out fits whose tuned parameters equal those of the pooled fit.
 
     The pooled fit is the stage 02 one of the same horizon and fold (the early-stopping rounds are
-    not compared). Written to 03-loao-params-<model>.csv.
+    not compared). Written to loao-params-<model>.csv.
     """
     files = sorted(loao.WORK.glob(f"fits_{model}_h*_fold_*.csv"))
     fits = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
@@ -126,7 +126,7 @@ def params_agreement(model):
     out = own.groupby("horizon").same.agg(fits="size", same="sum").reset_index()
     total = pd.DataFrame([{"horizon": "all", "fits": len(own), "same": int(own.same.sum())}])
     out = pd.concat([out, total], ignore_index=True).assign(share=lambda d: d.same / d.fits)
-    out.to_csv(OUT / f"03-loao-params-{model}.csv", index=False)
+    out.to_csv(OUT / f"loao-params-{model}.csv", index=False)
     return out
 
 
@@ -222,13 +222,11 @@ def main():
     preds = load(a.model)
     cover = coverage()
     table = by_asset(preds, cover)
-    table.to_csv(OUT / f"03-loao-asset-{a.model}.csv", index=False)
-    (OUT / f"03-loao-table-{a.model}.md").write_text(
-        markdown(table, a.model) + "\n", encoding="utf-8"
-    )
+    table.to_csv(OUT / f"loao-asset-{a.model}.csv", index=False)
+    (OUT / f"loao-table-{a.model}.md").write_text(markdown(table, a.model) + "\n", encoding="utf-8")
     summ = summary(preds, table)
-    summ.to_csv(OUT / f"03-loao-summary-{a.model}.csv", index=False)
-    figure(table, a.model, OUT / f"03-fig-loao-{a.model}.png")
+    summ.to_csv(OUT / f"loao-summary-{a.model}.csv", index=False)
+    figure(table, a.model, OUT / f"fig-loao-{a.model}.png")
     print(params_agreement(a.model).round(3).to_string(index=False))
     pd.set_option("display.width", 250, "display.max_columns", 40)
     print(summ.round(4).T.to_string())

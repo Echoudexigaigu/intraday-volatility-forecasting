@@ -24,7 +24,7 @@ from intraday_vol.studies import extra_tracks as et
 from intraday_vol.studies import tracks
 from intraday_vol.studies.report_tracks import BLUE, GRID, INK, MUTED, ORANGE, md, style
 
-OUT = ROOT / "validation_part" / "reports"
+OUT = ROOT / "results" / "extras"
 HORIZONS, FOLDS = [5, 15, 30], ["fold_1", "fold_2", "fold_3", "fold_4"]
 REFERENCE = {5: "xgboost", 15: "ensemble", 30: "ensemble"}
 KEYS = et.KEYS
@@ -69,7 +69,7 @@ def reproduction():
             }
         )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "05-reproduction.csv", index=False)
+    table.to_csv(OUT / "mf-tod-reproduction.csv", index=False)
     return table
 
 
@@ -136,13 +136,13 @@ def track1():
     anatomy = pd.read_csv(et.WORK / "anatomy.csv")
     total = anatomy.groupby("cause").cells.sum().rename("cells").reset_index()
     total["share_percent"] = 100 * total.cells / total.cells.sum()
-    total.to_csv(OUT / "05-mf-anatomy.csv", index=False)
-    md(total, OUT / "05-mf-anatomy.md", 2)
+    total.to_csv(OUT / "mf-anatomy.csv", index=False)
+    md(total, OUT / "mf-anatomy.md", 2)
     per_asset = anatomy.pivot_table(
         index="asset", columns="cause", values="cells", aggfunc="sum", fill_value=0
     )
     per_asset["rows_in_panel"] = anatomy.groupby("asset").rows_in_panel.first()
-    per_asset.to_csv(OUT / "05-mf-anatomy-by-asset.csv")
+    per_asset.to_csv(OUT / "mf-anatomy-by-asset.csv")
 
     recon = pd.read_csv(et.WORK / "recon.csv")
     sums = recon.groupby("rank")[["se_mf_sum", "se_asset_sum", "se_pooled_sum", "cells"]].sum()
@@ -154,7 +154,7 @@ def track1():
             "rmse_pooled_median": np.sqrt(sums.se_pooled_sum / sums.cells),
         }
     )
-    overall.reset_index().to_csv(OUT / "05-mf-recon.csv", index=False)
+    overall.reset_index().to_csv(OUT / "mf-recon.csv", index=False)
     kinds = recon.assign(kind=np.where(recon.feature.str.startswith("rv_"), "rv", "spread"))
     k = kinds.groupby(["rank", "kind"])[
         ["se_mf_sum", "se_asset_sum", "se_pooled_sum", "cells"]
@@ -166,7 +166,7 @@ def track1():
             "rmse_asset_median": np.sqrt(k.se_asset_sum / k.cells),
             "rmse_pooled_median": np.sqrt(k.se_pooled_sum / k.cells),
         }
-    ).reset_index().to_csv(OUT / "05-mf-recon-by-kind.csv", index=False)
+    ).reset_index().to_csv(OUT / "mf-recon-by-kind.csv", index=False)
     r3 = recon[recon["rank"] == et.MF_RANK].assign(
         kind=lambda d: np.where(d.feature.str.startswith("rv_"), "rv", "spread")
     )
@@ -181,7 +181,7 @@ def track1():
             "rmse_pooled_median": np.sqrt(by.se_pooled_sum / by.cells),
         }
     ).reset_index()
-    by.to_csv(OUT / "05-mf-recon-by-asset.csv", index=False)
+    by.to_csv(OUT / "mf-recon-by-asset.csv", index=False)
 
     tables, assets, fills = [], [], []
     for variant in ("mf", "mf_wide"):
@@ -194,9 +194,9 @@ def track1():
         secs = frame.groupby(["horizon", "fold"]).seconds.first()
         tables[-1]["pipeline_seconds_mean_task"] = [secs.loc[h].mean() for h in HORIZONS]
     table = pd.concat(tables, ignore_index=True)
-    table.to_csv(OUT / "05-mf-downstream.csv", index=False)
-    md(table.drop(columns=["rows", "days"]), OUT / "05-mf-downstream.md", 4)
-    pd.concat(assets).to_csv(OUT / "05-mf-by-asset.csv", index=False)
+    table.to_csv(OUT / "mf-downstream.csv", index=False)
+    md(table.drop(columns=["rows", "days"]), OUT / "mf-downstream.md", 4)
+    pd.concat(assets).to_csv(OUT / "mf-by-asset.csv", index=False)
     fill = pd.concat(fills)
     cells = (
         fill.groupby(["variant", "horizon"])[
@@ -221,8 +221,8 @@ def track1():
         {LABEL["mf"]: seconds["narrow"], LABEL["mf_wide"]: seconds["wide"]}
     )
     cells["features"] = fill.groupby(["variant", "horizon"]).n_features.mean().to_numpy()
-    cells.to_csv(OUT / "05-mf-filled-cells.csv", index=False)
-    fill.to_csv(OUT / "05-mf-filled-by-asset.csv", index=False)
+    cells.to_csv(OUT / "mf-filled-cells.csv", index=False)
+    fill.to_csv(OUT / "mf-filled-by-asset.csv", index=False)
     return table, cells, overall
 
 
@@ -291,11 +291,11 @@ def members():
                 "mean_error_raw": (m.y - m[REFERENCE[h] + "_raw"]).mean(),
             }
         )  # shift check
-    pd.DataFrame(bias).to_csv(OUT / "05-tod-bias.csv", index=False)
+    pd.DataFrame(bias).to_csv(OUT / "tod-bias.csv", index=False)
     table = pd.DataFrame(rows)
     table["relative_percent"] = 100 * (table.adjusted - table.raw) / table.raw
-    table.to_csv(OUT / "05-tod-members.csv", index=False)
-    md(table, OUT / "05-tod-members.md", 4)
+    table.to_csv(OUT / "tod-members.csv", index=False)
+    md(table, OUT / "tod-members.md", 4)
     return table
 
 
@@ -303,9 +303,9 @@ def track2():
     members()
     frame = load("tod")
     table = compare(frame, LABEL["tod"])
-    table.to_csv(OUT / "05-tod-downstream.csv", index=False)
-    md(table.drop(columns=["rows", "days"]), OUT / "05-tod-downstream.md", 4)
-    by_asset(frame, LABEL["tod"]).to_csv(OUT / "05-tod-by-asset.csv", index=False)
+    table.to_csv(OUT / "tod-downstream.csv", index=False)
+    md(table.drop(columns=["rows", "days"]), OUT / "tod-downstream.md", 4)
+    by_asset(frame, LABEL["tod"]).to_csv(OUT / "tod-by-asset.csv", index=False)
     frame = frame.assign(block=tod_blocks(frame))
     rows = []
     for (h, b), g in frame.groupby(["horizon", "block"]):
@@ -325,7 +325,7 @@ def track2():
             }
         )
     blocks = pd.DataFrame(rows)
-    blocks.to_csv(OUT / "05-tod-by-time.csv", index=False)
+    blocks.to_csv(OUT / "tod-by-time.csv", index=False)
 
     fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.4), sharey=True)
     for ax, h in zip(axes, HORIZONS, strict=False):
@@ -360,13 +360,13 @@ def track2():
         ha="left",
     )
     fig.tight_layout()
-    fig.savefig(OUT / "05-fig-tod.png", dpi=160, facecolor="white")
+    fig.savefig(OUT / "fig-tod.png", dpi=160, facecolor="white")
     plt.close(fig)
 
     # how strong is the daily pattern: the fitted shape of the target, fold 4, mean over assets
     shape = pd.concat([pd.read_csv(p) for p in sorted(et.WORK.glob("tod_extra_h*_fold_4.csv"))])
     mean = shape.groupby(["horizon", "bin"])["shape"].mean().reset_index()
-    mean.to_csv(OUT / "05-tod-profile.csv", index=False)
+    mean.to_csv(OUT / "tod-profile.csv", index=False)
     fig, ax = plt.subplots(figsize=(6.2, 3.4))
     style(ax)
     ax.grid(axis="y", color=GRID, linewidth=0.6)
@@ -385,7 +385,7 @@ def track2():
         loc="left",
     )
     fig.tight_layout()
-    fig.savefig(OUT / "05-fig-tod-profile.png", dpi=160, facecolor="white")
+    fig.savefig(OUT / "fig-tod-profile.png", dpi=160, facecolor="white")
     plt.close(fig)
     return table, blocks, mean
 

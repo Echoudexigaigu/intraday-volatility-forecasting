@@ -59,7 +59,7 @@ def build_har_tables():
 
 
 def task(h, fold_name, jobs):
-    frozen = json.loads((ms.ROOT / "validation_part/frozen" / f"h{h}.json").read_text())
+    frozen = json.loads((ms.ROOT / "configs/frozen" / f"h{h}.json").read_text())
     stage02 = frozen.get("replaces", frozen)["spec"]  # D-025 replaced XGBoost at H = 15, 30
     assert stage02 == {"model": "xgboost", "strategy": "pooled", "features": "all"}
     ctx = next(c for _n, c in ms.fold_contexts(h, POLICY, jobs, only=[fold_name]))

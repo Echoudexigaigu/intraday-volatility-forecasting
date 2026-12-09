@@ -3,8 +3,8 @@
     .venv/bin/python -m intraday_vol.studies.report_tracks
 
 Reads what run_tracks.py wrote (data/processed/stage04/) and the stage 02 fold metrics. Writes
-`reports/04-*.csv`, `04-*.md` and `04-fig-*.png`, and prints the numbers quoted in
-`reports/04-extra-tracks.md`. Nothing is fitted here except the day-block bootstrap draws.
+`reports/04-*.csv`, `04-*.md` and `fig-*.png`, and prints the numbers quoted in
+`reports/extra-tracks.md`. Nothing is fitted here except the day-block bootstrap draws.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ from intraday_vol.features.build import feature_dir
 from intraday_vol.studies import model_study as ms
 from intraday_vol.studies import tracks
 
-OUT = ROOT / "validation_part" / "reports"
+OUT = ROOT / "results" / "extras"
 HORIZONS, FOLDS = [5, 15, 30], ["fold_1", "fold_2", "fold_3", "fold_4"]
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
@@ -86,7 +86,7 @@ def rmse(frame, column):
 
 
 def reproduction(metrics):
-    old = pd.read_csv(OUT / "02-fold-metrics.csv")
+    old = pd.read_csv(ROOT / "results" / "models" / "fold-metrics.csv")
     old = old[(old.policy == "drop") & old.pool.isin(["all", "none"])]
     keys = [
         ("xgboost", "pooled", "all"),
@@ -111,7 +111,7 @@ def reproduction(metrics):
             }
         )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "04-reproduction.csv", index=False)
+    table.to_csv(OUT / "tracks-reproduction.csv", index=False)
     return table
 
 
@@ -168,9 +168,9 @@ def model_table(metrics):
                 }
             )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "04-track1-2-models.csv", index=False)
+    table.to_csv(OUT / "track1-2-models.csv", index=False)
     for h in HORIZONS:
-        md(table[table.horizon == h].drop(columns="horizon"), OUT / f"04-table-h{h}.md")
+        md(table[table.horizon == h].drop(columns="horizon"), OUT / f"tracks-table-h{h}.md")
     return table
 
 
@@ -197,12 +197,12 @@ def ensemble_table(metrics):
                 }
             )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "04-track2-ensemble.csv", index=False)
+    table.to_csv(OUT / "track2-ensemble.csv", index=False)
     return table
 
 
 def selection(metrics):
-    old = pd.read_csv(OUT / "02-fold-metrics.csv")
+    old = pd.read_csv(ROOT / "results" / "models" / "fold-metrics.csv")
     old = old[
         (old.policy == "drop") & (old.features != "consensus") & old.pool.isin(["all", "none"])
     ]
@@ -235,7 +235,7 @@ def selection(metrics):
                     }
                 )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "04-selection.csv", index=False)
+    table.to_csv(OUT / "tracks-selection.csv", index=False)
     return table, chosen
 
 
@@ -303,8 +303,8 @@ def significance(preds):
         return "no clear difference"
 
     table["verdict"] = table.apply(verdict, axis=1)
-    table.to_csv(OUT / "04-track3-significance.csv", index=False)
-    md(table.drop(columns=["in_holm_family", "rows"]), OUT / "04-track3-significance.md", 5)
+    table.to_csv(OUT / "track3-significance.csv", index=False)
+    md(table.drop(columns=["in_holm_family", "rows"]), OUT / "track3-significance.md", 5)
 
     # cross-check of my bootstrap against the team's own function on one pair
     check = []
@@ -323,7 +323,7 @@ def significance(preds):
                 "my_ci": (mine.ci_low, mine.ci_high),
             }
         )
-    pd.DataFrame(check).to_csv(OUT / "04-track3-crosscheck.csv", index=False)
+    pd.DataFrame(check).to_csv(OUT / "track3-crosscheck.csv", index=False)
 
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.2), sharey=True)
     fam = table[table.in_holm_family]
@@ -357,7 +357,7 @@ def significance(preds):
         ha="left",
     )
     fig.tight_layout()
-    fig.savefig(OUT / "04-fig-significance.png", dpi=160, facecolor="white")
+    fig.savefig(OUT / "fig-significance.png", dpi=160, facecolor="white")
     plt.close(fig)
     return table, pd.DataFrame(check)
 
@@ -408,8 +408,8 @@ def shap_tables(groups):
                 )
     imp = pd.DataFrame(imp_rows)
     fam = pd.DataFrame(fam_rows)
-    imp.to_csv(OUT / "04-track4-importance.csv", index=False)
-    fam.to_csv(OUT / "04-track4-families-by-fold.csv", index=False)
+    imp.to_csv(OUT / "track4-importance.csv", index=False)
+    fam.to_csv(OUT / "track4-families-by-fold.csv", index=False)
     summary = (
         fam.groupby(["horizon", "family"])
         .agg(
@@ -420,8 +420,8 @@ def shap_tables(groups):
         )
         .reset_index()
     )
-    summary.to_csv(OUT / "04-track4-families.csv", index=False)
-    md(summary, OUT / "04-track4-families.md")
+    summary.to_csv(OUT / "track4-families.csv", index=False)
+    md(summary, OUT / "track4-families.md")
 
     fig, axes = plt.subplots(1, 3, figsize=(11, 3.6), sharex=True)
     for ax, h in zip(axes, HORIZONS, strict=False):
@@ -449,7 +449,7 @@ def shap_tables(groups):
         labelcolor=INK,
     )
     fig.tight_layout(rect=(0, 0.07, 1, 1))
-    fig.savefig(OUT / "04-fig-shap-top.png", dpi=160, facecolor="white")
+    fig.savefig(OUT / "fig-shap-top.png", dpi=160, facecolor="white")
     plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(7.5, 2.6))
@@ -486,7 +486,7 @@ def shap_tables(groups):
         labelcolor=INK,
     )
     fig.tight_layout()
-    fig.savefig(OUT / "04-fig-shap-families.png", dpi=160, facecolor="white")
+    fig.savefig(OUT / "fig-shap-families.png", dpi=160, facecolor="white")
     plt.close(fig)
     return imp, summary
 
@@ -542,8 +542,8 @@ def interaction_tables(groups, imp):
                 }
             )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "04-track4-interaction-enrichment.csv", index=False)
-    md(table, OUT / "04-track4-interaction-enrichment.md")
+    table.to_csv(OUT / "track4-interaction-enrichment.csv", index=False)
+    md(table, OUT / "track4-interaction-enrichment.md")
 
     # top individual pairs
     tops = []
@@ -564,7 +564,7 @@ def interaction_tables(groups, imp):
                     "mean_abs_interaction": upper[i, j],
                 }
             )
-    pd.DataFrame(tops).to_csv(OUT / "04-track4-top-pairs.csv", index=False)
+    pd.DataFrame(tops).to_csv(OUT / "track4-top-pairs.csv", index=False)
     return table
 
 
@@ -633,8 +633,8 @@ def dependence_tables(imp):
                 }
             )
     table = pd.DataFrame(rows)
-    table.to_csv(OUT / "04-track4-dependence.csv", index=False)
-    md(table, OUT / "04-track4-dependence.md")
+    table.to_csv(OUT / "track4-dependence.csv", index=False)
+    md(table, OUT / "track4-dependence.md")
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
     order = {
@@ -673,7 +673,7 @@ def dependence_tables(imp):
     )
     axes[0].legend(frameon=False, fontsize=9, labelcolor=INK)
     fig.tight_layout()
-    fig.savefig(OUT / "04-fig-volume-spread.png", dpi=160, facecolor="white")
+    fig.savefig(OUT / "fig-volume-spread.png", dpi=160, facecolor="white")
     plt.close(fig)
     return table
 
@@ -700,7 +700,7 @@ def freeze(chosen, selected):
     """D-025: rewrite the frozen file of every horizon where the rule, run with the stage 04
     candidates, picks something other than the file's model. Development rows only; the July run
     has not happened."""
-    frozen_dir = ROOT / "validation_part" / "frozen"
+    frozen_dir = ROOT / "configs" / "frozen"
     commit = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True
     ).stdout.strip()

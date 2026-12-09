@@ -5,13 +5,13 @@
     # the same code path on a development fold, nothing locked, for a check:
     .venv/bin/python -m intraday_vol.validation.final --dry-fold fold_4
 
-Reads validation_part/frozen/h{5,15,30}.json (written by report_study.py select), fits each
+Reads configs/frozen/h{5,15,30}.json (written by report_study.py select), fits each
 frozen model on all rows whose window ends before the final period (feature selection, scaling,
 tuning and early stopping inside that training part, as in every development fold), scores the
 final period on the common support, and writes metrics and predictions to results/final/.
 The final run needs the raw data and a feature table that reaches the final period; it builds
 both from the current preprocessing build. `results/final/LOCK.json` records the first run.
-The build must be the one the frozen files name or have the same content (BUILD_CONTENT.json);
+The build must be the one the frozen files name or have the same content (build_content.json);
 `--write-build-content` records that content once, from the original build.
 """
 
@@ -30,8 +30,8 @@ import pandas as pd
 from intraday_vol.config import ROOT
 from intraday_vol.studies import model_study as ms
 
-FROZEN = ROOT / "validation_part" / "frozen"
-CONTENT = FROZEN / "BUILD_CONTENT.json"
+FROZEN = ROOT / "configs" / "frozen"
+CONTENT = FROZEN / "build_content.json"
 DEV_END = pd.Timestamp("2021-07-01", tz="America/New_York")  # rows before it only, as everywhere
 OUT = ROOT / "results" / "final"
 FINAL_FOLD = "july_test"
@@ -78,7 +78,7 @@ def check_frozen_inputs():
     """The frozen files name the settings file (hash) and the build they were chosen on.
 
     A different build id is accepted when the build holds the same content as the one recorded in
-    `frozen/BUILD_CONTENT.json` (a fresh clone rebuilds with a new random id).
+    `frozen/build_content.json` (a fresh clone rebuilds with a new random id).
     """
     build = json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]
     digest = hashlib.sha256((ROOT / "configs/modeling.yaml").read_bytes()).hexdigest()

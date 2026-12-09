@@ -18,8 +18,8 @@ from intraday_vol.config import ROOT
 from intraday_vol.studies import model_study as ms
 from intraday_vol.studies.run_study import collect
 
-OUT = ROOT / "validation_part" / "reports"
-FROZEN = ROOT / "validation_part" / "frozen"
+OUT = ROOT / "results" / "models"
+FROZEN = ROOT / "configs" / "frozen"
 HORIZONS = [5, 15, 30]
 
 
@@ -41,8 +41,8 @@ def stage_policy():
         .reindex(list(ms.POLICIES))
     )
     table["tied_with_best"] = table.index.isin(tied)
-    table.round(6).to_csv(OUT / "02-policy.csv")
-    (OUT / "02-policy-choice.json").write_text(
+    table.round(6).to_csv(OUT / "policy.csv")
+    (OUT / "policy-choice.json").write_text(
         json.dumps(
             {
                 "policy": choice,
@@ -70,9 +70,9 @@ def stage02_spec(frozen):
 
 def stage_select():
     grid = collect("grid")
-    grid.to_csv(OUT / "02-fold-metrics.csv", index=False)
+    grid.to_csv(OUT / "fold-metrics.csv", index=False)
     FROZEN.mkdir(exist_ok=True)
-    policy = json.loads((OUT / "02-policy-choice.json").read_text())
+    policy = json.loads((OUT / "policy-choice.json").read_text())
     ranking = []
     for h in HORIZONS:
         part = grid[(grid.horizon == h) & grid.features.isin(["nested", "all", "none"])]
@@ -111,7 +111,7 @@ def stage_select():
             continue
         path.write_text(json.dumps(frozen, indent=2) + "\n")
         print(h, "frozen", frozen["choice"], spec, round(float(row.mean_rmse), 5))
-    pd.concat(ranking).to_csv(OUT / "02-ranking.csv", index=False)
+    pd.concat(ranking).to_csv(OUT / "ranking.csv", index=False)
 
 
 COLORS = {
@@ -150,7 +150,7 @@ def stage_tables():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    grid = pd.read_csv(OUT / "02-fold-metrics.csv")
+    grid = pd.read_csv(OUT / "fold-metrics.csv")
     grid = grid[grid.features.isin(["nested", "all", "none"])]
     for h in HORIZONS:
         part = grid[grid.horizon == h]
@@ -188,7 +188,7 @@ def stage_tables():
                     )
                 )
         table = pd.DataFrame(rows)
-        table.round(5).to_csv(OUT / f"02-table-h{h}.csv", index=False)
+        table.round(5).to_csv(OUT / f"table-h{h}.csv", index=False)
         lines.append(
             f"H = {h}: per-fold metrics, folds 1 to 4 (March to June); sd = spread "
             "across folds. Frozen choice: "
@@ -200,7 +200,7 @@ def stage_tables():
             + "\n"
         )
         lines.append(markdown(table.round(4)))
-        (OUT / f"02-table-h{h}.md").write_text("\n".join(lines) + "\n")
+        (OUT / f"table-h{h}.md").write_text("\n".join(lines) + "\n")
 
         fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharex=True)
         for key in shown:
@@ -244,14 +244,14 @@ def stage_tables():
             ha="left",
         )
         fig.tight_layout()
-        fig.savefig(OUT / f"02-fig-h{h}.png", dpi=150)
+        fig.savefig(OUT / f"fig-h{h}.png", dpi=150)
         plt.close(fig)
         print("wrote tables and figure for", h)
 
 
 def stage_inflation():
     """Consensus selection (uses all four folds) against nested selection, pooled strategy."""
-    grid = pd.read_csv(OUT / "02-fold-metrics.csv")
+    grid = pd.read_csv(OUT / "fold-metrics.csv")
     part = grid[(grid.strategy == "pooled") & grid.features.isin(["nested", "consensus"])]
     wide = part.pivot_table(
         index=["horizon", "model", "fold"],
@@ -267,7 +267,7 @@ def stage_inflation():
     wide["selection_fits_that_saw_the_month"] = wide.fold.map(
         {"fold_1": 3, "fold_2": 2, "fold_3": 1, "fold_4": 0}
     )
-    wide.round(5).to_csv(OUT / "02-inflation.csv", index=False)
+    wide.round(5).to_csv(OUT / "inflation.csv", index=False)
     summary = wide.groupby(["horizon", "model"]).agg(
         rmse_nested=("rmse_log_nested", "mean"),
         rmse_consensus=("rmse_log_consensus", "mean"),
@@ -278,13 +278,13 @@ def stage_inflation():
         r2_inflation=("r2_inflation", "mean"),
         folds_inflated=("rmse_inflation", lambda x: int((x > 0).sum())),
     )
-    summary.round(5).to_csv(OUT / "02-inflation-summary.csv")
+    summary.round(5).to_csv(OUT / "inflation-summary.csv")
     print(summary.round(4).to_string())
 
 
 def stage_quotes():
     """The frozen configuration with and without the quote-derived features."""
-    grid = pd.read_csv(OUT / "02-fold-metrics.csv")
+    grid = pd.read_csv(OUT / "fold-metrics.csv")
     quotes = collect("quotes")
     rows = []
     for h in HORIZONS:
@@ -315,7 +315,7 @@ def stage_quotes():
             )
     table = pd.DataFrame(rows)
     table["rmse_cost_of_dropping_quotes"] = table.rmse_trade_only - table.rmse_trade_plus_quote
-    table.round(5).to_csv(OUT / "02-quotes.csv", index=False)
+    table.round(5).to_csv(OUT / "quotes.csv", index=False)
     summary = table.groupby("horizon").agg(
         rmse_trade_plus_quote=("rmse_trade_plus_quote", "mean"),
         rmse_trade_only=("rmse_trade_only", "mean"),
@@ -323,7 +323,7 @@ def stage_quotes():
         cost_sd=("rmse_cost_of_dropping_quotes", "std"),
         folds_quotes_help=("rmse_cost_of_dropping_quotes", lambda x: (x > 0).sum()),
     )
-    summary.round(5).to_csv(OUT / "02-quotes-summary.csv")
+    summary.round(5).to_csv(OUT / "quotes-summary.csv")
     print(summary.round(5).to_string())
 
 

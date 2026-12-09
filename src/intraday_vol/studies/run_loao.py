@@ -29,7 +29,7 @@ from intraday_vol.validation.folds import protocol_folds
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]
-FROZEN = ROOT / "validation_part" / "frozen"
+FROZEN = ROOT / "configs" / "frozen"
 DEFAULT_WORK = loao.WORK  # where `prepare` writes the xa_* tables, whatever --work says
 
 

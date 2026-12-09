@@ -229,11 +229,7 @@ __marimo__/
 !/data/features/.gitkeep
 /data/cache/
 # Large run artifacts
-/results/models/
 /results/predictions/
-/results/checkpoints/
-/results/logs/
-/checkpoints/
 *.parquet
 *.joblib
 *.pkl

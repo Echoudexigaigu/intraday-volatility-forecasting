@@ -10,6 +10,8 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, recall_score
 
+from intraday_vol.config import ROOT, load_configs
+from intraday_vol.data.ingest import active_build
 from intraday_vol.evaluation.metrics import (
     regression_metrics,
     variance_floor,
@@ -26,8 +28,13 @@ from intraday_vol.models.baseline import benchmark, historical_rv
 from intraday_vol.models.fit import fit_predict, matrices, predict, tune_pooled
 from intraday_vol.models.linear import make_linear
 from intraday_vol.models.strategies import FeatureTransform
-from intraday_vol.notebook_tools import context
 from intraday_vol.validation.folds import expanding_window_folds
+
+
+def context():
+    """(root, experiment settings, modeling settings, active build directory)."""
+    cfg, settings = load_configs()
+    return ROOT, cfg, settings, active_build(ROOT, cfg)
 
 
 def load_panel(cfg, horizon, epsilon, table, run_dir, include_test):

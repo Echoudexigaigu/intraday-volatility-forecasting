@@ -153,33 +153,13 @@ def check_loao(spec: dict, work: str) -> str | None:
     return "; ".join(problems) or None
 
 
-def init() -> None:
-    """Record every generated table of the reference tag; keeps the other keys if present."""
-    old = json.loads(EXPECTED.read_text()) if EXPECTED.exists() else {}
-    listing = ["git", "ls-tree", "-r", "--name-only", BASE_TAG, "validation_part/reports"]
-    names = subprocess.run(
-        listing, cwd=ROOT, capture_output=True, text=True, check=True
-    ).stdout.split()
-    tables = [
-        {"base_path": n, "path": n, "sha256": hashlib.sha256(git_show(n)).hexdigest()}
-        for n in names
-        if n.endswith((".csv", ".json"))
-    ]
-    EXPECTED.parent.mkdir(exist_ok=True)
-    EXPECTED.write_text(json.dumps({**old, "tag": BASE_TAG, "tables": tables}, indent=1) + "\n")
-    print("wrote", EXPECTED, len(tables), "tables")
-
-
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     p.add_argument("--regenerate", action="store_true", help="run the cheap table commands first")
     p.add_argument("--dry-run", action="store_true", help="also run the frozen path on fold 4")
-    p.add_argument("--init", action="store_true", help="write reference/expected.json")
     p.add_argument("--grid", metavar="DIR", help="compare a grid rerun in DIR with the stored grid")
     p.add_argument("--loao", metavar="DIR", help="compare leave-one-asset-out cells rerun in DIR")
     a = p.parse_args()
-    if a.init:
-        return init()
     expected = json.loads(EXPECTED.read_text())
     if a.loao:
         why = check_loao(expected["loao"], a.loao)

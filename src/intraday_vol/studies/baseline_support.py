@@ -6,11 +6,11 @@ The historical-volatility baseline has no forecast where the last H minutes have
 the protocol then uses the asset's training mean, so those rows (5, 9, 14 % at H = 5, 15, 30) are
 an easy reference for the models. A fall-back row is recognised as a row whose baseline equals the
 asset's most common baseline value in the fold; the share found is checked against
-`baseline_coverage` of `reports/02-fold-metrics.csv`. For the frozen model (XGBoost at H = 5, the
+`baseline_coverage` of `results/models/fold-metrics.csv`. For the frozen model (XGBoost at H = 5, the
 ridge + XGBoost mean at H = 15, 30) the script reports the mean fold RMSE of the baseline and of
 the model, and R2 against the baseline, on all rows and on the rows where the baseline is
 observed. Reads the stage 04 forecasts (`data/processed/stage04/`, development folds only).
-Writes `reports/06-baseline-support.csv`.
+Writes `results/extras/baseline-support.csv`.
 """
 
 import numpy as np
@@ -19,7 +19,7 @@ import pandas as pd
 from intraday_vol.config import ROOT
 
 STAGE04 = ROOT / "data" / "processed" / "stage04"
-REPORTS = ROOT / "validation_part" / "reports"
+REPORTS = ROOT / "results" / "extras"
 FROZEN_COLUMN = {5: "xgboost", 15: "ensemble", 30: "ensemble"}
 
 
@@ -37,7 +37,7 @@ def score(pred, column, mask):
 
 
 def main():
-    coverage = pd.read_csv(REPORTS / "02-fold-metrics.csv")
+    coverage = pd.read_csv(ROOT / "results" / "models" / "fold-metrics.csv")
     coverage = coverage[coverage.model == "historical_volatility"].set_index(["horizon", "fold"])
     rows = []
     for h, column in FROZEN_COLUMN.items():
@@ -66,7 +66,7 @@ def main():
                 }
             )
     out = pd.DataFrame(rows)
-    out.to_csv(REPORTS / "06-baseline-support.csv", index=False)
+    out.to_csv(REPORTS / "baseline-support.csv", index=False)
     print(out.to_string(index=False))
 
 

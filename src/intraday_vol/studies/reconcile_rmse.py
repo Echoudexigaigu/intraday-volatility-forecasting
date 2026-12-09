@@ -11,7 +11,7 @@ H = 5, folds 1 to 4. Only two things vary, in a 2 x 2 x 2 grid:
 A prediction made with training epsilon e is mapped to the scoring epsilon s by
 log(max(exp(pred) - e, 0) + s); when e = s the prediction is used as it is. Fold RMSE, then the
 mean over the four folds, as in both reports. Nothing here edits a classmate's file.
-Writes reports/04-reconcile.csv (the grid) and reports/04-reconcile-rows.csv (row counts).
+Writes reports/reconcile.csv (the grid) and reports/reconcile-rows.csv (row counts).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ import pandas as pd
 from intraday_vol.config import ROOT
 from intraday_vol.studies import model_study as ms
 
-OUT = ROOT / "validation_part" / "reports"
+OUT = ROOT / "results" / "extras"
 POLICIES = {"keep_1e-8": 1e-8, "drop": 1e-6}
 HORIZON = 5
 
@@ -84,14 +84,14 @@ def main():
             print(policy, fold, f"{row['rmse_log']:.4f}", flush=True)
     folds = pd.DataFrame(rows)
     OUT.mkdir(exist_ok=True)
-    folds.to_csv(OUT / "04-reconcile-folds.csv", index=False)
+    folds.to_csv(OUT / "reconcile-folds.csv", index=False)
     mean = (
         folds.groupby(["model", "training_policy", "scoring_eps", "zero_rv_rows"])
         .agg(rmse=("rmse", "mean"), n=("n", "sum"))
         .reset_index()
     )
-    mean.to_csv(OUT / "04-reconcile.csv", index=False)
-    pd.DataFrame(counts).to_csv(OUT / "04-reconcile-rows.csv", index=False)
+    mean.to_csv(OUT / "reconcile.csv", index=False)
+    pd.DataFrame(counts).to_csv(OUT / "reconcile-rows.csv", index=False)
     print(mean.round(4).to_string(index=False))
 
 

@@ -5,7 +5,7 @@
 Reads data/processed/CURRENT.json and, for every asset, the strict labels and the bar keys of the
 rows BEFORE 2021-07-01 only: a parquet filter keeps July out of memory, and the script asserts it.
 Checks every rule on the real rows (audit, windows), then writes three tables to
-validation_part/reports/ : fold table (B8), support per asset (R7) and the inner-split comparison.
+results/validation/ : fold table (B8), support per asset (R7) and the inner-split comparison.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from intraday_vol.validation.folds import (
     window_violations,
 )
 
-OUT = ROOT / "validation_part" / "reports"
+OUT = ROOT / "results" / "validation"
 
 
 def read_development(run_dir, cfg, columns, kind, assets):
@@ -142,17 +142,14 @@ def main():
                         assets_tunable=int(((per.tr >= min_rows) & (per.va > 0)).sum()),
                     )
                 )
-    pd.DataFrame(fold_rows).to_csv(OUT / "01-protocol-folds.csv", index=False)
-    pd.concat(support_rows).to_csv(OUT / "01-protocol-support.csv", index=False)
-    pd.DataFrame(inner_rows).to_csv(OUT / "01-protocol-inner.csv", index=False)
+    pd.DataFrame(fold_rows).to_csv(OUT / "protocol-folds.csv", index=False)
+    pd.concat(support_rows).to_csv(OUT / "protocol-support.csv", index=False)
+    pd.DataFrame(inner_rows).to_csv(OUT / "protocol-inner.csv", index=False)
     print("fingerprints", fingerprints)
     print(f"duration {time.time() - started:.0f} s")
     print(
         "wrote",
-        *(
-            OUT / n
-            for n in ("01-protocol-folds.csv", "01-protocol-support.csv", "01-protocol-inner.csv")
-        ),
+        *(OUT / n for n in ("protocol-folds.csv", "protocol-support.csv", "protocol-inner.csv")),
         sep="\n  ",
     )
 

@@ -9,7 +9,7 @@ For every asset and horizon H this reports the share of minutes that carry a lab
   carry     (not in the build: a quiet minute keeps the last trade price of the session, with no
              quote condition; the origin must have a trade),
 and the check that strict == "origin and every minute of the window has a trade". Writes
-validation_part/reports/01-label-coverage.csv. Rows from the final split are never loaded.
+results/data/label-coverage.csv. Rows from the final split are never loaded.
 """
 
 from __future__ import annotations
@@ -103,7 +103,7 @@ def main():
             )
         rows.append(row)
     table = pd.DataFrame(rows)
-    table.to_csv(ROOT / "validation_part" / "reports" / "01-label-coverage.csv", index=False)
+    table.to_csv(ROOT / "results" / "data" / "label-coverage.csv", index=False)
     show = table[
         [
             "asset",
