@@ -49,7 +49,7 @@ pytest 9.2.0.
 ## Commands, from the repository root
 
 ```bash
-bash validation_part/check.sh                       # lint + all tests (about 15 s, no data)
+bash validation_part/check.sh                       # lint + all tests (about 90 s, no data)
 .venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
 .venv/bin/python validation_part/verify_protocol.py      # protocol on the build, writes reports/01-*.csv
 ```
@@ -64,11 +64,11 @@ can choose.
 
 | Numbers | Command | Time | Check against |
 |---|---|---:|---|
-| Tests and lint | `bash validation_part/check.sh` | 15 s | "check passed" |
+| Tests and lint | `bash validation_part/check.sh` | 90 s | "check passed" |
 | Build | `validation_part/build_preprocessing.py` | 14 s | 873,210 scheduled and 800,586 trade minutes |
 | Folds, gap, audit | `validation_part/verify_protocol.py` | 3 s | `reports/01-protocol-*.csv` (X-018) |
 | Label coverage | `validation_part/label_coverage.py` | seconds | `reports/01-label-coverage.csv` (X-019) |
-| Frozen path on fold 4 | `validation_part/final_run.py --dry-fold fold_4` | 4 min | RMSE 0.5146 / 0.2812 / 0.2386 (X-045) |
+| Frozen path on fold 4 (also checks that the rebuild has the frozen content) | `validation_part/final_run.py --dry-fold fold_4` | 4 min | RMSE 0.5146 / 0.2812 / 0.2386 (X-045) |
 | Model grid, tables, frozen files | `run_study.py prepare policy grid quotes`, then `report_study.py select` | 40 min | `reports/02-*` (X-028 to X-031) |
 | Leave-one-asset-out | `run_loao.py prepare`, `run_loao.py run`, `report_loao.py` | 2 h | `reports/03-*` (X-034 to X-036) |
 | HAR, ensemble, tests, SHAP | `run_tracks.py har_table`, `run_tracks.py run`, `report_tracks.py` | 12 min | `reports/04-*` (X-040 to X-044) |
@@ -83,7 +83,9 @@ a re-run can differ in the last digits across library versions (versions at the 
 `frozen/h5.json`, `h15.json`, `h30.json` hold the chosen configuration per horizon (XGBoost,
 pooled, all features at H = 5; the mean of the pooled ridge and the pooled XGBoost at H = 15 and 30).
 They fix the procedure and the settings; the parameters are re-tuned inside the training part.
-Do not edit them. `frozen/COMMIT` names the commit whose code runs them, and
+Do not edit them. `frozen/BUILD_CONTENT.json` records the content of the build they were chosen on
+(a rebuild gets a new random id; the run accepts any build with that content). `frozen/COMMIT` names
+the commit whose code runs them, and
 `frozen/HOW_TO_RUN_FINAL.md` gives the single final run. Whoever reports final numbers
 reads `results/final/metrics.csv` and states that the run used the frozen files unchanged.
 

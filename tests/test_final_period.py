@@ -5,6 +5,8 @@
    dropped; with `include_test` the same rows are available.
 2. `final_run.py` refuses a second final run, and a settings or build mismatch refuses before the
    lock is written (so a mismatch does not use up the one run).
+3. A rebuild with a new random build id is accepted only if its development rows have the content
+   recorded in `frozen/BUILD_CONTENT.json`; rows from the final period are never read for it.
 """
 import json
 
@@ -125,3 +127,42 @@ def test_second_final_run_is_refused(frozen_dir, monkeypatch):
     assert (fr.OUT / "LOCK.json").exists()
     with pytest.raises(SystemExit, match="already happened"):
         run_final(monkeypatch)
+
+
+def write_bars(directory, values, extra_late_row=True):
+    """A one-asset bar file; a row after the cut is added unless told not to."""
+    ts = list(minutes("2021-06-30", "10:00", "10:02"))
+    close = list(values)
+    if extra_late_row:
+        ts += list(minutes("2021-07-01", "10:00", "10:00"))
+        close += [999.0]
+    (directory / "bars").mkdir(parents=True)
+    pd.DataFrame({"asset": "AAA", "timestamp": pd.DatetimeIndex(ts), "trade_close": close,
+                  "has_trade": True}).to_parquet(directory / "bars" / "AAA.parquet", index=False)
+
+
+def test_build_content_ignores_the_final_period_and_sees_changes(tmp_path):
+    write_bars(tmp_path / "a", [1.0, 2.0, 3.0])
+    write_bars(tmp_path / "b", [1.0, 2.0, 3.0], extra_late_row=False)
+    write_bars(tmp_path / "c", [1.0, 2.0, 3.5])
+    content = fr.build_content(tmp_path / "a")
+    assert content["AAA"]["rows"] == 3 and content["AAA"]["trade_close"] == 6.0
+    assert fr.build_content(tmp_path / "b") == content   # the late row was never read
+    assert fr.same_content(tmp_path / "b", content)
+    assert not fr.same_content(tmp_path / "c", content)
+    assert not fr.same_content(tmp_path / "missing", content)
+
+
+def test_rebuilt_build_with_a_new_id_is_accepted_only_with_the_same_content(frozen_dir,
+                                                                           monkeypatch):
+    recorded = frozen_dir / "frozen" / "BUILD_CONTENT.json"
+    write_bars(frozen_dir / "data" / "processed" / "builds" / "rebuilt", [1.0, 2.0, 3.0])
+    recorded.write_text(json.dumps(
+        fr.build_content(frozen_dir / "data" / "processed" / "builds" / "rebuilt")))
+    monkeypatch.setattr(fr, "CONTENT", recorded)
+    current = frozen_dir / "data" / "processed" / "CURRENT.json"
+    current.write_text(json.dumps({"build_id": "rebuilt"}))
+    fr.check_frozen_inputs()                                  # same content: accepted
+    recorded.write_text(json.dumps({"AAA": {"rows": 3, "trade_close": 7.0}}))
+    with pytest.raises(SystemExit, match="active build"):     # other content: refused
+        fr.check_frozen_inputs()
