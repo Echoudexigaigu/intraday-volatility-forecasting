@@ -72,6 +72,78 @@ RAW_BLOCKED = [
     bash("cp -t data/raw /tmp/a.csv"),
     bash("rm -r data"),
     bash("chmod -R a-w data/raw"),
+    # one case for each remaining writer, so that dropping a branch of the guard is noticed
+    bash("git clean -fd data/raw"),
+    bash("mkdir data/raw/new"),
+    bash("truncate -s 0 data/raw/ABR.csv"),
+    bash("chown me data/raw/ABR.csv"),
+    bash("unlink data/raw/ABR.csv"),
+    bash("shred data/raw/ABR.csv"),
+    bash("rsync -a /tmp/a/ data/raw/"),
+    bash("install -m 644 a.csv data/raw/a.csv"),
+    bash("ln -s /tmp/a.csv data/raw/a.csv"),
+    bash("scp host:a.csv data/raw/"),
+    bash("cp --target-directory=data/raw /tmp/a.csv"),
+    bash("ls data | xargs rm"),
+    bash("gzip data/raw/ABR.csv"),
+    bash("sort -o data/raw/ABR.csv data/raw/ABR.csv"),
+    bash("tar -C data/raw -xf a.tar"),
+    bash("tar --directory=data/raw -xf a.tar"),
+    bash("unzip -d data/raw a.zip"),
+    bash("curl -o data/raw/a.csv http://example.com/a.csv"),
+    bash("wget -P data/raw http://example.com/a.csv"),
+    bash("awk -i inplace '{print}' data/raw/ABR.csv"),
+    bash("cat a | sponge data/raw/ABR.csv"),
+    bash("mv data data2"),
+    bash("git mv data data2"),
+    bash("git checkout origin/main -- data"),
+    # nested shells, command substitution (also inside double quotes), here documents
+    bash("bash -c 'echo x > data/raw/a'"),
+    bash("sh -c \"rm data/raw/ABR.csv\""),
+    bash("bash -lc 'rm data/raw/ABR.csv'"),
+    bash("env bash -c 'rm data/raw/ABR.csv'"),
+    bash("eval \"rm data/raw/ABR.csv\""),
+    bash("nohup sh -c 'rm data/raw/ABR.csv' &"),
+    bash("ls data/raw | xargs -I{} sh -c 'rm {}'"),
+    bash("echo \"$(rm data/raw/ABR.csv)\""),
+    bash("echo \"`rm data/raw/ABR.csv`\""),
+    bash("x=\"$(rm data/raw/ABR.csv)\""),
+    bash("cp $(ls *.csv) data/raw/"),
+    bash("touch $(date +%s).txt data/raw/x"),
+    bash("rm $(echo a) data/raw/ABR.csv"),
+    bash("bash <<EOF\nrm data/raw/ABR.csv\nEOF"),
+    bash("bash <<< \"rm data/raw/ABR.csv\""),
+    bash("cat <<EOF\ndon't\nEOF\nrm data/raw/a"),
+    # globs and letter case
+    bash("rm -rf data/*"),
+    bash("rm -rf data/r*"),
+    bash("rm data/*/ABR.csv"),
+    bash("rm -rf */raw"),
+    bash("rm Data/Raw/ABR.csv"),
+    bash("echo x > DATA/raw/a"),
+    # more ways to change directory
+    bash("cd -P data/raw && rm ABR.csv"),
+    bash("cd -- data/raw && touch f"),
+    bash("builtin cd data/raw && touch f"),
+    bash("X=1 cd data/raw && touch f"),
+    bash("echo hi && \\\ncd data/raw && touch f"),
+    bash("rm data/ra\\\nw/ABR.csv"),
+    bash("rm data/ra\\w/ABR.csv"),
+    # scripts that write
+    bash("python -c \"import pandas as pd; df.to_csv('data/raw/a.csv')\""),
+    bash("python -c \"df.to_parquet('data/raw/a.parquet')\""),
+    bash("python -c \"from pathlib import Path; Path('data/raw/a').write_text('x')\""),
+    bash("python -c \"from pathlib import Path; Path('data/raw/a').write_bytes(b'x')\""),
+    bash("python -c \"from pathlib import Path; Path('data/raw/a').unlink()\""),
+    bash("python -c \"from pathlib import Path; Path('data/raw/a').rename('b')\""),
+    bash("python -c \"import shutil; shutil.rmtree('data/raw')\""),
+    bash("python -c \"import shutil; shutil.move('data/raw/a', 'b')\""),
+    bash("python -c \"import os; os.remove('data/raw/a')\""),
+    bash("python -c \"import subprocess; subprocess.run(['rm', 'data/raw/a'])\""),
+    bash("python -c \"import numpy as np; np.save('data/raw/a.npy', x)\""),
+    bash("python3 -c\"open('data/raw/a','w')\""),
+    bash("python3 -Bc \"open('data/raw/a','w')\""),
+    bash("python - <<'EOF'\nopen('data/raw/a', 'w').write('x')\nEOF"),
 ]
 RAW_ALLOWED = [
     tool("Write", file_path=str(ROOT / "data/processed/x.parquet"), content="x"),
@@ -99,6 +171,29 @@ RAW_ALLOWED = [
     bash("perl -ne 'print' data/raw/ABR.csv"),
     bash("git restore --staged tests/test_new.py"),
     bash("python -m pytest -q tests 2>&1 | tail -3"),
+    # text that merely mentions the raw path, here documents, harmless cleanups, dry runs
+    bash("grep rm data/raw/ABR.csv"),
+    bash("echo rm data/raw/ABR.csv"),
+    bash("echo \"$(ls data/raw)\""),
+    bash("cat <<'EOF' > notes.md\nnever rm data/raw/x\nEOF"),
+    bash("git commit -F - <<'EOF'\nmv data/raw/x y\nEOF"),
+    bash("cat <<EOF\ndon't\nEOF\nls"),
+    bash("find . -name '*.pyc' -delete"),
+    bash("find . -name __pycache__ -exec rm -rf {} +"),
+    bash("find data -name '*.csv' -exec wc -l {} +"),
+    bash("find . -name '*.pyc' | xargs rm"),
+    bash("git restore --staged data/raw/ABR.csv"),
+    bash("git clean -n data/raw"),
+    bash("git rm --dry-run data/raw/ABR.csv"),
+    bash("git rm --cached data/raw/ABR.csv"),
+    bash("gzip -c data/raw/ABR.csv > /tmp/a.gz"),
+    bash("tar -cf /tmp/raw.tar data/raw"),
+    bash("curl -o /tmp/a.csv http://example.com/a.csv"),
+    bash("cd -P data/processed && touch x"),
+    bash("python -c \"import pandas as pd; df = pd.read_csv('data/raw/ABR.csv'); "
+         "df.to_parquet('data/processed/x.parquet')\""),
+    bash("python -c \"print(df.rename(columns=str.lower)); open('data/raw/a.csv').read()\""),
+    bash("python -c \"open('abc.txt').read(); print('data/raw')\""),
 ]
 
 
@@ -111,6 +206,14 @@ def test_raw_data_guard_blocks_writes(event):
 @pytest.mark.parametrize("event", RAW_ALLOWED, ids=lambda e: json.dumps(e["tool_input"])[:70])
 def test_raw_data_guard_allows_everything_else(event):
     assert run(RAW_HOOK, event)[0] == 0
+
+
+def test_raw_data_guard_resolves_a_symlinked_working_directory(tmp_path):
+    link = tmp_path / "repo"
+    link.symlink_to(ROOT, target_is_directory=True)
+    event = {"cwd": str(link), **bash("rm data/raw/ABR.csv")}
+    code, _ = run(RAW_HOOK, json.dumps(event), raw=True)
+    assert code == 2
 
 
 def test_hooks_fail_closed_on_input_they_cannot_read():
@@ -142,6 +245,24 @@ JULY_BLOCKED = [
     "cd x && (python scripts/run_regression.py --final-test)",
     "xargs -n1 python scripts/run_regression.py --final-test",
     "./run.sh --final-test",
+    # each program-detection branch alone
+    "./run --final-test",
+    "run.sh --final-test",
+    # substitutions, nested shells, notebooks, abbreviations, other spellings
+    "python scripts/run_regression.py --out $(date +%F) --final-test",
+    "python scripts/run_regression.py --out `git rev-parse HEAD` --final-test",
+    "out=\"$(python scripts/run_regression.py --final-test)\"",
+    "eval \"python scripts/run_regression.py --final-test\"",
+    "jupyter nbconvert --execute notebooks/09_final_evaluation.ipynb",
+    "papermill nb.ipynb out.ipynb -p RUN_JULY True",
+    "python scripts/run_regression.py --final",
+    "python scripts/run_regression.py --final-t",
+    "python -c \"run(final_test=1)\"",
+    "python -c \"print('20210705')\"",
+    "python -c \"print('2021/07/01')\"",
+    "python -c \"print('2021-8-1')\"",
+    "python - <<EOF\nrun(final_test=True)\nEOF",
+    "FOO=1 ./run --final-test",
 ]
 JULY_ALLOWED = [
     "python scripts/run_regression.py --pilot",
@@ -158,6 +279,12 @@ JULY_ALLOWED = [
     "cat notes.txt | grep final-test",
     "timeout 60 python -m pytest -q tests",
     "python scripts/run_regression.py --horizons 15 --folds fold_2 --models ridge",
+    "python scripts/run_regression.py --find x",
+    "python -m pytest -q tests  # not the --final-test run",
+    "python -c \"print(1)\" && git commit -m \"x --final-test\"",
+    "python -c \"print(1)\"; echo --final-test",
+    "cat > notes.md <<'EOF'\npython scripts/run_regression.py --final-test\nEOF",
+    "git commit -F - <<'EOF'\npython scripts/run_regression.py --final-test\nEOF",
 ]
 
 
