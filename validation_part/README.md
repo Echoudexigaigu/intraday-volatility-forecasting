@@ -1,5 +1,11 @@
 # validation_part: the validation work of this project
 
+> **Since chunk C1 the code lives in the package `src/intraday_vol/`** (install with
+> `pip install -e .`; run modules with `python -m intraday_vol.<module>`). The file names in the
+> table below are the old ones; `docs/PROVENANCE.md` maps each to its new path. Reports, frozen
+> files and logs have not moved yet.
+
+
 My part of the team project is validation (PDF section 6). Everything of mine that is not a test
 or Claude Code configuration is here; classmates' files are never edited.
 
@@ -31,7 +37,6 @@ stage), `DECISIONS.md` (why), `PROPOSALS.md` (for classmates), `DEFENCE_SHEET.md
 | `baseline_support.py` | Stage 06: the frozen model scored on rows where the baseline is observed (`reports/06-baseline-support.csv`) |
 | `reconcile_rmse.py` | Stage 04: scores the same rows under the models owner's and our epsilon and zero-RV rules (why 0.59 against 0.485 at H = 5) |
 | `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
-| `ruff.toml` | Lint settings for the files this part adds |
 
 Other places: `CLAUDE.md` (rules and workflow), `tests/test_validation_protocol.py`,
 `tests/test_protocol_module.py` and `tests/test_claude_hooks.py`, `.claude/hooks/` and
