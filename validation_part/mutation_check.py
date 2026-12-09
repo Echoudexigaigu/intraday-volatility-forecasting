@@ -4,7 +4,7 @@ For each mutant the script copies the code to a temporary directory, breaks one 
 runs the protocol and hook tests. A mutant is killed when the tests that should notice it fail.
 Nothing in the repository is modified. Run from anywhere:
 
-    .venv/bin/python validation_part/mutation_check.py          # all mutants, about 3 minutes
+    .venv/bin/python validation_part/mutation_check.py          # all 93 mutants: slow (tens of minutes)
     .venv/bin/python validation_part/mutation_check.py M32 M72  # only these, to save time
 
 Exit status 0 means the unmodified copy passes and every mutant was killed.

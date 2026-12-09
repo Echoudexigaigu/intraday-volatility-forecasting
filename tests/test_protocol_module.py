@@ -134,6 +134,9 @@ LEAKS = [
      lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | folds[2].score)),
     ("a scored window leaves its period",
      lambda f, t, folds: setattr(f, "score", f.score | folds[2].score)),
+    ("an inner validation row precedes the cut",
+     lambda f, t, folds: setattr(f, "inner_valid", f.inner_valid | (
+         f.train & (t < f.inner_cut).to_numpy()))),
 ]
 
 
@@ -161,6 +164,65 @@ def test_audit_names_a_gap_below_h_minutes_and_an_inner_block_that_reaches_its_c
     g.inner_train = g.inner_train | ((data.timestamp >= g.inner_cut - 5 * MINUTE)
                                      & (data.timestamp < g.inner_cut)).to_numpy() & g.train
     assert any("reaches the inner validation block" in p for p in audit(data, folds, 15, CFG))
+
+
+def test_a_gap_of_exactly_h_minutes_is_not_a_gap_violation():
+    stamps = pd.date_range("2021-02-20", "2021-04-05", freq="min", tz=ZONE)
+    data = pd.DataFrame({"asset": "X", "timestamp": stamps})
+    folds = protocol_folds(data, 15, CFG, SETTINGS)
+    f = folds[0]
+    # one origin exactly H minutes before the period: its window ends on the period start
+    f.train = f.train | (data.timestamp == f.start - 15 * MINUTE).to_numpy()
+    found = audit(data, folds, 15, CFG)
+    assert any("a training window reaches the period start" in p for p in found)
+    assert not any("gap" in p for p in found)
+
+
+def test_audit_flags_windows_that_reach_july_unless_the_final_run_is_declared(full_panel):
+    folds = protocol_folds(full_panel, 15, CFG, SETTINGS, include_test=True)
+    assert any("reaches July in development" in p for p in audit(full_panel, folds, 15, CFG))
+    assert audit(full_panel, folds, 15, CFG, include_test=True) == []
+
+
+def test_audit_uses_new_york_time_for_the_start_of_the_final_split():
+    # 21:15 in New York on the last day of June is already July in UTC, but not in New York.
+    stamps = pd.date_range("2021-06-30 20:00", "2021-06-30 21:00", freq="min", tz=ZONE)
+    data = pd.DataFrame({"asset": "X", "timestamp": stamps})
+    assert audit(data, protocol_folds(data, 15, CFG, SETTINGS), 15, CFG) == []
+
+
+def small_panel(train_rows, score_days):
+    """One asset: `train_rows` origins on 2021-02-22, then `score_days` sessions from 2021-03-01."""
+    train = sessions("2021-02-22", "2021-02-22")[:train_rows]
+    score = sessions("2021-03-01", "2021-03-31")[: score_days * 390]
+    return pd.DataFrame({"asset": "X", "timestamp": train.append(score)})
+
+
+@pytest.mark.parametrize("train_rows,score_days,status", [
+    (30, 5, "evaluable"),            # exactly the minimum of training rows and of scored days
+    (29, 5, "unevaluable_train"),    # one training row short
+    (30, 4, "thin"),                 # one scored day short
+])
+def test_support_thresholds_are_pinned_at_their_edges(train_rows, score_days, status):
+    data = small_panel(train_rows, score_days)
+    folds = protocol_folds(data, 15, CFG, SETTINGS)
+    cell = support_table(data, folds, 15, ["X"], SETTINGS["min_train_rows"]).iloc[0]
+    assert cell.fold == "fold_1" and cell.train_rows == train_rows
+    assert cell.score_days == score_days and cell.status == status
+    scored = common_scoring(data, folds[0], SETTINGS["min_train_rows"])
+    assert scored.sum() == (folds[0].score.sum() if train_rows >= 30 else 0)
+
+
+def test_common_scoring_equals_the_inline_rule_of_the_regression_runner(dev, dev_folds):
+    """scripts/run_regression.py keeps scored rows of assets with enough training rows."""
+    data = dev[15]
+    for f in dev_folds[15]:
+        train, eligible = data.loc[f.train], data.loc[f.score]
+        counts = train.groupby("asset").size()
+        enough = eligible.asset.map(counts).fillna(0) >= SETTINGS["min_train_rows"]
+        script_rule = eligible.loc[enough]
+        mine = common_scoring(data, f, SETTINGS["min_train_rows"])
+        assert set(script_rule.index) == set(np.flatnonzero(mine))
 
 
 @pytest.mark.parametrize("horizon", HORIZONS)
@@ -282,6 +344,10 @@ def test_fingerprint_changes_when_the_protocol_changes(dev, dev_folds):
     assert fold_fingerprint(data, protocol_folds(data, 15, moved, SETTINGS)) != reference
     wider = {**SETTINGS, "inner_fraction": 0.4}
     assert fold_fingerprint(data, protocol_folds(data, 15, CFG, wider)) != reference
+    # the same timestamps held by other assets are other rows: the asset is part of the key
+    swap = {"FULL": "FEB", "FEB": "FULL"}
+    swapped = data.assign(asset=data.asset.map(swap).fillna(data.asset))
+    assert fold_fingerprint(swapped, protocol_folds(swapped, 15, CFG, SETTINGS)) != reference
 
 
 # --- R4: windows never cross a session, a missing minute or an excluded interval -------------

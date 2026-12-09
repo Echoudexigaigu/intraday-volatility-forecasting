@@ -45,7 +45,7 @@ from src.train import temporal_inner
 from src.validation import expanding_window_folds
 
 ROOT = Path(__file__).resolve().parents[1]
-THIN_SCORE_DAYS = 5     # about one trading week; my choice, recorded as D-010
+THIN_SCORE_DAYS = 5     # about one trading week; my choice, recorded as D-011
 SHORT_TRAIN_DAYS = 20   # about one trading month of training history; same record
 
 

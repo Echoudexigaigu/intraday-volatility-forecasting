@@ -14,6 +14,7 @@ contains are not inspected here; development code excludes them (tests/test_vali
 from __future__ import annotations
 
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -23,17 +24,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NOTEBOOK = ROOT / "notebooks" / "02_preprocessing.ipynb"
-BUILD_CELLS = (1, 3, 5)  # setup, coverage functions, build and publish
+# (cell index, text the cell must contain): setup, coverage functions, build and publish.
+# If a classmate inserts or reorders cells, the run stops instead of executing the wrong code.
+BUILD_CELLS = ((1, "def load_asset"), (3, "def daily_coverage"), (5, "build_id = uuid4().hex"))
 
 
 def build_cell_sources(notebook=NOTEBOOK, cells=BUILD_CELLS):
     cells_json = json.loads(Path(notebook).read_text(encoding="utf-8"))["cells"]
     sources = []
-    for index in cells:
+    for index, marker in cells:
         cell = cells_json[index]
-        if cell["cell_type"] != "code":
-            raise RuntimeError(f"cell {index} of {Path(notebook).name} is not a code cell")
-        sources.append("".join(cell["source"]))
+        source = "".join(cell["source"])
+        if cell["cell_type"] != "code" or marker not in source:
+            raise RuntimeError(f"cell {index} of {Path(notebook).name} is not the expected "
+                               f"build cell (looking for {marker!r})")
+        sources.append(source)
     return sources
 
 
@@ -46,8 +51,6 @@ def main():
     print(f"python   {platform.python_version()} on {platform.platform()}")
     sys.stdout.flush()
     # The notebook finds the repository root from the working directory.
-    import os
-
     os.chdir(ROOT)
     namespace = {"__name__": "__main__"}
     for source in build_cell_sources():

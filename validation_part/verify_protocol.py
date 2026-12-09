@@ -84,6 +84,11 @@ def main():
         day = data.timestamp.dt.normalize()
         for f in folds:
             scored = common_scoring(data, f, min_rows)
+            # the stricter reading of "a gap of at least H minutes" (D-009): from the end of the
+            # last training window to the first scored origin
+            label_gap = (data.timestamp[f.score].min()
+                         - (data.timestamp[f.train] + pd.Timedelta(minutes=h)).max())
+            assert label_gap >= pd.Timedelta(minutes=h), (f.name, h, label_gap)
             ok = support[(support.fold == f.name)]
             fold_rows.append(dict(
                 fold=f.name, horizon=h,
@@ -98,7 +103,8 @@ def main():
                 short_history_assets=int(ok.short_history.sum()),
                 inner_cut=f.inner_cut.date(), inner_train_rows=int(f.inner_train.sum()),
                 inner_valid_rows=int(f.inner_valid.sum()),
-                inner_valid_days=int(day[f.inner_valid].nunique())))
+                inner_valid_days=int(day[f.inner_valid].nunique()),
+                label_end_to_first_score_hours=round(label_gap / pd.Timedelta(hours=1), 1)))
             # the other existing inner split, for the comparison behind the decision
             m_tr, m_va = inner_split(data.timestamp, f.train, h)
             for rule, tr, va in [("last_20pct_days", f.inner_train, f.inner_valid),
