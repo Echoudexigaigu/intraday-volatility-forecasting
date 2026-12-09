@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -67,7 +68,8 @@ def stage_select():
                   "zero_rv": policy["zero_rv"], "epsilon": policy["epsilon"],
                   "mean_fold_rmse_log": float(row.mean_rmse),
                   "rule": "D-016", "selection_code_commit": git("rev-parse", "HEAD"),
-                  "settings_file": "configs/modeling.yaml", "build_id":
+                  "settings_file": "configs/modeling.yaml", "settings_sha256": hashlib.sha256(
+                      (ROOT / "configs/modeling.yaml").read_bytes()).hexdigest(), "build_id":
                   json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]}
         (FROZEN / f"h{h}.json").write_text(json.dumps(frozen, indent=2) + "\n")
         print(h, "frozen", frozen["choice"], spec, round(float(row.mean_rmse), 5))
