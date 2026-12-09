@@ -14,6 +14,11 @@ or Claude Code configuration is here; classmates' files are never edited.
 | `protocol.py` | The validation protocol (PDF section 6): folds, inner split, audit, coverage rule, fingerprint |
 | `verify_protocol.py` | Runs the protocol on the active build (rows before the final split only) and writes the report tables |
 | `build_preprocessing.py` | Regenerates the preprocessing build from notebook 02's own cells, notebook untouched |
+| `model_study.py` | Stage 02 library: the team's models through the protocol, zero-RV policy, nested feature selection, selection rule |
+| `run_study.py` | Stage 02 runs (policy probe, model grid, quote comparison); one CSV per task in `data/processed/stage02/` |
+| `report_study.py` | Stage 02 tables, figures and frozen files, from those CSVs |
+| `final_run.py` | Runs the frozen configurations once on the final period (`--dry-fold` tests the path on a development fold) |
+| `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
 | `ruff.toml` | Lint settings for the files this part adds |
 
 Other places: `CLAUDE.md` (rules and workflow), `tests/test_validation_protocol.py`,

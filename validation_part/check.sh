@@ -33,6 +33,7 @@ LINTED=(
   validation_part/model_study.py
   validation_part/run_study.py
   validation_part/report_study.py
+  validation_part/final_run.py
   tests/test_protocol_module.py
 )
 echo "== lint ($("$RUFF" --version))"

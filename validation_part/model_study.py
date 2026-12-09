@@ -42,6 +42,7 @@ MODELS = ["ridge", "lasso", "xgboost"]
 STRATEGIES = ["pooled", "pooled_with_asset_id", "per_asset"]
 WORK = ROOT / "data" / "processed" / "stage02"
 KEYS = ["asset", "timestamp"]
+BASELINE = ("historical_volatility", "benchmark", "none")
 
 
 @dataclass(frozen=True)
@@ -213,6 +214,7 @@ class FoldContext:
                                          self.settings, chosen)
         variances = {c.removeprefix("variance_"): result[c].to_numpy()
                      for c in result if c.startswith("variance_")}
+        self.last_result = result
         row = self.metrics(result.pred.to_numpy(), variances)
         return {"model": kind, "strategy": strategy, "features": mode, "pool": pool,
                 "n_features": len(cols), **row, "tune_seconds": tune_seconds,
