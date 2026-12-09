@@ -22,13 +22,48 @@ from intraday_vol.features.build import (
     load_bars,
     load_feature_table,
 )
-from intraday_vol.models.baseline import benchmark
+from intraday_vol.models.baseline import benchmark, historical_rv
 from intraday_vol.models.fit import fit_predict, matrices, predict, tune_pooled
 from intraday_vol.models.linear import make_linear
-from intraday_vol.models.run_regression import load_panel
 from intraday_vol.models.strategies import FeatureTransform
 from intraday_vol.notebook_tools import context
 from intraday_vol.validation.folds import expanding_window_folds
+
+
+def load_panel(cfg, horizon, epsilon, table, run_dir, include_test):
+    """Predictors, past RV and the strict target of one horizon; windows stay before the end."""
+    target = f"rv_fwd_{horizon}"
+    targets = pd.read_parquet(
+        run_dir / "features" / "targets.parquet", columns=["asset", "timestamp", target]
+    )
+    past = pd.concat(
+        [
+            historical_rv(
+                pd.read_parquet(
+                    run_dir / "bars" / f"{a}.parquet",
+                    columns=["asset", "timestamp", "trade_close", "has_trade", "excluded_interval"],
+                ),
+                horizon,
+            )
+            for a in cfg["data"]["assets"]
+        ],
+        ignore_index=True,
+    )
+    data = table.merge(targets, on=["asset", "timestamp"], validate="one_to_one")
+    data = data.merge(past, on=["asset", "timestamp"], validate="one_to_one")
+    if len(data) != len(table):
+        raise ValueError("Predictor, target and historical RV grids differ")
+    data = data.rename(columns={target: "rv"})
+    end = cfg["validation"]["final_test_end_exclusive" if include_test else "final_test_start"]
+    end = pd.Timestamp(end, tz=cfg["data"]["timezone"])
+    keep = (
+        np.isfinite(data.rv)
+        & data.rv.ge(0)
+        & (data.timestamp + pd.Timedelta(minutes=horizon) < end)
+    )
+    data = data.loc[keep].reset_index(drop=True)
+    data["y"] = np.log(data.rv + epsilon)
+    return data
 
 
 def dev_split(h=15, fold_name="fold_2", epsilon=None, window=None):

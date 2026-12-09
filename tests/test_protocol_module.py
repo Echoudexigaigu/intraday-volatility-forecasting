@@ -247,7 +247,7 @@ def test_support_thresholds_are_pinned_at_their_edges(train_rows, score_days, st
 
 
 def test_common_scoring_equals_the_inline_rule_of_the_regression_runner(dev, dev_folds):
-    """models/run_regression.py keeps scored rows of assets with enough training rows."""
+    """the first runner kept scored rows of assets with enough training rows."""
     data = dev[15]
     for f in dev_folds[15]:
         train, eligible = data.loc[f.train], data.loc[f.score]
