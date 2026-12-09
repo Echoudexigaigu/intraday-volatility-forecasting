@@ -1,0 +1,13 @@
+horizon,fold,model,strategy,features,rmse_trade_plus_quote,rmse_trade_only,r2_trade_plus_quote,r2_trade_only,qlike_trade_plus_quote,qlike_trade_only,n_features_trade_plus_quote,n_features_trade_only,rmse_cost_of_dropping_quotes
+5,fold_1,xgboost,pooled,all,0.44707,0.44983,0.46153,0.45486,-10.99074,-10.97107,136,90,0.00276
+5,fold_2,xgboost,pooled,all,0.49228,0.4902,0.45044,0.45508,-11.80781,-11.79076,136,90,-0.00208
+5,fold_3,xgboost,pooled,all,0.48489,0.48647,0.45054,0.44695,-11.51622,-11.50621,136,90,0.00158
+5,fold_4,xgboost,pooled,all,0.51464,0.51556,0.45466,0.45271,-11.96671,-11.96147,136,90,0.00092
+15,fold_1,xgboost,pooled,all,0.25633,0.26176,0.52647,0.50617,-9.93264,-9.92123,136,90,0.00544
+15,fold_2,xgboost,pooled,all,0.2762,0.27359,0.42692,0.4377,-10.728,-10.72129,136,90,-0.00261
+15,fold_3,xgboost,pooled,all,0.26234,0.26643,0.5109,0.49554,-10.44493,-10.43764,136,90,0.00409
+15,fold_4,xgboost,pooled,all,0.2811,0.28409,0.47369,0.46244,-10.87658,-10.8724,136,90,0.00299
+30,fold_1,xgboost,pooled,all,0.21678,0.22515,0.63169,0.60268,-9.22959,-9.21574,136,90,0.00838
+30,fold_2,xgboost,pooled,all,0.24309,0.2358,0.43131,0.46492,-10.02125,-10.02045,136,90,-0.00729
+30,fold_3,xgboost,pooled,all,0.21621,0.2222,0.58403,0.56066,-9.7395,-9.73149,136,90,0.00599
+30,fold_4,xgboost,pooled,all,0.23892,0.24315,0.51379,0.49641,-10.16795,-10.16222,136,90,0.00423

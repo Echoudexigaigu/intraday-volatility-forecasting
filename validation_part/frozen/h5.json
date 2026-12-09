@@ -1,0 +1,18 @@
+{
+  "horizon": 5,
+  "choice": "model",
+  "spec": {
+    "model": "xgboost",
+    "strategy": "pooled",
+    "features": "all"
+  },
+  "policy": "drop",
+  "zero_rv": "drop",
+  "epsilon": 1e-06,
+  "mean_fold_rmse_log": 0.4847211105439979,
+  "rule": "D-016",
+  "selection_code_commit": "bc093fa08e8a346573e2c64a70dfd8a27ec1d6b7",
+  "settings_file": "configs/modeling.yaml",
+  "settings_sha256": "180f1d3f75bf857ba52a4093a279f0a18abafc1dea7198a8fa2edea694838125",
+  "build_id": "8415a2cfd9424b4aa3d23c27729265a1"
+}

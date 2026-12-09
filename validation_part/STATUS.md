@@ -1,9 +1,9 @@
 # STATUS
 
-Stage 01 (protocol) done, 2026-12-09: `validation_part/protocol.py`, 323 tests pass, 0 audit problems on the real build.
+Stage 02 (model selection) done, 2026-12-09: frozen at every horizon XGBoost, pooled, all features (`validation_part/frozen/`, run by `final_run.py`); 330 tests pass; July not read.
 
-**Next (stage 02):** leakage experiments with this protocol: nested vs consensus feature selection (F1), zero RV and epsilon (M2).
+**Next:** the evaluation owner runs the final period once (`frozen/HOW_TO_RUN_FINAL.md`); the global review.
 
-**Open:** P4 (quiet minute drops the label; TGP/USX nearly empty at H = 30); M3, M6, M7; E1, E2.
+**Open:** P4 (TGP/USX nearly empty at H = 30); M3, M6, M7; E1, E2; F1 is now minor.
 
-**Minors:** thresholds (5 and 20 days) are conventions; inner-split evidence is fold 1 coverage only; "short" count includes COIN with no training rows; feature causality untested; July-derived TGP/USX counts come from `START_HERE.md`; mutants M14 to M72 not re-run.
+**Minors:** four folds make the tie rule rough; nested selection is one fit per fold; final-period branch of `final_run.py` untested; window-size choice untested; thresholds (5, 20 days) are conventions.

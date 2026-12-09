@@ -161,3 +161,18 @@ Selection inside the fold is redone on the restricted pool for the trade-only co
 The full grid is run first on a timing probe. If its projection exceeds 90 minutes, cuts follow
 this order and each is written in EXPERIMENTS.md: xgboost per_asset, then xgboost
 pooled_with_asset_id, then a 25 % subsample of the training rows for the xgboost tuning search.
+
+## D-020 (stage 02) What the frozen file freezes
+`validation_part/frozen/h{5,15,30}.json`: model, strategy, feature mode, the policy, the SHA-256 of
+`configs/modeling.yaml` (tuning grids, seed, epsilon fields), the build id and the commit of the
+code that applied the rule. Not frozen: fitted parameters, the selected feature subset and the
+penalties. Why: every development fold re-tunes inside its training rows, and the final run is one
+more fold with a longer training window; freezing numbers fitted on development rows would be
+a different, weaker protocol. `final_run.py` runs exactly this. Alternative: freeze fitted models
+(rejected: they would be trained on less data than a July refit allows).
+
+## D-021 (stage 02) Outcomes of D-016 and D-017
+D-017 chose "drop zero-RV rows from training, epsilon 1e-6": the default (keep, 1e-8) was not tied
+with the best. Zero-RV labels exist only at H = 5 (719 rows), so the policy matters little (X-028).
+D-016 chose XGBoost, pooled, all features at every horizon; no other candidate was tied with it, so
+the tie order (simpler first) never decided (X-030).
