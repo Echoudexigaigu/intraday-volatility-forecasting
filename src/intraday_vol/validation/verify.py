@@ -17,7 +17,7 @@ import pandas as pd
 
 from intraday_vol.config import ROOT
 from intraday_vol.data.ingest import active_build
-from intraday_vol.validation.folds import inner_split
+from intraday_vol.validation.folds import calendar_month_split
 from intraday_vol.validation.protocol import (
     audit,
     common_scoring,
@@ -124,7 +124,7 @@ def main():
                 )
             )
             # the other existing inner split, for the comparison behind the decision
-            m_tr, m_va = inner_split(data.timestamp, f.train, h)
+            m_tr, m_va = calendar_month_split(data.timestamp, f.train, h)
             for rule, tr, va in [
                 ("last_20pct_days", f.inner_train, f.inner_valid),
                 ("last_calendar_month", m_tr, m_va),

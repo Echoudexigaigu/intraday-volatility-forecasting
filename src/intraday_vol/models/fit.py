@@ -1,23 +1,18 @@
 """Core model fitting with purged inner validation and full-window refit."""
 
 import numpy as np
-import pandas as pd
 
 from intraday_vol.evaluation.metrics import residual_calibration
 from intraday_vol.models.boosted import make_boosted
 from intraday_vol.models.linear import choose_one_se, make_linear
 from intraday_vol.models.strategies import FeatureTransform
+from intraday_vol.validation.folds import inner_split
 
 
 def temporal_inner(data, horizon, fraction=0.20):
-    days = pd.Index(data.timestamp.dt.normalize().unique()).sort_values()
-    if len(days) < 3:
-        return data.iloc[:0], data.iloc[:0]
-    cut = days[max(1, len(days) - max(1, int(np.ceil(len(days) * fraction))))]
-    return (
-        data.loc[data.timestamp + pd.Timedelta(minutes=horizon) < cut],
-        data.loc[data.timestamp >= cut],
-    )
+    """Inner training and validation rows of a training frame (the one rule, `inner_split`)."""
+    train, valid = inner_split(data.timestamp, np.ones(len(data), bool), horizon, fraction)
+    return data.loc[train], data.loc[valid]
 
 
 def matrices(train, score, cols, strategy, kind, settings):

@@ -28,11 +28,9 @@ from intraday_vol.data.ingest import active_build
 from intraday_vol.features import selection as sel
 from intraday_vol.features.build import (
     build_feature_table,
+    dev_bars,
+    feature_cache,
     feature_config,
-    feature_dir,
-    load_bars,
-    load_feature_table,
-    save_feature_table,
 )
 from intraday_vol.validation.folds import expanding_window_folds, inner_split
 
@@ -65,15 +63,15 @@ def arrays(data, features, horizon):
 
 
 def stage_build(cfg, run_dir):
-    fcfg = feature_config(cfg)
-    table, groups = build_feature_table(load_bars(run_dir, cfg["data"]["assets"]), fcfg)
-    out = feature_dir(ROOT, cfg, run_dir.name)
-    save_feature_table(table, groups, fcfg, out)
+    """Build (or reuse) the development predictor table and list the features and their groups."""
+    table, groups = feature_cache(run_dir, cfg)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"feature": list(groups), "group": list(groups.values())}).to_csv(
         OUT / "feature_list.csv", index=False
     )
-    log(f"features: {table.shape[0]} rows x {len(groups)} predictors -> {out}")
+    log(
+        f"features: {table.shape[0]} rows x {len(groups)} predictors (rows before the final period)"
+    )
 
 
 def window_label(cand):
@@ -86,7 +84,7 @@ def stage_windows(cfg, run_dir, targets, horizons, n_jobs, only=None):
     `only` (candidate indices) reruns some candidates and keeps the others'
     earlier results.
     """
-    bars = load_bars(run_dir, cfg["data"]["assets"])
+    bars = dev_bars(run_dir, cfg)
     candidates = cfg["feature_selection"]["window_candidates"]
     rows = []
     for cand in [candidates[i] for i in (only or range(len(candidates)))]:
@@ -146,7 +144,7 @@ def stage_windows(cfg, run_dir, targets, horizons, n_jobs, only=None):
 
 
 def stage_select(cfg, run_dir, targets, horizons, n_jobs):
-    table, groups = load_feature_table(feature_dir(ROOT, cfg, run_dir.name))
+    table, groups = feature_cache(run_dir, cfg)
     features = list(groups)
     fs = cfg["feature_selection"]
     metrics, tables, curves, summaries = [], [], [], []

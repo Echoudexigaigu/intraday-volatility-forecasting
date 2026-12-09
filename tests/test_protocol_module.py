@@ -15,7 +15,7 @@ import yaml
 
 from intraday_vol.data.target import make_targets
 from intraday_vol.models.fit import temporal_inner
-from intraday_vol.validation.folds import inner_split
+from intraday_vol.validation.folds import calendar_month_split
 from intraday_vol.validation.protocol import (
     THIN_SCORE_DAYS,
     audit,
@@ -345,7 +345,7 @@ def test_calendar_month_inner_split_leaves_late_assets_without_inner_training(de
     """The measurement behind decision D-011: why the last calendar month is not the protocol."""
     data, h = dev[15], 15
     fold_1 = dev_folds[h][0]
-    month_train, month_valid = inner_split(data.timestamp, fold_1.train, h)
+    month_train, month_valid = calendar_month_split(data.timestamp, fold_1.train, h)
     feb = (data.asset == "FEB").to_numpy()
     assert (fold_1.train & feb).sum() > 0  # FEB has February training rows
     assert (month_train & feb).sum() == 0  # but no inner training row (all held out)

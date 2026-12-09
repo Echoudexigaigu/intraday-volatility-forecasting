@@ -7,6 +7,7 @@ in the restructuring are credited to the author of that commit.
 | File | Moved from | Lines by author |
 |---|---|---|
 | `docs/stages/02-data.md` | `START_HERE.md` | fw2461@columbia.edu 57 %, malo.tamalet.2023@polytechnique.org 43 % |
+| `docs/stages/04-features.md` | `FEATURE_ENGINEERING.md` | noreply@anthropic.com 82 %, malo.tamalet.2023@polytechnique.org 18 % |
 | `src/intraday_vol/__init__.py` | `src/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/data/__init__.py` | `src/data/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/data/clean.py` | `src/data/preprocessing.py` | fw2461@columbia.edu 98 %, malo.tamalet.2023@polytechnique.org 2 % |
@@ -15,18 +16,18 @@ in the restructuring are credited to the author of that commit.
 | `src/intraday_vol/data/target.py` | `src/features/targets.py` | fw2461@columbia.edu 94 %, malo.tamalet.2023@polytechnique.org 6 % |
 | `src/intraday_vol/features/__init__.py` | `src/features/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/features/activity.py` | `src/features/activity.py` | noreply@anthropic.com 97 %, malo.tamalet.2023@polytechnique.org 3 % |
-| `src/intraday_vol/features/build.py` | `src/features/build.py` | noreply@anthropic.com 92 %, malo.tamalet.2023@polytechnique.org 8 % |
+| `src/intraday_vol/features/build.py` | `src/features/build.py` | noreply@anthropic.com 60 %, malo.tamalet.2023@polytechnique.org 40 % |
 | `src/intraday_vol/features/calendar.py` | `src/features/calendar.py` | noreply@anthropic.com 100 % |
 | `src/intraday_vol/features/cross_asset.py` | `src/features/cross_asset.py` | noreply@anthropic.com 85 %, stevelinhaoxuan@gmail.com 12 %, malo.tamalet.2023@polytechnique.org 3 % |
 | `src/intraday_vol/features/liquidity.py` | `src/features/liquidity.py` | noreply@anthropic.com 86 %, malo.tamalet.2023@polytechnique.org 14 % |
 | `src/intraday_vol/features/panel.py` | `src/features/panel.py` | noreply@anthropic.com 99 %, malo.tamalet.2023@polytechnique.org 1 % |
 | `src/intraday_vol/features/price.py` | `src/features/price.py` | noreply@anthropic.com 86 %, malo.tamalet.2023@polytechnique.org 14 % |
-| `src/intraday_vol/features/run_selection.py` | `scripts/run_feature_selection.py` | noreply@anthropic.com 92 %, malo.tamalet.2023@polytechnique.org 8 % |
-| `src/intraday_vol/features/selection.py` | `src/features/selection.py` | noreply@anthropic.com 97 %, malo.tamalet.2023@polytechnique.org 3 % |
+| `src/intraday_vol/features/run_selection.py` | `scripts/run_feature_selection.py` | noreply@anthropic.com 90 %, malo.tamalet.2023@polytechnique.org 10 % |
+| `src/intraday_vol/features/selection.py` | `src/features/selection.py` | noreply@anthropic.com 96 %, malo.tamalet.2023@polytechnique.org 4 % |
 | `src/intraday_vol/models/__init__.py` | `src/models/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/models/baseline.py` | `src/models/baseline.py` | stevelinhaoxuan@gmail.com 94 %, malo.tamalet.2023@polytechnique.org 6 % |
 | `src/intraday_vol/models/boosted.py` | `src/models/boosted.py` | stevelinhaoxuan@gmail.com 94 %, malo.tamalet.2023@polytechnique.org 6 % |
-| `src/intraday_vol/models/fit.py` | `src/train.py` | stevelinhaoxuan@gmail.com 91 %, malo.tamalet.2023@polytechnique.org 9 % |
+| `src/intraday_vol/models/fit.py` | `src/train.py` | stevelinhaoxuan@gmail.com 88 %, malo.tamalet.2023@polytechnique.org 12 % |
 | `src/intraday_vol/models/linear.py` | `src/models/linear.py` | stevelinhaoxuan@gmail.com 87 %, malo.tamalet.2023@polytechnique.org 13 % |
 | `src/intraday_vol/models/run_regression.py` | `scripts/run_regression.py` | stevelinhaoxuan@gmail.com 89 %, malo.tamalet.2023@polytechnique.org 9 %, noreply@anthropic.com 2 % |
 | `src/intraday_vol/models/strategies.py` | `src/strategies.py` | stevelinhaoxuan@gmail.com 98 %, malo.tamalet.2023@polytechnique.org 2 % |
@@ -46,7 +47,6 @@ in the restructuring are credited to the author of that commit.
 | `src/intraday_vol/studies/run_tracks.py` | `validation_part/run_tracks.py` | malo.tamalet.2023@polytechnique.org 97 %, noreply@anthropic.com 3 % |
 | `src/intraday_vol/studies/tracks.py` | `validation_part/tracks.py` | malo.tamalet.2023@polytechnique.org 98 %, stevelinhaoxuan@gmail.com 1 %, noreply@anthropic.com 0 % |
 | `src/intraday_vol/validation/final.py` | `validation_part/final_run.py` | malo.tamalet.2023@polytechnique.org 98 %, stevelinhaoxuan@gmail.com 2 % |
-| `src/intraday_vol/validation/folds.py` | `src/validation.py` | noreply@anthropic.com 98 %, malo.tamalet.2023@polytechnique.org 2 % |
+| `src/intraday_vol/validation/folds.py` | `src/validation.py` | noreply@anthropic.com 74 %, malo.tamalet.2023@polytechnique.org 25 %, stevelinhaoxuan@gmail.com 1 % |
 | `src/intraday_vol/validation/loao.py` | `validation_part/loao.py` | malo.tamalet.2023@polytechnique.org 100 % |
 | `src/intraday_vol/validation/protocol.py` | `validation_part/protocol.py` | malo.tamalet.2023@polytechnique.org 98 %, noreply@anthropic.com 2 % |
-| `src/intraday_vol/validation/verify.py` | `validation_part/verify_protocol.py` | malo.tamalet.2023@polytechnique.org 100 % |
