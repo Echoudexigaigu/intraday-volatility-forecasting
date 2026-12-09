@@ -1,0 +1,112 @@
+# Proposals for classmates
+
+Nothing here has been changed in anyone's file. Each entry is a suggestion for its owner to adopt
+or not, with the evidence I verified on `model-training` at commit `0874dc9`. Grouped by owner,
+most severe first. Grades: blocker (a result is wrong or unusable), major, minor, note.
+
+## For the evaluation owner (Willard) - read before the July run
+
+**E1 [blocker for the regime breakdown only] The "market regime" is defined from the outcome.**
+`scripts/run_regression.py:59` sets `regime = "high"` when the realized `rv` exceeds a training
+quantile. A regime that depends on the value being predicted makes every per-regime metric
+conditional on the outcome, so errors by regime are biased by construction. PDF section 7 asks for
+regimes "as represented by the 17 assets". Suggested: a regime known at the forecast origin, for
+example the cross-asset average of past realized volatility at time t (the `xa_rv_*` features),
+with thresholds fitted on the training window of each fold.
+
+**E2 [major] The high-volatility classification is a pilot.** `src/extra_experiments.py:195-214`:
+one fold and one horizon by default (`h=15`, `fold_2`), fixed hyperparameters, recall measured at
+`p >= 0.5` (with a 10% positive rate this is close to zero and says little), calibration only as
+a Brier score, no baseline classifier. PDF section 7 asks for precision-recall AUC, recall among
+the highest-volatility intervals and calibration. Suggested: all folds and horizons; the alert
+threshold chosen on training data or recall reported at a fixed alert rate; a reliability curve
+and expected calibration error; a historical-volatility baseline classifier; PR-AUC next to the
+prevalence.
+
+**E3 [minor] The report does not exist yet.** `report/` holds only `.gitkeep`. PDF section 7
+asks to research and report what QLIKE, rank correlation, PR-AUC, recall and calibration are.
+
+**E4 [note] The paired day-block bootstrap (`src/statistical_tests.py`) is used only in
+`notebooks/09_final_evaluation.ipynb`.** Per-fold means and spread across the four development
+folds would show how stable a comparison is before July.
+
+## For the models owner (Haoxuan)
+
+**M1 [major] Nothing prevents running July twice.** `scripts/run_regression.py:84` only refuses to
+combine `--final-test` with `--pilot` or `--folds`; it still accepts `--horizons`, `--strategies`,
+`--features` and `--epsilon`, so a reduced July run, or one with a changed epsilon (a modelling
+decision taken at the final run), is possible. Suggested: write the run hash and commit to a lock
+file on the first final run, refuse a second one, and refuse every development option.
+
+**M2 [major] Zero realized volatility and epsilon.** Feature selection drops zero-RV rows
+(`configs/experiment.yaml:35`, `scripts/run_feature_selection.py:49`); modelling keeps them with
+`y = log(1e-8) = -18.4` and epsilon is provisional (`configs/modeling.yaml:1-2` says "confirm epsilon via pilot before July";
+`MODELING.md:33` calls it provisional).
+The epsilon pilot described in `MODELING.md` is not run. I will measure this as a validation
+experiment and apply one policy in my runs; I suggest you adopt the same one.
+
+**M3 [major] Two different inner splits.** `src/validation.py:50` holds out the last calendar
+month; `src/train.py:10` holds out the last 20% of trading days, and tuning uses that single
+split. A validation protocol will be delivered by the validation stage; suggested: both stages use
+it.
+
+**M4 [minor] `src/extra_experiments.py:20` imports from `scripts/run_regression.py`** (library code
+depending on a script, so everything must run from the repository root). Suggested: move
+`load_panel` into `src/`.
+
+**M5 [minor] Notebooks 04 to 09 are committed without outputs** and no result files are in the
+repository. Suggested: commit compact result tables (`results/notebooks/*.csv`) so numbers can be
+read without rerunning.
+
+## For the features owner (Can)
+
+**F1 [major] The selected feature lists are not nested inside the folds.** The lists in
+`configs/selected_features.yaml` come from `consensus` (`src/features/selection.py:266`, called at
+`scripts/run_feature_selection.py:142`): a feature stays if the lasso keeps it in at least 3 of the
+4 folds. The later folds' training windows contain earlier folds' validation months, and the
+rolling windows were chosen on March to June. So the "selected" scores on folds 1 to 4 are
+optimistic; July is unaffected. `MODELING.md` says as much. Suggested: select inside each outer
+fold, using only that fold's training window. I will measure the size of the optimism in a later
+validation stage and report it.
+
+**F2 [major] Zero-RV handling differs between selection and modelling** (see M2).
+
+**F3 [minor] Two documents disagree about missing trades.** `FEATURE_ENGINEERING.md:59` treats a
+minute without a trade as zero activity once the session has shown any record; `START_HERE.md:44-45`
+says activity stays missing and that quotes alone do not show zero volume. They may describe
+different layers (features versus the bar table); if so, say which layer each one covers, and
+otherwise state one convention in both.
+
+**F4 [minor] Authorship.** Four commits on `feature-engineering` are authored as
+`Claude <noreply@anthropic.com>` (`git shortlog -sne --all`). Suggested: set `git config user.name`
+and `user.email` before further commits so each person's work is attributed to them.
+
+## For the preprocessing owner (Faru)
+
+**P1 [minor] Local path in committed outputs.** `notebooks/02_preprocessing.ipynb` lines 144 and 2637
+contain `C:\Users\Koishi\...`. Suggested: clear outputs or print paths relative to the project.
+
+**P2 [minor] `START_HERE.md` is a hand-off for a Windows PowerShell session** (line 6) and refers to
+an archive to extract; it cannot serve as the project's entry document. Suggested: cross-platform
+commands, and the build command with how long it took.
+
+**P3 [note] Uneven coverage.** First trade-block row by file: COIN 2021-04-14; ABR, ASML, TGP, UBS
+2021-02-01; BA, GS, NIO, UAL, ZNGA, NKE 2021-01-11; the others 2021-01-04. Fold 1 therefore trains
+on January and February with few assets. Suggested: put this table in `data/README.md`.
+
+## For the whole team
+
+**T1 [note] Never make the repository public.** `data/raw/` holds the course data (214 MB, committed
+in `7473eec`), and the repository's own README says restricted datasets are not to be
+redistributed (`README.md:20`).
+
+**T2 [minor] `README.md:41` is stale** ("Scaffold only ... No experiments have been run"). The
+config key `validation.purge_minutes` (`configs/experiment.yaml:52`) is never read; the purge comes
+from the horizon in `src/validation.py`.
+
+**T3 [minor] No continuous integration, no pull request template, unpinned `requirements.txt`.**
+The tests need no data (`bash validation_part/check.sh` runs them in about 5 seconds), so a CI job
+is cheap if the team wants one.
+
+**T4 [note] Python version.** `exchange-calendars` and the README need Python 3.10 or later;
+worth confirming with the teacher that this is acceptable for grading.
