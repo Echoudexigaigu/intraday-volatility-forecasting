@@ -8,6 +8,7 @@ table of stage 01. Metrics are computed on y = log(rv + 1e-6) over every scored 
 (the four development folds together); `loao` rows are scored against the same baseline and on the
 same rows as the pooled and per-asset fits.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -21,7 +22,7 @@ from intraday_vol.evaluation.significance import paired_day_bootstrap
 from intraday_vol.validation import loao
 
 OUT = ROOT / "validation_part" / "reports"
-FEW_LABELS = 0.10      # strict-label share below this marks an asset (a convention, D-023)
+FEW_LABELS = 0.10  # strict-label share below this marks an asset (a convention, D-023)
 FITS = ["per_asset", "pooled", "loao"]
 LABEL = {"per_asset": "per-asset", "pooled": "pooled, asset seen", "loao": "leave-one-asset-out"}
 COLOR = {"per_asset": "#257de0", "pooled": "#00b894", "loao": "#f47230"}
@@ -42,9 +43,9 @@ def score(frame):
     out["rmse_base"] = np.sqrt(mse_base)
     for name in FITS:
         err = frame.y - frame[name]
-        out[f"rmse_{name}"] = np.sqrt(np.mean(err ** 2))
+        out[f"rmse_{name}"] = np.sqrt(np.mean(err**2))
         out[f"mae_{name}"] = np.mean(np.abs(err))
-        out[f"r2_{name}"] = 1 - np.mean(err ** 2) / mse_base
+        out[f"r2_{name}"] = 1 - np.mean(err**2) / mse_base
         out[f"rank_{name}"] = frame[name].corr(frame.y, method="spearman")
     return pd.Series(out)
 
@@ -59,9 +60,14 @@ def by_asset(preds, cover):
     for (h, asset), g in preds.groupby(["horizon", "asset"]):
         folds = g.groupby("fold").apply(score, include_groups=False)
         row = score(g).to_dict()
-        row.update(horizon=h, asset=asset, folds=len(folds),
-                   loao_beats_per_asset_folds=int((folds.rmse_loao < folds.rmse_per_asset).sum()),
-                   strict_share=cover[h][asset], few_labels=bool(cover[h][asset] < FEW_LABELS))
+        row.update(
+            horizon=h,
+            asset=asset,
+            folds=len(folds),
+            loao_beats_per_asset_folds=int((folds.rmse_loao < folds.rmse_per_asset).sum()),
+            strict_share=cover[h][asset],
+            few_labels=bool(cover[h][asset] < FEW_LABELS),
+        )
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -70,16 +76,22 @@ def summary(preds, table):
     rows = []
     for h, g in preds.groupby("horizon"):
         t = table[table.horizon == h]
-        for label, tt, keep in (("all assets", t, lambda a: True),
-                                ("without few-label assets", t[~t.few_labels],
-                                 lambda a, ok=set(t[~t.few_labels].asset): a in ok)):
+        for label, tt, keep in (
+            ("all assets", t, lambda a: True),
+            (
+                "without few-label assets",
+                t[~t.few_labels],
+                lambda a, ok=set(t[~t.few_labels].asset): a in ok,
+            ),
+        ):
             sub = g[g.asset.map(keep)]
             row = {"horizon": h, "assets": label, "n_assets": len(tt), "rows": len(sub)}
-            for name in FITS:   # pooled over rows, and the mean over assets of RMSE / baseline
+            for name in FITS:  # pooled over rows, and the mean over assets of RMSE / baseline
                 row[f"rmse_{name}"] = np.sqrt(np.mean((sub.y - sub[name]) ** 2))
                 row[f"mean_ratio_{name}"] = (tt[f"rmse_{name}"] / tt.rmse_base).mean()
-                row[f"assets_below_baseline_{name}"] = int((tt[f"rmse_{name}"] <
-                                                            tt.rmse_base).sum())
+                row[f"assets_below_baseline_{name}"] = int(
+                    (tt[f"rmse_{name}"] < tt.rmse_base).sum()
+                )
             row["rmse_base"] = np.sqrt(np.mean((sub.y - sub.base) ** 2))
             row["assets_loao_beats_per_asset"] = int((tt.rmse_loao < tt.rmse_per_asset).sum())
             row["assets_loao_beats_pooled"] = int((tt.rmse_loao < tt.rmse_pooled).sum())
@@ -109,7 +121,8 @@ def params_agreement(model):
     fits["chosen"] = fits.params.map(chosen)
     pooled = fits[fits.fit == "pooled"].set_index(["horizon", "fold"]).chosen
     own = fits[fits.fit == "loao"].copy()
-    own["same"] = [pooled[(h, f)] == c for h, f, c in zip(own.horizon, own.fold, own.chosen)]
+    keys = zip(own.horizon, own.fold, own.chosen, strict=False)
+    own["same"] = [pooled[(h, f)] == c for h, f, c in keys]
     out = own.groupby("horizon").same.agg(fits="size", same="sum").reset_index()
     total = pd.DataFrame([{"horizon": "all", "fits": len(own), "same": int(own.same.sum())}])
     out = pd.concat([out, total], ignore_index=True).assign(share=lambda d: d.same / d.fits)
@@ -118,18 +131,23 @@ def params_agreement(model):
 
 
 def markdown(table, model):
-    lines = [f"Leave-one-asset-out, {model}: RMSE on log RV over the four development folds "
-             "(March to June), pooled over each asset's scored rows. `per-asset` = own past only; "
-             "`pooled` = all assets incl. its own past; `LOAO` = the other 16 assets only. "
-             "† = few labels (strict-label share below "
-             f"{FEW_LABELS:.0%} of minutes). R2 against the historical-volatility baseline. "
-             "`folds` = folds where LOAO has the lower RMSE than the per-asset fit / folds scored.",
-             ""]
+    lines = [
+        f"Leave-one-asset-out, {model}: RMSE on log RV over the four development folds "
+        "(March to June), pooled over each asset's scored rows. `per-asset` = own past only; "
+        "`pooled` = all assets incl. its own past; `LOAO` = the other 16 assets only. "
+        "† = few labels (strict-label share below "
+        f"{FEW_LABELS:.0%} of minutes). R2 against the historical-volatility baseline. "
+        "`folds` = folds where LOAO has the lower RMSE than the per-asset fit / folds scored.",
+        "",
+    ]
     for h, t in table.groupby("horizon"):
-        lines += [f"**H = {h}**", "",
-                  "| asset | rows | strict labels | baseline | per-asset | pooled | LOAO | "
-                  "R2 per-asset | R2 pooled | R2 LOAO | LOAO − per-asset | folds |",
-                  "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        lines += [
+            f"**H = {h}**",
+            "",
+            "| asset | rows | strict labels | baseline | per-asset | pooled | LOAO | "
+            "R2 per-asset | R2 pooled | R2 LOAO | LOAO − per-asset | folds |",
+            "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        ]
         for _, r in t.iterrows():
             mark = " †" if r.few_labels else ""
             lines.append(
@@ -137,19 +155,21 @@ def markdown(table, model):
                 f"{r.rmse_per_asset:.4f} | {r.rmse_pooled:.4f} | {r.rmse_loao:.4f} | "
                 f"{r.r2_per_asset:.3f} | {r.r2_pooled:.3f} | {r.r2_loao:.3f} | "
                 f"{r.rmse_loao - r.rmse_per_asset:+.4f} | "
-                f"{int(r.loao_beats_per_asset_folds)}/{int(r.folds)} |")
+                f"{int(r.loao_beats_per_asset_folds)}/{int(r.folds)} |"
+            )
         lines.append("")
     return "\n".join(lines)
 
 
 def figure(table, model, path):
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
     assets = sorted(table.asset.unique())
     fig, axes = plt.subplots(1, 3, figsize=(13, 5.5), sharey=True)
-    for ax, (h, t) in zip(axes, table.groupby("horizon")):
+    for ax, (h, t) in zip(axes, table.groupby("horizon"), strict=False):
         t = t.set_index("asset").reindex(assets)
         y = np.arange(len(assets))
         ax.axvline(1.0, color="#666666", lw=1)
@@ -158,22 +178,38 @@ def figure(table, model, path):
             few = t.few_labels.to_numpy(dtype=bool)
             for hollow in (False, True):
                 keep = few == hollow
-                ax.scatter(ratio[keep], y[keep], marker=MARK[name], s=38 if name != "loao" else 46,
-                           facecolor="none" if hollow else COLOR[name], edgecolor=COLOR[name],
-                           linewidth=1.3, label=LABEL[name] if not hollow else None, zorder=3)
+                ax.scatter(
+                    ratio[keep],
+                    y[keep],
+                    marker=MARK[name],
+                    s=38 if name != "loao" else 46,
+                    facecolor="none" if hollow else COLOR[name],
+                    edgecolor=COLOR[name],
+                    linewidth=1.3,
+                    label=LABEL[name] if not hollow else None,
+                    zorder=3,
+                )
         ax.set_yticks(y)
-        ax.set_yticklabels([a + (" †" if f else "") for a, f in zip(assets, t.few_labels)])
+        marks = zip(assets, t.few_labels, strict=False)
+        ax.set_yticklabels([a + (" †" if f else "") for a, f in marks])
         ax.invert_yaxis()
         ax.set_title(f"H = {h} minutes")
         ax.set_xlim(0.5, 1.02)
         ax.grid(axis="x", color="#efefef", lw=1)
         ax.spines[["top", "right"]].set_visible(False)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.supxlabel("RMSE of log RV divided by the baseline's RMSE (the grey line is the baseline; "
-                  "lower is better)", y=0.08, fontsize=10)
+    fig.supxlabel(
+        "RMSE of log RV divided by the baseline's RMSE (the grey line is the baseline; "
+        "lower is better)",
+        y=0.08,
+        fontsize=10,
+    )
     fig.legend(handles, labels, loc="lower center", ncol=3, frameon=False)
-    fig.suptitle(f"Leave-one-asset-out, {model}: each asset against its per-asset model and the "
-                 "baseline (hollow † = few labels)", fontsize=11)
+    fig.suptitle(
+        f"Leave-one-asset-out, {model}: each asset against its per-asset model and the "
+        "baseline (hollow † = few labels)",
+        fontsize=11,
+    )
     fig.tight_layout(rect=(0, 0.12, 1, 0.95))
     fig.savefig(path, dpi=150)
     plt.close(fig)
@@ -187,8 +223,9 @@ def main():
     cover = coverage()
     table = by_asset(preds, cover)
     table.to_csv(OUT / f"03-loao-asset-{a.model}.csv", index=False)
-    (OUT / f"03-loao-table-{a.model}.md").write_text(markdown(table, a.model) + "\n",
-                                                     encoding="utf-8")
+    (OUT / f"03-loao-table-{a.model}.md").write_text(
+        markdown(table, a.model) + "\n", encoding="utf-8"
+    )
     summ = summary(preds, table)
     summ.to_csv(OUT / f"03-loao-summary-{a.model}.csv", index=False)
     figure(table, a.model, OUT / f"03-fig-loao-{a.model}.png")

@@ -11,6 +11,7 @@ Training targets therefore end before `start` and scored origins begin at
 `start`, so more than h minutes separate the last training origin from the
 first scored origin. Rows are never split at random.
 """
+
 from dataclasses import dataclass
 
 import numpy as np

@@ -11,6 +11,7 @@ contains are not inspected here; development code excludes them (tests/test_vali
 
     .venv/bin/python -m intraday_vol.data.build_preprocessing            # from the repository root
 """
+
 from __future__ import annotations
 
 import json
@@ -37,8 +38,10 @@ def build_cell_sources(notebook=NOTEBOOK, cells=BUILD_CELLS):
         cell = cells_json[index]
         source = "".join(cell["source"])
         if cell["cell_type"] != "code" or marker not in source:
-            raise RuntimeError(f"cell {index} of {Path(notebook).name} is not the expected "
-                               f"build cell (looking for {marker!r})")
+            raise RuntimeError(
+                f"cell {index} of {Path(notebook).name} is not the expected "
+                f"build cell (looking for {marker!r})"
+            )
         sources.append(source)
     return sources
 

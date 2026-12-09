@@ -8,6 +8,7 @@
 3. A rebuild with a new random build id is accepted only if its development rows have the content
    recorded in `frozen/BUILD_CONTENT.json`; rows from the final period are never read for it.
 """
+
 import json
 
 import numpy as np
@@ -36,21 +37,28 @@ def fake_build(tmp_path, monkeypatch, cfg):
     """One asset, bars from 2021-06-30 and 2021-07-01, with a feature cache and targets."""
     asset = "AAA"
     cfg = {**cfg, "data": {**cfg["data"], "assets": [asset]}}
-    stamps = (list(minutes("2021-06-30", "10:00", "10:30"))
-              + list(minutes("2021-06-30", "23:50", "23:59"))
-              + list(minutes("2021-07-01", "10:00", "10:30")))
+    stamps = (
+        list(minutes("2021-06-30", "10:00", "10:30"))
+        + list(minutes("2021-06-30", "23:50", "23:59"))
+        + list(minutes("2021-07-01", "10:00", "10:30"))
+    )
     ts = pd.DatetimeIndex(stamps)
     rng = np.random.default_rng(0)
-    bars = pd.DataFrame({"asset": asset, "timestamp": ts,
-                         "trade_close": 100 + rng.normal(0, 0.1, len(ts)).cumsum(),
-                         "has_trade": True, "excluded_interval": False})
+    bars = pd.DataFrame(
+        {
+            "asset": asset,
+            "timestamp": ts,
+            "trade_close": 100 + rng.normal(0, 0.1, len(ts)).cumsum(),
+            "has_trade": True,
+            "excluded_interval": False,
+        }
+    )
     run_dir = tmp_path / "build" / BUILD
     (run_dir / "bars").mkdir(parents=True)
     (run_dir / "features").mkdir()
     bars.to_parquet(run_dir / "bars" / f"{asset}.parquet", index=False)
     keys = pd.DataFrame({"asset": asset, "timestamp": ts})
-    keys.assign(rv_fwd_5=0.01).to_parquet(run_dir / "features" / "targets.parquet",
-                                          index=False)
+    keys.assign(rv_fwd_5=0.01).to_parquet(run_dir / "features" / "targets.parquet", index=False)
     features = tmp_path / cfg["data"]["feature_dir"] / "builds" / BUILD
     features.mkdir(parents=True)
     # the development cache holds July rows too: the panel must still cut them
@@ -90,10 +98,12 @@ def frozen_dir(tmp_path, monkeypatch):
     frozen = tmp_path / "frozen"
     frozen.mkdir()
     import hashlib
+
     digest = hashlib.sha256(settings.read_bytes()).hexdigest()
     for h in (5, 15, 30):
-        (frozen / f"h{h}.json").write_text(json.dumps({"settings_sha256": digest,
-                                                       "build_id": BUILD}))
+        (frozen / f"h{h}.json").write_text(
+            json.dumps({"settings_sha256": digest, "build_id": BUILD})
+        )
     monkeypatch.setattr(fr, "ROOT", tmp_path)
     monkeypatch.setattr(fr, "FROZEN", frozen)
     monkeypatch.setattr(fr, "OUT", tmp_path / "results" / "final")
@@ -121,6 +131,7 @@ def test_mismatch_refuses_before_the_lock(frozen_dir, monkeypatch):
 def test_second_final_run_is_refused(frozen_dir, monkeypatch):
     def interrupted(*args, **kwargs):
         raise RuntimeError("interrupted after the lock")
+
     monkeypatch.setattr(fr, "run_horizon", interrupted)
     with pytest.raises(RuntimeError):  # first run: lock written, then it fails
         run_final(monkeypatch)
@@ -137,8 +148,9 @@ def write_bars(directory, values, extra_late_row=True):
         ts += list(minutes("2021-07-01", "10:00", "10:00"))
         close += [999.0]
     (directory / "bars").mkdir(parents=True)
-    pd.DataFrame({"asset": "AAA", "timestamp": pd.DatetimeIndex(ts), "trade_close": close,
-                  "has_trade": True}).to_parquet(directory / "bars" / "AAA.parquet", index=False)
+    pd.DataFrame(
+        {"asset": "AAA", "timestamp": pd.DatetimeIndex(ts), "trade_close": close, "has_trade": True}
+    ).to_parquet(directory / "bars" / "AAA.parquet", index=False)
 
 
 def test_build_content_ignores_the_final_period_and_sees_changes(tmp_path):
@@ -147,22 +159,24 @@ def test_build_content_ignores_the_final_period_and_sees_changes(tmp_path):
     write_bars(tmp_path / "c", [1.0, 2.0, 3.5])
     content = fr.build_content(tmp_path / "a")
     assert content["AAA"]["rows"] == 3 and content["AAA"]["trade_close"] == 6.0
-    assert fr.build_content(tmp_path / "b") == content   # the late row was never read
+    assert fr.build_content(tmp_path / "b") == content  # the late row was never read
     assert fr.same_content(tmp_path / "b", content)
     assert not fr.same_content(tmp_path / "c", content)
     assert not fr.same_content(tmp_path / "missing", content)
 
 
-def test_rebuilt_build_with_a_new_id_is_accepted_only_with_the_same_content(frozen_dir,
-                                                                           monkeypatch):
+def test_rebuilt_build_with_a_new_id_is_accepted_only_with_the_same_content(
+    frozen_dir, monkeypatch
+):
     recorded = frozen_dir / "frozen" / "BUILD_CONTENT.json"
     write_bars(frozen_dir / "data" / "processed" / "builds" / "rebuilt", [1.0, 2.0, 3.0])
-    recorded.write_text(json.dumps(
-        fr.build_content(frozen_dir / "data" / "processed" / "builds" / "rebuilt")))
+    recorded.write_text(
+        json.dumps(fr.build_content(frozen_dir / "data" / "processed" / "builds" / "rebuilt"))
+    )
     monkeypatch.setattr(fr, "CONTENT", recorded)
     current = frozen_dir / "data" / "processed" / "CURRENT.json"
     current.write_text(json.dumps({"build_id": "rebuilt"}))
-    fr.check_frozen_inputs()                                  # same content: accepted
+    fr.check_frozen_inputs()  # same content: accepted
     recorded.write_text(json.dumps({"AAA": {"rows": 3, "trade_close": 7.0}}))
-    with pytest.raises(SystemExit, match="active build"):     # other content: refused
+    with pytest.raises(SystemExit, match="active build"):  # other content: refused
         fr.check_frozen_inputs()

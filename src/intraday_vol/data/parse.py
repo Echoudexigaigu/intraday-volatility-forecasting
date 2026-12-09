@@ -16,7 +16,7 @@ def parse_csv(path, timezone):
         raise ValueError(f"{path.name}: incomplete four-row CSV header")
     header, _, tickers, fields = metadata
     for name, start in BLOCKS.items():
-        if header[start + 1].strip().lower() != name or fields[start:start + 8] != FIELDS:
+        if header[start + 1].strip().lower() != name or fields[start : start + 8] != FIELDS:
             raise ValueError(f"{path.name}: unexpected {name} columns")
         if tickers[start].strip().split()[:1] != [path.stem]:
             raise ValueError(f"{path.name}: mismatched {name} ticker {tickers[start]!r}")
@@ -25,7 +25,7 @@ def parse_csv(path, timezone):
         raise ValueError(f"{path.name}: expected at least 26 data columns")
     blocks, quality = {}, {}
     for name, start in BLOCKS.items():
-        frame = raw.iloc[:, start:start + 8].copy()
+        frame = raw.iloc[:, start : start + 8].copy()
         frame.columns = ["timestamp", *[f"{name}_{k}" for k in NAMES]]
         frame = frame.replace(r"^\s*$", pd.NA, regex=True).dropna(how="all")
         dates = frame.pop("timestamp").astype("string").str.strip()

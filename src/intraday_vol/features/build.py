@@ -5,6 +5,7 @@ preprocessing build. Every value is computed from bars at or before that
 minute. Join to `features/targets.parquet` on both keys; rows whose strict
 label is missing (no forecast origin) are dropped at modeling time.
 """
+
 import json
 from pathlib import Path
 
@@ -18,8 +19,12 @@ from intraday_vol.features.panel import SessionPanel
 from intraday_vol.features.price import price_features
 
 KEYS = ["asset", "timestamp"]
-BUILDERS = {"price": price_features, "activity": activity_features,
-            "liquidity": liquidity_features, "calendar": calendar_features}
+BUILDERS = {
+    "price": price_features,
+    "activity": activity_features,
+    "liquidity": liquidity_features,
+    "calendar": calendar_features,
+}
 
 
 def feature_config(cfg, **overrides):
@@ -69,8 +74,7 @@ def save_feature_table(table, groups, fcfg, out_dir):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     table.to_parquet(out_dir / "predictors.parquet", index=False)
-    manifest = {"rows": len(table), "groups": groups,
-                "config": {k: v for k, v in fcfg.items()}}
+    manifest = {"rows": len(table), "groups": groups, "config": {k: v for k, v in fcfg.items()}}
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
 

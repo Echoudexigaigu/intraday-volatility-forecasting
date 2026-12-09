@@ -2,8 +2,9 @@
 
 Everything in the validation part (and, if the owners adopt it, the models and the feature
 selection) takes its folds, its inner split and its coverage rule from here. Nothing is
-re-implemented: the outer folds and the purge come from `intraday_vol.validation.folds.expanding_window_folds`,
-the inner split from `intraday_vol.models.fit.temporal_inner`. This module adds what was missing: one inner
+re-implemented: the outer folds and the purge come from
+`intraday_vol.validation.folds.expanding_window_folds`, the inner split from
+`intraday_vol.models.fit.temporal_inner`. This module adds what was missing: one inner
 split with a cut shared by all assets, a refusal to build a development panel that reaches July,
 an audit of every rule, a coverage rule for uneven assets, and a fingerprint of the folds.
 
@@ -26,11 +27,12 @@ R5  Inner split: inside the training rows of each fold, the last `inner_fraction
     on the training rows of the fold only (PDF section 6).
 R6  July: development panels may not contain a window that reaches July (`development_guard`).
 R7  Coverage: an asset is scored in a fold only if it has at least `min_train_rows` training rows
-    (the rule of src/intraday_vol/models/run_regression.py). It is flagged `thin` when it has fewer than
+    (the rule of models/run_regression.py). It is flagged `thin` when it has fewer than
     THIN_SCORE_DAYS scored trading days and `short_history` when it trained on fewer than
     SHORT_TRAIN_DAYS days. Flags report; they do not change which rows are scored, so results
     stay comparable with the models owner's runs.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -45,8 +47,8 @@ from intraday_vol.config import ROOT
 from intraday_vol.models.fit import temporal_inner
 from intraday_vol.validation.folds import expanding_window_folds
 
-THIN_SCORE_DAYS = 5     # about one trading week; my choice, recorded as D-011
-SHORT_TRAIN_DAYS = 20   # about one trading month of training history; same record
+THIN_SCORE_DAYS = 5  # about one trading week; my choice, recorded as D-011
+SHORT_TRAIN_DAYS = 20  # about one trading month of training history; same record
 
 
 def load_configs(root=ROOT):
@@ -83,8 +85,10 @@ def development_guard(data, horizon, cfg):
     july = pd.Timestamp(cfg["validation"]["final_test_start"], tz=cfg["data"]["timezone"])
     reaching = (data.timestamp + pd.Timedelta(minutes=horizon) >= july).sum()
     if reaching:
-        raise ValueError(f"{int(reaching)} rows have a target window reaching July; "
-                         "development panels must drop them (intraday_vol.models.run_regression.load_panel)")
+        raise ValueError(
+            f"{int(reaching)} rows have a target window reaching July; "
+            "development panels must drop them (intraday_vol.models.run_regression.load_panel)"
+        )
 
 
 def protocol_folds(data, horizon, cfg, settings, include_test=False):
@@ -105,21 +109,38 @@ def protocol_folds(data, horizon, cfg, settings, include_test=False):
             inner_valid[va.index.to_numpy()] = True
             if len(va):
                 cut = va.timestamp.min().normalize()
-        folds.append(ProtocolFold(fold.name, fold.start, fold.end, fold.train, fold.score,
-                                  inner_train, inner_valid, cut))
+        folds.append(
+            ProtocolFold(
+                fold.name,
+                fold.start,
+                fold.end,
+                fold.train,
+                fold.score,
+                inner_train,
+                inner_valid,
+                cut,
+            )
+        )
     return folds
 
 
 def common_scoring(data, fold, min_train_rows):
-    """R7: score rows of assets with enough training rows (src/intraday_vol/models/run_regression.py rule)."""
+    """R7: score rows of assets with enough training rows (models/run_regression.py rule)."""
     data = data.reset_index(drop=True)
     counts = data.loc[fold.train].groupby("asset").size()
     enough = data.asset.map(counts).fillna(0).to_numpy() >= min_train_rows
     return fold.score & enough
 
 
-def support_table(data, folds, horizon, assets, min_train_rows, thin_days=THIN_SCORE_DAYS,
-                  short_days=SHORT_TRAIN_DAYS):
+def support_table(
+    data,
+    folds,
+    horizon,
+    assets,
+    min_train_rows,
+    thin_days=THIN_SCORE_DAYS,
+    short_days=SHORT_TRAIN_DAYS,
+):
     """Rows and days per fold and asset, with the status that R7 gives each cell."""
     data = _frame(data)
     day = data.timestamp.dt.normalize()
@@ -138,9 +159,19 @@ def support_table(data, folds, horizon, assets, min_train_rows, thin_days=THIN_S
                 status = "thin"
             else:
                 status = "evaluable"
-            rows.append(dict(fold=fold.name, horizon=horizon, asset=asset, train_rows=n_train,
-                             train_days=train_days, short_history=train_days < short_days,
-                             score_rows=n_score, score_days=days, status=status))
+            rows.append(
+                dict(
+                    fold=fold.name,
+                    horizon=horizon,
+                    asset=asset,
+                    train_rows=n_train,
+                    train_days=train_days,
+                    short_history=train_days < short_days,
+                    score_rows=n_score,
+                    score_days=days,
+                    status=status,
+                )
+            )
     return pd.DataFrame(rows)
 
 
@@ -161,12 +192,15 @@ def window_violations(bars, label_valid, horizon):
     flag = bars.excluded_interval.astype(int)
     cum = flag.groupby(bars.asset).cumsum()
     inside = cum.groupby(bars.asset).shift(-horizon) - cum + flag  # excluded minutes in [t, t+H]
-    out = pd.DataFrame({
-        "missing_end": end.isna(),
-        "skips_a_minute": end.notna() & ((end - bars.timestamp) != pd.Timedelta(minutes=horizon)),
-        "crosses_day": end.notna() & (end.dt.normalize() != day),
-        "excluded": inside.fillna(0) > 0,
-    })
+    out = pd.DataFrame(
+        {
+            "missing_end": end.isna(),
+            "skips_a_minute": end.notna()
+            & ((end - bars.timestamp) != pd.Timedelta(minutes=horizon)),
+            "crosses_day": end.notna() & (end.dt.normalize() != day),
+            "excluded": inside.fillna(0) > 0,
+        }
+    )
     bad = valid & out.any(axis=1)
     return pd.concat([bars.loc[bad, ["asset", "timestamp"]], out.loc[bad]], axis=1)
 
@@ -179,8 +213,10 @@ def audit(data, folds, horizon, cfg, include_test=False):
     july = pd.Timestamp(cfg["validation"]["final_test_start"], tz=cfg["data"]["timezone"])
     problems = []
     for f in folds:
+
         def bad(msg, name=f.name):
             problems.append(f"{name}: {msg}")
+
         if (f.train & f.score).any():
             bad("training and scored rows overlap")
         if not (finish[f.train] < f.start).all():

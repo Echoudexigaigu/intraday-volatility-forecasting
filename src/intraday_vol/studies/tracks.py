@@ -4,6 +4,7 @@ Everything runs on the rows, folds and policy of stage 02 (`model_study.FoldCont
 policy "drop"); the team's code is imported, never edited. See D-024 for the choices made before
 any result was read.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -17,9 +18,9 @@ from intraday_vol.studies import model_study as ms
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage04"
-WINDOWS = (5, 15, 30, 60)       # minutes of past realized volatility (same session, strict)
-FEATURE_EPS = 1e-5              # the team's epsilon of its rv_k features
-MIN_RETURNS = 30                # a session counts for the daily, weekly, monthly terms
+WINDOWS = (5, 15, 30, 60)  # minutes of past realized volatility (same session, strict)
+FEATURE_EPS = 1e-5  # the team's epsilon of its rv_k features
+MIN_RETURNS = 30  # a session counts for the daily, weekly, monthly terms
 HAR_COLUMNS = [f"har_rv_{k}" for k in WINDOWS] + ["har_day", "har_week", "har_month"]
 # sensitivity (not ranked): the team's own rv_5, rv_15, rv_30 (missing minutes as zero returns)
 # instead of the strict windows, which are missing for the thin assets (about 70 to 100 % NaN)
@@ -28,6 +29,7 @@ BAR_COLUMNS = ["asset", "timestamp", "trade_close", "has_trade", "excluded_inter
 
 
 # ----- HAR-RV ------------------------------------------------------------------------------
+
 
 def session_variance(bars):
     """Per-minute realized variance of each session (mean squared one-minute return).
@@ -60,9 +62,11 @@ def har_features(bars, horizon):
         out[f"har_rv_{k}"] = np.log(rv + FEATURE_EPS)
     v = session_variance(bars)
     past = v.shift(1)
-    terms = {"har_day": past,
-             "har_week": past.rolling(5, min_periods=3).mean(),
-             "har_month": past.rolling(22, min_periods=10).mean()}
+    terms = {
+        "har_day": past,
+        "har_week": past.rolling(5, min_periods=3).mean(),
+        "har_month": past.rolling(22, min_periods=10).mean(),
+    }
     day = bars.timestamp.dt.normalize()
     for name, series in terms.items():
         out[name] = np.log(np.sqrt(day.map(series).to_numpy(float) * horizon) + FEATURE_EPS)
@@ -70,8 +74,7 @@ def har_features(bars, horizon):
 
 
 def har_table(bars_by_asset, horizon):
-    return pd.concat([har_features(b, horizon) for b in bars_by_asset.values()],
-                     ignore_index=True)
+    return pd.concat([har_features(b, horizon) for b in bars_by_asset.values()], ignore_index=True)
 
 
 def join_har(frame, table):
@@ -111,6 +114,7 @@ def fit_har(train, score, floor_eps, per_asset=False, min_rows=30, columns=None)
 
 # ----- the XGBoost fit of the frozen choice, kept so that SHAP can use it -----------------
 
+
 def fit_frozen_xgboost(ctx, cols, chosen):
     """The pooled XGBoost of `train.fit_predict` (same inner split, rounds, refit); returns the
     fitted model and the scored matrix, so that the trees can be explained."""
@@ -127,6 +131,7 @@ def fit_frozen_xgboost(ctx, cols, chosen):
 
 # ----- significance -------------------------------------------------------------------------
 
+
 def day_table(frame, a, b):
     """Per trading day: sum and count of the loss difference (A minus B) and of B's loss.
 
@@ -136,8 +141,9 @@ def day_table(frame, a, b):
     la, lb = (frame.y - frame[a]) ** 2, (frame.y - frame[b]) ** 2
     day = frame.timestamp.dt.normalize()
     grouped = pd.DataFrame({"d": la - lb, "lb": lb, "day": day}).groupby("day")
-    return pd.DataFrame({"sum_d": grouped.d.sum(), "sum_b": grouped.lb.sum(),
-                         "n": grouped.d.size()})
+    return pd.DataFrame(
+        {"sum_d": grouped.d.sum(), "sum_b": grouped.lb.sum(), "n": grouped.d.size()}
+    )
 
 
 def day_bootstrap(days, draws=10_000, seed=42):
@@ -146,18 +152,24 @@ def day_bootstrap(days, draws=10_000, seed=42):
     idx = np.random.default_rng(seed).integers(0, len(days), (draws, len(days)))
     diff = sum_d[idx].sum(1) / n[idx].sum(1)
     rel = diff / (sum_b[idx].sum(1) / n[idx].sum(1))
-    return {"mean_diff": float(sum_d.sum() / n.sum()),
-            "rel_diff": float(sum_d.sum() / sum_b.sum()),
-            "diff_low": float(np.quantile(diff, 0.025)),
-            "diff_high": float(np.quantile(diff, 0.975)),
-            "rel_low": float(np.quantile(rel, 0.025)), "rel_high": float(np.quantile(rel, 0.975)),
-            "days": len(days), "rows": int(n.sum()), "draws": draws}
+    return {
+        "mean_diff": float(sum_d.sum() / n.sum()),
+        "rel_diff": float(sum_d.sum() / sum_b.sum()),
+        "diff_low": float(np.quantile(diff, 0.025)),
+        "diff_high": float(np.quantile(diff, 0.975)),
+        "rel_low": float(np.quantile(rel, 0.025)),
+        "rel_high": float(np.quantile(rel, 0.975)),
+        "days": len(days),
+        "rows": int(n.sum()),
+        "draws": draws,
+    }
 
 
 def diebold_mariano(daily, lags=5):
     """DM on a daily series of mean loss differences: Bartlett long-run variance with `lags`
     lags, Harvey-Leybourne-Newbold factor for a one-step forecast, t(n - 1) reference."""
     from scipy import stats
+
     d = np.asarray(daily, float)
     n = len(d)
     e = d - d.mean()
@@ -184,8 +196,13 @@ def holm(p):
 
 # ----- SHAP -----------------------------------------------------------------------------------
 
-FAMILY_OF_GROUP = {"price": "trade", "activity": "trade", "liquidity": "quote",
-                   "calendar": "calendar", "cross_asset": "cross_asset"}
+FAMILY_OF_GROUP = {
+    "price": "trade",
+    "activity": "trade",
+    "liquidity": "quote",
+    "calendar": "calendar",
+    "cross_asset": "cross_asset",
+}
 
 
 def is_volume_feature(name):
@@ -200,11 +217,15 @@ def tree_shap(model, z, interactions=False):
     """Exact TreeSHAP of XGBoost: contributions (n, p + 1, bias last) or interactions
     (n, p + 1, p + 1), in the units of the model output (log RV)."""
     import xgboost as xgb
+
     booster = model.get_booster()
     booster.set_param({"nthread": 4})
     matrix = xgb.DMatrix(z)
-    return booster.predict(matrix, pred_interactions=True) if interactions else \
-        booster.predict(matrix, pred_contribs=True)
+    return (
+        booster.predict(matrix, pred_interactions=True)
+        if interactions
+        else booster.predict(matrix, pred_contribs=True)
+    )
 
 
 def asset_quantile_swap(z, assets, column, q):

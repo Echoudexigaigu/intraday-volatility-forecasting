@@ -1,4 +1,5 @@
 """The two Claude Code guard hooks: what they block and what they let through."""
+
 import ast
 import json
 import os
@@ -17,8 +18,9 @@ def run(hook, event, env=None, raw=False):
     stdin = event if raw else json.dumps({"cwd": str(ROOT), **event})
     environment = {k: v for k, v in os.environ.items() if k != "ALLOW_FINAL_TEST"}
     environment.update(env or {})
-    result = subprocess.run([sys.executable, str(hook)], input=stdin, capture_output=True,
-                            text=True, env=environment)
+    result = subprocess.run(
+        [sys.executable, str(hook)], input=stdin, capture_output=True, text=True, env=environment
+    )
     return result.returncode, result.stderr
 
 
@@ -56,7 +58,7 @@ RAW_BLOCKED = [
     bash("pushd data/raw && touch f"),
     # other redirections and quoting
     bash("echo x >| data/raw/f"),
-    bash("echo x > \"data/raw/f\""),
+    bash('echo x > "data/raw/f"'),
     bash("echo x >data/raw/f"),
     # wrappers and command substitution
     bash("sudo rm data/raw/ABR.csv"),
@@ -100,20 +102,20 @@ RAW_BLOCKED = [
     bash("git checkout origin/main -- data"),
     # nested shells, command substitution (also inside double quotes), here documents
     bash("bash -c 'echo x > data/raw/a'"),
-    bash("sh -c \"rm data/raw/ABR.csv\""),
+    bash('sh -c "rm data/raw/ABR.csv"'),
     bash("bash -lc 'rm data/raw/ABR.csv'"),
     bash("env bash -c 'rm data/raw/ABR.csv'"),
-    bash("eval \"rm data/raw/ABR.csv\""),
+    bash('eval "rm data/raw/ABR.csv"'),
     bash("nohup sh -c 'rm data/raw/ABR.csv' &"),
     bash("ls data/raw | xargs -I{} sh -c 'rm {}'"),
-    bash("echo \"$(rm data/raw/ABR.csv)\""),
-    bash("echo \"`rm data/raw/ABR.csv`\""),
-    bash("x=\"$(rm data/raw/ABR.csv)\""),
+    bash('echo "$(rm data/raw/ABR.csv)"'),
+    bash('echo "`rm data/raw/ABR.csv`"'),
+    bash('x="$(rm data/raw/ABR.csv)"'),
     bash("cp $(ls *.csv) data/raw/"),
     bash("touch $(date +%s).txt data/raw/x"),
     bash("rm $(echo a) data/raw/ABR.csv"),
     bash("bash <<EOF\nrm data/raw/ABR.csv\nEOF"),
-    bash("bash <<< \"rm data/raw/ABR.csv\""),
+    bash('bash <<< "rm data/raw/ABR.csv"'),
     bash("cat <<EOF\ndon't\nEOF\nrm data/raw/a"),
     # globs and letter case
     bash("rm -rf data/*"),
@@ -160,7 +162,7 @@ RAW_ALLOWED = [
     bash("git log --oneline -3 -- data/raw"),
     bash("bash validation_part/check.sh"),
     bash("echo 'x > data/raw/f'"),
-    bash("git commit -m \"never write > data/raw/x\""),
+    bash('git commit -m "never write > data/raw/x"'),
     bash("cd data && ls raw"),
     bash("cd data/raw && ls"),
     bash("cd data/processed && touch x"),
@@ -175,7 +177,7 @@ RAW_ALLOWED = [
     # text that merely mentions the raw path, here documents, harmless cleanups, dry runs
     bash("grep rm data/raw/ABR.csv"),
     bash("echo rm data/raw/ABR.csv"),
-    bash("echo \"$(ls data/raw)\""),
+    bash('echo "$(ls data/raw)"'),
     bash("cat <<'EOF' > notes.md\nnever rm data/raw/x\nEOF"),
     bash("git commit -F - <<'EOF'\nmv data/raw/x y\nEOF"),
     bash("cat <<EOF\ndon't\nEOF\nls"),
@@ -192,8 +194,10 @@ RAW_ALLOWED = [
     bash("tar -cf /tmp/raw.tar data/raw"),
     bash("curl -o /tmp/a.csv http://example.com/a.csv"),
     bash("cd -P data/processed && touch x"),
-    bash("python -c \"import pandas as pd; df = pd.read_csv('data/raw/ABR.csv'); "
-         "df.to_parquet('data/processed/x.parquet')\""),
+    bash(
+        "python -c \"import pandas as pd; df = pd.read_csv('data/raw/ABR.csv'); "
+        "df.to_parquet('data/processed/x.parquet')\""
+    ),
     bash("python -c \"print(df.rename(columns=str.lower)); open('data/raw/a.csv').read()\""),
     bash("python -c \"open('abc.txt').read(); print('data/raw')\""),
 ]
@@ -229,12 +233,12 @@ JULY_BLOCKED = [
     ".venv/bin/python scripts/run_regression.py --final-test --n-jobs 4 --save-predictions",
     "cd /tmp && python scripts/run_regression.py --horizons 5 --final-test",
     "FOO=1 python3.12 scripts/run_regression.py --final-test",
-    "python -c \"from src.validation import expanding_window_folds as f; "
-    "f(t, 5, c, include_test=True)\"",
+    'python -c "from src.validation import expanding_window_folds as f; '
+    'f(t, 5, c, include_test=True)"',
     "python - <<'EOF'\nimport pandas\nx = july_test\nEOF",
     "python -c \"print('2021-07-05')\"",
     "python -c \"print('2021-08-03')\"",
-    "python -c \"run(final_test=True)\"",
+    'python -c "run(final_test=True)"',
     "bash -c 'python scripts/run_regression.py --final-test'",
     # wrappers, assignments with quoted values, subshells, scripts
     "timeout 600 python scripts/run_regression.py --final-test",
@@ -243,7 +247,7 @@ JULY_BLOCKED = [
     "nohup python scripts/run_regression.py --final-test &",
     "time python scripts/run_regression.py --final-test",
     "exec python scripts/run_regression.py --final-test",
-    "FOO=\"a b\" python scripts/run_regression.py --final-test",
+    'FOO="a b" python scripts/run_regression.py --final-test',
     "cd x && (python scripts/run_regression.py --final-test)",
     "xargs -n1 python scripts/run_regression.py --final-test",
     "./run.sh --final-test",
@@ -253,13 +257,13 @@ JULY_BLOCKED = [
     # substitutions, nested shells, notebooks, abbreviations, other spellings
     "python scripts/run_regression.py --out $(date +%F) --final-test",
     "python scripts/run_regression.py --out `git rev-parse HEAD` --final-test",
-    "out=\"$(python scripts/run_regression.py --final-test)\"",
-    "eval \"python scripts/run_regression.py --final-test\"",
+    'out="$(python scripts/run_regression.py --final-test)"',
+    'eval "python scripts/run_regression.py --final-test"',
     "jupyter nbconvert --execute notebooks/09_final_evaluation.ipynb",
     "papermill nb.ipynb out.ipynb -p RUN_JULY True",
     "python scripts/run_regression.py --final",
     "python scripts/run_regression.py --final-t",
-    "python -c \"run(final_test=1)\"",
+    'python -c "run(final_test=1)"',
     "python -c \"print('20210705')\"",
     "python -c \"print('2021/07/01')\"",
     "python -c \"print('2021-8-1')\"",
@@ -274,7 +278,7 @@ JULY_ALLOWED = [
     "python scripts/run_regression.py --horizons 5 --folds fold_1 --features all",
     "python -m pytest -q tests",
     "bash validation_part/check.sh",
-    "git commit -m \"docs: explain --final-test\"",
+    'git commit -m "docs: explain --final-test"',
     "grep -n final-test scripts/run_regression.py",
     "gh pr create --body 'the evaluation owner runs --final-test once'",
     "python -c \"print('2021-06-30')\"",
@@ -286,8 +290,8 @@ JULY_ALLOWED = [
     "python scripts/run_regression.py --horizons 15 --folds fold_2 --models ridge",
     "python scripts/run_regression.py --find x",
     "python -m pytest -q tests  # not the --final-test run",
-    "python -c \"print(1)\" && git commit -m \"x --final-test\"",
-    "python -c \"print(1)\"; echo --final-test",
+    'python -c "print(1)" && git commit -m "x --final-test"',
+    'python -c "print(1)"; echo --final-test',
     "cat > notes.md <<'EOF'\npython scripts/run_regression.py --final-test\nEOF",
     "git commit -F - <<'EOF'\npython scripts/run_regression.py --final-test\nEOF",
 ]

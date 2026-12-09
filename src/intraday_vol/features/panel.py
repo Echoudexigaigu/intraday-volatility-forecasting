@@ -7,6 +7,7 @@ previous session. Time-of-day profiles run down a column and use earlier
 days only. Every function here looks backward in time, so a value at minute t
 depends only on minutes at or before t.
 """
+
 import numpy as np
 import pandas as pd
 

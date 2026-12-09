@@ -10,8 +10,11 @@ def make_targets(bars, horizons, epsilon):
     if bars.duplicated(["asset", "timestamp"]).any():
         raise ValueError("Duplicate prediction origin")
     dates = bars.timestamp.dt.normalize()
-    boundaries = (bars.asset.ne(bars.asset.shift()) | dates.ne(dates.shift())
-                  | bars.timestamp.diff().ne(pd.Timedelta(minutes=1)))
+    boundaries = (
+        bars.asset.ne(bars.asset.shift())
+        | dates.ne(dates.shift())
+        | bars.timestamp.diff().ne(pd.Timedelta(minutes=1))
+    )
     segment = boundaries.cumsum()
     out = bars[["asset", "timestamp"]].copy()
     origin = bars.has_trade & bars.trade_close.gt(0) & ~bars.excluded_interval
@@ -19,7 +22,9 @@ def make_targets(bars, horizons, epsilon):
         price = bars[field].where(bars[field].gt(0) & ~bars.excluded_interval)
         squared = np.log(price).groupby(segment, sort=False).diff().pow(2)
         for h in horizons:
-            trailing = squared.groupby(segment, sort=False).rolling(h, min_periods=h).sum().droplevel(0)
+            trailing = (
+                squared.groupby(segment, sort=False).rolling(h, min_periods=h).sum().droplevel(0)
+            )
             future = trailing.groupby(segment, sort=False).shift(-h)
             rv = future.clip(lower=0).pow(0.5).where(origin)
             out[f"rv_fwd_{h}{suffix}"] = rv

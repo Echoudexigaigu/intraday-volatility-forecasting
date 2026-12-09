@@ -11,6 +11,7 @@ For every asset and horizon H this reports the share of minutes that carry a lab
 and the check that strict == "origin and every minute of the window has a trade". Writes
 validation_part/reports/01-label-coverage.csv. Rows from the final split are never loaded.
 """
+
 from __future__ import annotations
 
 import numpy as np
@@ -36,6 +37,7 @@ def longest_runs(has_trade, day):
 
 def window_all_traded(has_trade, day, horizon):
     """True where the origin and the next `horizon` minutes of the session all have a trade."""
+
     def forward_sum(x):
         return x[::-1].rolling(horizon + 1, min_periods=horizon + 1).sum()[::-1]
 
@@ -60,8 +62,13 @@ def main():
     run_dir = active_build(ROOT, cfg)
     label_cols = [f"rv_fwd_{h}{s}" for h in horizons for s in ("", "_limited")]
     targets = read_development(run_dir, cfg, ["asset", "timestamp"] + label_cols, "targets", assets)
-    bars = read_development(run_dir, cfg, ["asset", "timestamp", "has_trade", "has_bid", "has_ask",
-                                           "trade_close"], "bars", assets)
+    bars = read_development(
+        run_dir,
+        cfg,
+        ["asset", "timestamp", "has_trade", "has_bid", "has_ask", "trade_close"],
+        "bars",
+        assets,
+    )
     assert (bars[["asset", "timestamp"]].values == targets[["asset", "timestamp"]].values).all()
     rows = []
     for asset, index in bars.groupby("asset", sort=False).groups.items():
@@ -70,29 +77,52 @@ def main():
         quiet = ~g.has_trade
         runs = longest_runs(g.has_trade, day)
         both_quotes = (quiet & g.has_bid & g.has_ask).sum() / quiet.sum() if quiet.any() else np.nan
-        row = dict(asset=asset, minutes=len(g), trade_share=g.has_trade.mean(),
-                   quiet_minutes_with_both_quotes=float(both_quotes),
-                   longest_trade_run_median=np.median(runs),
-                   longest_trade_run_p90=np.percentile(runs, 90),
-                   days_with_run_of_31=int((runs >= 31).sum()), days=len(runs))
+        row = dict(
+            asset=asset,
+            minutes=len(g),
+            trade_share=g.has_trade.mean(),
+            quiet_minutes_with_both_quotes=float(both_quotes),
+            longest_trade_run_median=np.median(runs),
+            longest_trade_run_p90=np.percentile(runs, 90),
+            days_with_run_of_31=int((runs >= 31).sum()),
+            days=len(runs),
+        )
         for h in horizons:
             all_traded = window_all_traded(g.has_trade, day, h)
             strict = t[f"rv_fwd_{h}"].notna()
             ok, rv = carry_forward(g, day, h)
             limited = t[f"rv_fwd_{h}_limited"].notna()
             same = bool((strict == (all_traded & g.has_trade)).all())
-            row.update({f"strict_{h}": strict.mean(), f"limited_{h}": limited.mean(),
-                        f"carry_{h}": ok.mean(), f"carry_zero_rv_{h}": float((rv == 0).mean()),
-                        f"strict_is_all_trades_{h}": same})
+            row.update(
+                {
+                    f"strict_{h}": strict.mean(),
+                    f"limited_{h}": limited.mean(),
+                    f"carry_{h}": ok.mean(),
+                    f"carry_zero_rv_{h}": float((rv == 0).mean()),
+                    f"strict_is_all_trades_{h}": same,
+                }
+            )
         rows.append(row)
     table = pd.DataFrame(rows)
     table.to_csv(ROOT / "validation_part" / "reports" / "01-label-coverage.csv", index=False)
-    show = table[["asset", "trade_share", "strict_30", "limited_30", "carry_30", "strict_15",
-                  "limited_15", "carry_15"]]
+    show = table[
+        [
+            "asset",
+            "trade_share",
+            "strict_30",
+            "limited_30",
+            "carry_30",
+            "strict_15",
+            "limited_15",
+            "carry_15",
+        ]
+    ]
     with pd.option_context("display.float_format", "{:.3f}".format, "display.width", 200):
         print(show.to_string(index=False))
-    print("strict label == origin and every window minute traded:",
-          bool(table.filter(like="strict_is_all_trades").all().all()))
+    print(
+        "strict label == origin and every window minute traded:",
+        bool(table.filter(like="strict_is_all_trades").all().all()),
+    )
 
 
 if __name__ == "__main__":

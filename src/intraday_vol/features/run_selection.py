@@ -15,6 +15,7 @@ Stages
 
 Only rows whose target window ends before the July test are used.
 """
+
 import argparse
 import time
 
@@ -45,8 +46,11 @@ def log(*args):
 def modeling_rows(table, targets, horizon, cfg):
     """Rows with a valid strict label whose window ends before the July test."""
     y_col, rv_col = f"y_{horizon}", f"rv_fwd_{horizon}"
-    data = table.merge(targets[["asset", "timestamp", y_col, rv_col]], on=["asset", "timestamp"],
-                       validate="one_to_one")
+    data = table.merge(
+        targets[["asset", "timestamp", y_col, rv_col]],
+        on=["asset", "timestamp"],
+        validate="one_to_one",
+    )
     keep = data[y_col].notna()
     if cfg["feature_selection"]["drop_zero_rv"]:
         keep &= data[rv_col].gt(0)
@@ -67,7 +71,8 @@ def stage_build(cfg, run_dir):
     save_feature_table(table, groups, fcfg, out)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.DataFrame({"feature": list(groups), "group": list(groups.values())}).to_csv(
-        OUT / "feature_list.csv", index=False)
+        OUT / "feature_list.csv", index=False
+    )
     log(f"features: {table.shape[0]} rows x {len(groups)} predictors -> {out}")
 
 
@@ -97,23 +102,42 @@ def stage_windows(cfg, run_dir, targets, horizons, n_jobs, only=None):
                 t_train = data.timestamp[tr].reset_index(drop=True)
                 i_tr, i_va = inner_split(t_train, np.ones(len(t_train), bool), h)
                 inner = sel.Standardized(X[tr][i_tr], y[tr][i_tr])
-                alpha, _ = sel.tune_penalty("ridge", inner, X[tr][i_va], y[tr][i_va],
-                                            t_train[i_va].dt.date.to_numpy())
+                alpha, _ = sel.tune_penalty(
+                    "ridge", inner, X[tr][i_va], y[tr][i_va], t_train[i_va].dt.date.to_numpy()
+                )
                 full = sel.Standardized(X[tr], y[tr])
                 coef = sel.fit_penalized("ridge", full, alpha)
                 ridge_pred = full.y_mean + full.transform(X[va]) @ coef
                 forest = sel.random_forest(X[tr], y[tr], n_jobs=n_jobs)
-                for method, pred in [("ridge", ridge_pred), ("random_forest", forest.predict(X[va]))]:
-                    rows.append({"windows": label, "n_features": len(features), "horizon": h,
-                                 "fold": fold.name, "method": method,
-                                 **sel.scores(y[va], pred, base)})
-                log("windows", label, h, fold.name, f"ridge rmse {rows[-2]['rmse']:.4f}",
-                    f"rf rmse {rows[-1]['rmse']:.4f}")
+                for method, pred in [
+                    ("ridge", ridge_pred),
+                    ("random_forest", forest.predict(X[va])),
+                ]:
+                    rows.append(
+                        {
+                            "windows": label,
+                            "n_features": len(features),
+                            "horizon": h,
+                            "fold": fold.name,
+                            "method": method,
+                            **sel.scores(y[va], pred, base),
+                        }
+                    )
+                log(
+                    "windows",
+                    label,
+                    h,
+                    fold.name,
+                    f"ridge rmse {rows[-2]['rmse']:.4f}",
+                    f"rf rmse {rows[-1]['rmse']:.4f}",
+                )
     result = pd.DataFrame(rows)
     path = OUT / "window_experiment.csv"
     if only and path.exists():
         earlier = pd.read_csv(path)
-        result = pd.concat([earlier[~earlier.windows.isin(result.windows)], result], ignore_index=True)
+        result = pd.concat(
+            [earlier[~earlier.windows.isin(result.windows)], result], ignore_index=True
+        )
     order = {window_label(c): i for i, c in enumerate(candidates)}
     result = result.sort_values("windows", key=lambda s: s.map(order), kind="stable")
     result.to_csv(path, index=False)
@@ -133,15 +157,39 @@ def stage_select(cfg, run_dir, targets, horizons, n_jobs):
         horizon_tables = []
         for fold in folds:
             log(f"select h={h} {fold.name}: train {fold.train.sum()} valid {fold.score.sum()}")
-            rows, part, curve = sel.run_fold(X, y, baseline, data.timestamp, fold, h, features,
-                                             inner_split, n_jobs=n_jobs, seed=cfg["compute"]["random_seed"])
+            rows, part, curve = sel.run_fold(
+                X,
+                y,
+                baseline,
+                data.timestamp,
+                fold,
+                h,
+                features,
+                inner_split,
+                n_jobs=n_jobs,
+                seed=cfg["compute"]["random_seed"],
+            )
             metrics.extend(rows)
             horizon_tables.append(part)
-            curves.append(pd.DataFrame({"fold": fold.name, "horizon": h,
-                                        "step": np.arange(1, len(curve) + 1), "heldout_mse": curve}))
-            log(pd.DataFrame(rows)[["method", "n_features", "rmse", "r2_vs_baseline"]].round(4).to_string())
+            curves.append(
+                pd.DataFrame(
+                    {
+                        "fold": fold.name,
+                        "horizon": h,
+                        "step": np.arange(1, len(curve) + 1),
+                        "heldout_mse": curve,
+                    }
+                )
+            )
+            log(
+                pd.DataFrame(rows)[["method", "n_features", "rmse", "r2_vs_baseline"]]
+                .round(4)
+                .to_string()
+            )
         horizon_tables = pd.concat(horizon_tables, ignore_index=True)
-        summary = sel.consensus(horizon_tables, groups, fs["linear_min_folds"], fs["tree_importance_share"])
+        summary = sel.consensus(
+            horizon_tables, groups, fs["linear_min_folds"], fs["tree_importance_share"]
+        )
         # Collinearity (VIF) of the recommended linear set on the last training window.
         chosen = summary.index[summary.linear_set]
         cols = [features.index(f) for f in summary.loc[chosen, "feature"]]
@@ -160,29 +208,45 @@ def stage_select(cfg, run_dir, targets, horizons, n_jobs):
     pd.concat(curves, ignore_index=True).to_csv(OUT / "forward_heldout_curves.csv", index=False)
     summary.to_csv(OUT / "feature_summary.csv", index=False)
 
-    selected = {"source_build": run_dir.name,
-                "feature_config": {k: cfg["features"][k] for k in ("windows", "rolling_windows", "long_window")},
-                "rule": {"linear": f"nonzero lasso coefficient in >= {fs['linear_min_folds']} of 4 folds",
-                         "tree": f"top random-forest features covering {fs['tree_importance_share']:.0%} "
-                                 "of mean importance"},
-                "horizons": {}}
+    selected = {
+        "source_build": run_dir.name,
+        "feature_config": {
+            k: cfg["features"][k] for k in ("windows", "rolling_windows", "long_window")
+        },
+        "rule": {
+            "linear": f"nonzero lasso coefficient in >= {fs['linear_min_folds']} of 4 folds",
+            "tree": f"top random-forest features covering {fs['tree_importance_share']:.0%} "
+            "of mean importance",
+        },
+        "horizons": {},
+    }
     for h, part in summary.groupby("horizon"):
         selected["horizons"][int(h)] = {
-            "linear": part.loc[part.linear_set].sort_values("mean_abs_lasso", ascending=False).feature.tolist(),
-            "tree": part.loc[part.tree_set].sort_values("rf_rank").feature.tolist()}
+            "linear": part.loc[part.linear_set]
+            .sort_values("mean_abs_lasso", ascending=False)
+            .feature.tolist(),
+            "tree": part.loc[part.tree_set].sort_values("rf_rank").feature.tolist(),
+        }
     header = "# Generated by src/intraday_vol/features/run_selection.py. Do not edit by hand.\n"
     (ROOT / "configs" / "selected_features.yaml").write_text(
-        header + yaml.safe_dump(selected, sort_keys=False), encoding="utf-8")
+        header + yaml.safe_dump(selected, sort_keys=False), encoding="utf-8"
+    )
     log("summary written to", OUT)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--stage", choices=["build", "windows", "select", "all"], default="all")
     parser.add_argument("--horizons", type=int, nargs="+")
     parser.add_argument("--n-jobs", type=int)
-    parser.add_argument("--window-candidates", type=int, nargs="+",
-                        help="indices of window candidates to (re)run; others keep earlier results")
+    parser.add_argument(
+        "--window-candidates",
+        type=int,
+        nargs="+",
+        help="indices of window candidates to (re)run; others keep earlier results",
+    )
     args = parser.parse_args()
     cfg = yaml.safe_load((ROOT / "configs" / "experiment.yaml").read_text(encoding="utf-8"))
     horizons = args.horizons or cfg["target"]["horizons"]

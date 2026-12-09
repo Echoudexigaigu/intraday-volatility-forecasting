@@ -2,13 +2,14 @@
 
     .venv/bin/python -m intraday_vol.studies.run_loao prepare           # xa_* without each asset
     .venv/bin/python -m intraday_vol.studies.run_loao run               # the frozen model
-    .venv/bin/python -m intraday_vol.studies.run_loao run --model ridge # second model, if time allows
+    .venv/bin/python -m intraday_vol.studies.run_loao run --model ridge  # second model
     .venv/bin/python -m intraday_vol.studies.report_loao                # table, figure, summary
 
 Each (model, horizon, fold) task writes predictions and fit records to data/processed/stage03/ and
 is skipped when they exist, so a stopped run resumes. The frozen files give the model, strategy,
 feature mode and zero-RV policy; the tuning grid is re-run on the other assets (D-022).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -61,10 +62,12 @@ def task(model, h, fold_name, jobs):
     spec = dict(frozen["spec"], model=model)
     data, groups = ms.load_panel(h, cfg)
     fold = next(f for f in protocol_folds(data[ms.KEYS], h, cfg, settings) if f.name == fold_name)
-    pred, fits = loao.fold_predictions(data, fold, h, settings, ms.POLICIES[frozen["policy"]],
-                                       groups, spec, load_xa, jobs, log=log)
+    pred, fits = loao.fold_predictions(
+        data, fold, h, settings, ms.POLICIES[frozen["policy"]], groups, spec, load_xa, jobs, log=log
+    )
     return pred.assign(horizon=h, fold=fold_name, model=model), fits.assign(
-        horizon=h, fold=fold_name, model=model)
+        horizon=h, fold=fold_name, model=model
+    )
 
 
 def run(model, horizons, folds, workers, jobs):

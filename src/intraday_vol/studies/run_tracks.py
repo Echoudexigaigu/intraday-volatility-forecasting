@@ -1,13 +1,14 @@
 """Stage 04 driver: HAR-RV, ensemble and SHAP inputs on the development folds.
 
-    .venv/bin/python -m intraday_vol.studies.run_tracks har_table      # HAR regressors (July filtered)
-    .venv/bin/python -m intraday_vol.studies.run_tracks run            # 12 tasks, one per horizon x fold
+    .venv/bin/python -m intraday_vol.studies.run_tracks har_table  # HAR regressors (July filtered)
+    .venv/bin/python -m intraday_vol.studies.run_tracks run  # 12 tasks, one per horizon x fold
     .venv/bin/python -m intraday_vol.studies.report_tracks             # tables, figures, tests
 
 Each task writes, in data/processed/stage04/, `pred_h{h}_{fold}.parquet` (forecasts of the baseline,
 XGBoost, ridge, ensemble, HAR and per-asset HAR on the scored rows), `metrics_...csv` and
 `shap_...npz`; it is skipped when its parquet exists. Folds 1 to 4 only, as in stage 02.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,7 +27,7 @@ from intraday_vol.studies import tracks
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]
-POLICY = "drop"               # D-017, written in the frozen files
+POLICY = "drop"  # D-017, written in the frozen files
 N_CONTRIB, N_INTERACT = 20_000, 3_000
 SEED = 42
 
@@ -42,27 +43,34 @@ def har_path(h):
 def build_har_tables():
     cfg, _ = ms.load_configs()
     run_dir = active_build(ROOT, cfg)
-    bars = ms._bars(run_dir, cfg, False, columns=tracks.BAR_COLUMNS)   # July filtered at read
+    bars = ms._bars(run_dir, cfg, False, columns=tracks.BAR_COLUMNS)  # July filtered at read
     tracks.WORK.mkdir(parents=True, exist_ok=True)
     for h in HORIZONS:
         table = tracks.har_table(bars, h)
         assert table.timestamp.max() < ms._end(cfg, False)
         table.to_parquet(har_path(h), index=False)
-        log("har table", h, table.shape, "share of NaN per column:",
-            table[tracks.HAR_COLUMNS].isna().mean().round(3).to_dict())
+        log(
+            "har table",
+            h,
+            table.shape,
+            "share of NaN per column:",
+            table[tracks.HAR_COLUMNS].isna().mean().round(3).to_dict(),
+        )
 
 
 def task(h, fold_name, jobs):
     frozen = json.loads((ms.ROOT / "validation_part/frozen" / f"h{h}.json").read_text())
-    stage02 = frozen.get("replaces", frozen)["spec"]   # D-025 replaced XGBoost at H = 15, 30
+    stage02 = frozen.get("replaces", frozen)["spec"]  # D-025 replaced XGBoost at H = 15, 30
     assert stage02 == {"model": "xgboost", "strategy": "pooled", "features": "all"}
     ctx = next(c for _n, c in ms.fold_contexts(h, POLICY, jobs, only=[fold_name]))
     cols = ms.all_features(ctx.groups)
     table = pd.read_parquet(har_path(h))
-    train_har = pd.concat([ctx.train.reset_index(drop=True), tracks.join_har(ctx.train, table)],
-                          axis=1)
-    score_har = pd.concat([ctx.score.reset_index(drop=True), tracks.join_har(ctx.score, table)],
-                          axis=1)
+    train_har = pd.concat(
+        [ctx.train.reset_index(drop=True), tracks.join_har(ctx.train, table)], axis=1
+    )
+    score_har = pd.concat(
+        [ctx.score.reset_index(drop=True), tracks.join_har(ctx.score, table)], axis=1
+    )
     out = ctx.score[["asset", "timestamp", "rv", "y"]].reset_index(drop=True)
     out["base"] = ctx.base
     rows = [ctx.baseline_row()]
@@ -76,22 +84,49 @@ def task(h, fold_name, jobs):
     floor_eps = ctx.policy.epsilon
     out["har"] = tracks.fit_har(train_har, score_har, floor_eps)
     out["har_asset"] = tracks.fit_har(train_har, score_har, floor_eps, per_asset=True)
-    out["har_team"] = tracks.fit_har(train_har, score_har, floor_eps,
-                                     columns=tracks.HAR_TEAM_COLUMNS)   # sensitivity, not ranked
+    out["har_team"] = tracks.fit_har(
+        train_har, score_har, floor_eps, columns=tracks.HAR_TEAM_COLUMNS
+    )  # sensitivity, not ranked
     rows += [
-        {"model": "ensemble", "strategy": "pooled", "features": "all", "pool": "all",
-         **ctx.metrics(out.ensemble.to_numpy())},
-        {"model": "har", "strategy": "pooled", "features": "fixed", "pool": "all",
-         **ctx.metrics(out.har.to_numpy())},
-        {"model": "har", "strategy": "per_asset", "features": "fixed", "pool": "all",
-         **ctx.metrics(out.har_asset.to_numpy())},
-        {"model": "har_team_windows", "strategy": "pooled", "features": "fixed", "pool": "all",
-         **ctx.metrics(out.har_team.to_numpy())},
+        {
+            "model": "ensemble",
+            "strategy": "pooled",
+            "features": "all",
+            "pool": "all",
+            **ctx.metrics(out.ensemble.to_numpy()),
+        },
+        {
+            "model": "har",
+            "strategy": "pooled",
+            "features": "fixed",
+            "pool": "all",
+            **ctx.metrics(out.har.to_numpy()),
+        },
+        {
+            "model": "har",
+            "strategy": "per_asset",
+            "features": "fixed",
+            "pool": "all",
+            **ctx.metrics(out.har_asset.to_numpy()),
+        },
+        {
+            "model": "har_team_windows",
+            "strategy": "pooled",
+            "features": "fixed",
+            "pool": "all",
+            **ctx.metrics(out.har_team.to_numpy()),
+        },
     ]
     metrics = pd.DataFrame(rows).assign(horizon=h, fold=fold_name, policy=POLICY)
     for name in ("har", "har_asset", "ensemble"):
-        log(h, fold_name, name, f"{np.sqrt(np.mean((out.y - out[name]) ** 2)):.4f}",
-            "xgboost", f"{np.sqrt(np.mean((out.y - out.xgboost) ** 2)):.4f}")
+        log(
+            h,
+            fold_name,
+            name,
+            f"{np.sqrt(np.mean((out.y - out[name]) ** 2)):.4f}",
+            "xgboost",
+            f"{np.sqrt(np.mean((out.y - out.xgboost) ** 2)):.4f}",
+        )
 
     # SHAP of the frozen XGBoost, refitted with the same parameters, rounds and seeds
     model, z = tracks.fit_frozen_xgboost(ctx, cols, chosen)
@@ -115,18 +150,31 @@ def task(h, fold_name, jobs):
         total += np.abs(inter).sum(0)
         count += len(part)
     np.savez_compressed(
-        tracks.WORK / f"shap_h{h}_{fold_name}.npz", columns=np.array(cols), pick=pick,
-        asset=assets, timestamp=out.timestamp.to_numpy()[pick].astype("datetime64[ns]"),
-        z=zs, contrib=contrib, volume_columns=np.array([cols[j] for j in volume]), delta=delta,
-        interaction_abs_mean=total / count, n_interaction=count, refit_gap=gap,
-        chosen=json.dumps(chosen))
+        tracks.WORK / f"shap_h{h}_{fold_name}.npz",
+        columns=np.array(cols),
+        pick=pick,
+        asset=assets,
+        timestamp=out.timestamp.to_numpy()[pick].astype("datetime64[ns]"),
+        z=zs,
+        contrib=contrib,
+        volume_columns=np.array([cols[j] for j in volume]),
+        delta=delta,
+        interaction_abs_mean=total / count,
+        n_interaction=count,
+        refit_gap=gap,
+        chosen=json.dumps(chosen),
+    )
     metrics.to_csv(tracks.WORK / f"metrics_h{h}_{fold_name}.csv", index=False)
     return out.assign(horizon=h, fold=fold_name)
 
 
 def run(horizons, folds, workers, jobs):
-    todo = [(h, f) for f in reversed(folds) for h in horizons
-            if not (tracks.WORK / f"pred_h{h}_{f}.parquet").exists()]
+    todo = [
+        (h, f)
+        for f in reversed(folds)
+        for h in horizons
+        if not (tracks.WORK / f"pred_h{h}_{f}.parquet").exists()
+    ]
     log(f"{len(todo)} tasks, {workers} workers x {jobs} threads")
     with ProcessPoolExecutor(max_workers=workers, mp_context=mp.get_context("spawn")) as pool:
         futures = [(h, f, pool.submit(task, h, f, jobs)) for h, f in todo]
@@ -134,7 +182,7 @@ def run(horizons, folds, workers, jobs):
             pred = future.result()
             tmp = tracks.WORK / f"pred_h{h}_{f}.tmp"
             pred.to_parquet(tmp, index=False)
-            tmp.replace(tracks.WORK / f"pred_h{h}_{f}.parquet")   # written last: marks it done
+            tmp.replace(tracks.WORK / f"pred_h{h}_{f}.parquet")  # written last: marks it done
             log("wrote", h, f)
 
 

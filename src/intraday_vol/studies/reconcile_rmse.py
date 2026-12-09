@@ -13,6 +13,7 @@ log(max(exp(pred) - e, 0) + s); when e = s the prediction is used as it is. Fold
 mean over the four folds, as in both reports. Nothing here edits a classmate's file.
 Writes reports/04-reconcile.csv (the grid) and reports/04-reconcile-rows.csv (row counts).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -43,14 +44,22 @@ def grid(rv, preds, train_eps):
             keep = np.ones(len(rv), bool) if zeros == "in" else rv > 0
             for name, pred in preds.items():
                 err = y[keep] - to_scoring(pred, train_eps, score_eps)[keep]
-                rows.append({"model": name, "scoring_eps": score_eps, "zero_rv_rows": zeros,
-                             "n": int(keep.sum()), "rmse": float(np.sqrt(np.mean(err ** 2)))})
+                rows.append(
+                    {
+                        "model": name,
+                        "scoring_eps": score_eps,
+                        "zero_rv_rows": zeros,
+                        "n": int(keep.sum()),
+                        "rmse": float(np.sqrt(np.mean(err**2))),
+                    }
+                )
     return rows
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__,
-                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--jobs", type=int, default=4)
     jobs = parser.parse_args().jobs
     rows, counts = [], []
@@ -62,15 +71,25 @@ def main():
             preds = {"xgboost_pooled_all": pred, "historical_volatility": ctx.base}
             for r in grid(rv, preds, train_eps):
                 rows.append({"training_policy": policy, "fold": fold, **r})
-            counts.append({"training_policy": policy, "fold": fold, "scored_rows": len(rv),
-                           "zero_rv_scored_rows": int((rv == 0).sum()),
-                           "train_rows": len(ctx.train), "rmse_log_stage02": row["rmse_log"]})
+            counts.append(
+                {
+                    "training_policy": policy,
+                    "fold": fold,
+                    "scored_rows": len(rv),
+                    "zero_rv_scored_rows": int((rv == 0).sum()),
+                    "train_rows": len(ctx.train),
+                    "rmse_log_stage02": row["rmse_log"],
+                }
+            )
             print(policy, fold, f"{row['rmse_log']:.4f}", flush=True)
     folds = pd.DataFrame(rows)
     OUT.mkdir(exist_ok=True)
     folds.to_csv(OUT / "04-reconcile-folds.csv", index=False)
-    mean = (folds.groupby(["model", "training_policy", "scoring_eps", "zero_rv_rows"])
-            .agg(rmse=("rmse", "mean"), n=("n", "sum")).reset_index())
+    mean = (
+        folds.groupby(["model", "training_policy", "scoring_eps", "zero_rv_rows"])
+        .agg(rmse=("rmse", "mean"), n=("n", "sum"))
+        .reset_index()
+    )
     mean.to_csv(OUT / "04-reconcile.csv", index=False)
     pd.DataFrame(counts).to_csv(OUT / "04-reconcile-rows.csv", index=False)
     print(mean.round(4).to_string(index=False))

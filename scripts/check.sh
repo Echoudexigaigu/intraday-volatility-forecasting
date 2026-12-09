@@ -21,6 +21,7 @@ fi
 
 echo "== lint ($("$RUFF" --version))"
 "$RUFF" check src tests tools .claude/hooks
+"$RUFF" format --check src tests tools
 echo "== tests ($("$PY" --version))"
 "$PY" -m pytest -q tests
 echo "== check passed"

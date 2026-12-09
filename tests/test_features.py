@@ -1,4 +1,5 @@
 """Leakage and construction checks for the Section 4 features and the fold splits."""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -11,23 +12,46 @@ from intraday_vol.features.selection import cumulative_top, one_standard_error
 from intraday_vol.validation.folds import expanding_window_folds, inner_split
 
 ZONE = "America/New_York"
-CFG = dict(windows=[1, 5, 15, 30], rolling_windows=[5, 15, 30, 60], long_window=60,
-           ratio_short_windows=[5, 15], spread_change_lags=[1, 5], tod_lookback_days=3,
-           tod_min_days=1, tod_smooth_minutes=5, tod_block_minutes=30, log_floor=1e-5,
-           spread_floor=1e-6, session_open="09:30")
+CFG = dict(
+    windows=[1, 5, 15, 30],
+    rolling_windows=[5, 15, 30, 60],
+    long_window=60,
+    ratio_short_windows=[5, 15],
+    spread_change_lags=[1, 5],
+    tod_lookback_days=3,
+    tod_min_days=1,
+    tod_smooth_minutes=5,
+    tod_block_minutes=30,
+    log_floor=1e-5,
+    spread_floor=1e-6,
+    session_open="09:30",
+)
 
 
 def synthetic_bars(asset, days=("2021-03-01", "2021-03-02", "2021-03-03"), seed=0):
     """Full regular sessions with random trades and quotes."""
     rng = np.random.default_rng(seed)
-    stamps = pd.DatetimeIndex(np.concatenate([
-        pd.date_range(f"{d} 09:30", f"{d} 15:59", freq="min", tz=ZONE) for d in days]))
+    stamps = pd.DatetimeIndex(
+        np.concatenate(
+            [pd.date_range(f"{d} 09:30", f"{d} 15:59", freq="min", tz=ZONE) for d in days]
+        )
+    )
     n = len(stamps)
     close = 100 * np.exp(np.cumsum(rng.normal(0, 1e-3, n)))
     spread = close * rng.uniform(1e-4, 5e-4, n)
-    trades = (rng.random(n) > 0.1) | (stamps.hour * 60 + stamps.minute == 570)  # always trade at 09:30
-    bars = pd.DataFrame({"timestamp": stamps, "asset": asset, "has_trade": trades,
-                         "has_bid": True, "has_ask": True, "excluded_interval": False})
+    trades = (rng.random(n) > 0.1) | (
+        stamps.hour * 60 + stamps.minute == 570
+    )  # always trade at 09:30
+    bars = pd.DataFrame(
+        {
+            "timestamp": stamps,
+            "asset": asset,
+            "has_trade": trades,
+            "has_bid": True,
+            "has_ask": True,
+            "excluded_interval": False,
+        }
+    )
     bars["trade_close"] = close
     bars["trade_high"] = close * (1 + rng.uniform(0, 1e-3, n))
     bars["trade_low"] = close * (1 - rng.uniform(0, 1e-3, n))
@@ -80,8 +104,8 @@ def test_rolling_windows_stay_inside_the_session():
     assert np.all(rolling_mean(m, 30)[:, 0] == 1)  # the open sees only itself
     table, _ = build({"A": bars})
     first = table.xs("A").loc[pd.Timestamp("2021-03-02 09:30", tz=ZONE)]
-    assert np.isnan(first["rv_1"])            # no return at the open (no overnight move)
-    assert first["ret_30"] == 0               # return since the session's first price
+    assert np.isnan(first["rv_1"])  # no return at the open (no overnight move)
+    assert first["ret_30"] == 0  # return since the session's first price
 
 
 def test_realized_volatility_matches_definition():
@@ -102,30 +126,49 @@ def test_time_of_day_profile_uses_earlier_sessions_only():
 
 def test_cross_asset_average_excludes_the_target_asset():
     stamp = pd.Timestamp("2021-03-01 10:00", tz=ZONE)
-    table = pd.DataFrame({"asset": ["A", "B", "C", "A", "B"],
-                          "timestamp": [stamp] * 3 + [stamp + pd.Timedelta(minutes=1)] * 2,
-                          "ret_1": [1.0, 2.0, 6.0, 5.0, np.nan]})
+    table = pd.DataFrame(
+        {
+            "asset": ["A", "B", "C", "A", "B"],
+            "timestamp": [stamp] * 3 + [stamp + pd.Timedelta(minutes=1)] * 2,
+            "ret_1": [1.0, 2.0, 6.0, 5.0, np.nan],
+        }
+    )
     loo = leave_one_out_mean(table, "ret_1")
     assert loo[(stamp, "A")] == 4.0 and loo[(stamp, "B")] == 3.5 and loo[(stamp, "C")] == 1.5
     later = stamp + pd.Timedelta(minutes=1)
-    assert np.isnan(loo[(later, "A")])        # no other asset observed
-    assert loo[(later, "B")] == 5.0           # B itself is missing; A is the only other asset
-    assert (later, "C") not in loo.index      # no origin for C at this timestamp
+    assert np.isnan(loo[(later, "A")])  # no other asset observed
+    assert loo[(later, "B")] == 5.0  # B itself is missing; A is the only other asset
+    assert (later, "C") not in loo.index  # no origin for C at this timestamp
     assert len(loo) == len(table)
 
 
 def fold_config(start, end):
-    return {"data": {"timezone": ZONE},
-            "validation": {"fold_boundaries": [[start, end]], "final_test_start": "2021-07-01",
-                           "final_test_end_exclusive": "2021-08-01"}}
+    return {
+        "data": {"timezone": ZONE},
+        "validation": {
+            "fold_boundaries": [[start, end]],
+            "final_test_start": "2021-07-01",
+            "final_test_end_exclusive": "2021-08-01",
+        },
+    }
 
 
 def test_folds_purge_overlapping_targets_and_skip_july():
     # A boundary inside the session shows the purge: the 09:45 origin's
     # 15-minute window reaches 10:00, so it is neither trained on nor scored.
     cfg = fold_config("2021-03-01 10:00", "2021-03-01 11:00")
-    t = pd.Series(pd.to_datetime(["2021-03-01 09:44", "2021-03-01 09:45", "2021-03-01 10:00",
-                                  "2021-03-01 10:44", "2021-03-01 10:45", "2021-07-02 10:00"]).tz_localize(ZONE))
+    t = pd.Series(
+        pd.to_datetime(
+            [
+                "2021-03-01 09:44",
+                "2021-03-01 09:45",
+                "2021-03-01 10:00",
+                "2021-03-01 10:44",
+                "2021-03-01 10:45",
+                "2021-07-02 10:00",
+            ]
+        ).tz_localize(ZONE)
+    )
     (fold,) = expanding_window_folds(t, 15, cfg)
     assert fold.train.tolist() == [True, False, False, False, False, False]
     assert fold.score.tolist() == [False, False, True, True, False, False]
@@ -134,8 +177,11 @@ def test_folds_purge_overlapping_targets_and_skip_july():
 
 
 def test_inner_split_holds_out_the_last_training_month():
-    t = pd.Series(pd.to_datetime(["2021-01-29 15:50", "2021-01-31 23:58", "2021-02-01 09:30",
-                                  "2021-02-26 15:00"]).tz_localize(ZONE))
+    t = pd.Series(
+        pd.to_datetime(
+            ["2021-01-29 15:50", "2021-01-31 23:58", "2021-02-01 09:30", "2021-02-26 15:00"]
+        ).tz_localize(ZONE)
+    )
     inner_train, inner_valid = inner_split(t, np.ones(4, bool), 5)
     assert inner_train.tolist() == [True, False, False, False]  # 23:58 + 5 min ends in February
     assert inner_valid.tolist() == [False, False, True, True]

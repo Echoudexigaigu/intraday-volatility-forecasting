@@ -14,6 +14,7 @@ both from the current preprocessing build. `results/final/LOCK.json` records the
 The build must be the one the frozen files name or have the same content (BUILD_CONTENT.json);
 `--write-build-content` records that content once, from the original build.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -48,8 +49,10 @@ def build_content(build_dir):
         df = pd.read_parquet(f, filters=[("timestamp", "<", DEV_END)])
         assert df.timestamp.max() < DEV_END, "a row from the final period was loaded"
         num = df.select_dtypes(include=["number", "bool"])
-        out[f.stem] = {"rows": len(df),
-                       **{c: round(float(num[c].astype("float64").sum()), 3) for c in num}}
+        out[f.stem] = {
+            "rows": len(df),
+            **{c: round(float(num[c].astype("float64").sum()), 3) for c in num},
+        }
     return out
 
 
@@ -60,10 +63,15 @@ def same_content(build_dir, recorded):
     now = build_content(build_dir)
     if now.keys() != recorded.keys():
         return False
-    return all(now[a].keys() == recorded[a].keys() and now[a]["rows"] == recorded[a]["rows"]
-               and all(abs(now[a][c] - recorded[a][c]) <= 1e-9 * max(1.0, abs(recorded[a][c]))
-                       for c in recorded[a])
-               for a in recorded)
+    return all(
+        now[a].keys() == recorded[a].keys()
+        and now[a]["rows"] == recorded[a]["rows"]
+        and all(
+            abs(now[a][c] - recorded[a][c]) <= 1e-9 * max(1.0, abs(recorded[a][c]))
+            for c in recorded[a]
+        )
+        for a in recorded
+    )
 
 
 def check_frozen_inputs():
@@ -79,21 +87,25 @@ def check_frozen_inputs():
         if frozen["settings_sha256"] != digest:
             sys.exit(f"refused: configs/modeling.yaml changed since h{h}.json was frozen")
         if frozen["build_id"] != build and not (
-                CONTENT.exists() and same_content(
-                    ROOT / "data/processed/builds" / build, json.loads(CONTENT.read_text()))):
-            sys.exit(f"refused: the active build is {build}, h{h}.json was frozen on "
-                     f"{frozen['build_id']}")
+            CONTENT.exists()
+            and same_content(
+                ROOT / "data/processed/builds" / build, json.loads(CONTENT.read_text())
+            )
+        ):
+            sys.exit(
+                f"refused: the active build is {build}, h{h}.json was frozen on "
+                f"{frozen['build_id']}"
+            )
 
 
 def run_horizon(h, fold, final, jobs):
     frozen = json.loads((FROZEN / f"h{h}.json").read_text())
     spec = frozen["spec"]
-    for _name, ctx in ms.fold_contexts(h, frozen["policy"], jobs, include_test=final,
-                                       only=[fold]):
+    for _name, ctx in ms.fold_contexts(h, frozen["policy"], jobs, include_test=final, only=[fold]):
         rows = [ctx.baseline_row()]
         pred = None
         if frozen["choice"] == "model":
-            if spec["model"] == "ensemble":   # frozen in stage 04 (D-025): mean of ridge, XGBoost
+            if spec["model"] == "ensemble":  # frozen in stage 04 (D-025): mean of ridge, XGBoost
                 assert tuple(spec["members"]) == ms.ENSEMBLE_MEMBERS
                 rows.append(ctx.ensemble(spec["strategy"], spec["features"]))
             else:
@@ -108,16 +120,23 @@ def main():
     p.add_argument("--final-test", action="store_true", help="the one final run")
     p.add_argument("--dry-fold", choices=["fold_1", "fold_2", "fold_3", "fold_4"])
     p.add_argument("--jobs", type=int, default=4)
-    p.add_argument("--write-build-content", action="store_true",
-                   help="record the content of the build the frozen files name (done once)")
+    p.add_argument(
+        "--write-build-content",
+        action="store_true",
+        help="record the content of the build the frozen files name (done once)",
+    )
     a = p.parse_args()
     if a.write_build_content:
         build = json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]
         named = json.loads((FROZEN / "h5.json").read_text())["build_id"]
         if build != named:
             sys.exit(f"refused: the active build is {build}, the frozen files name {named}")
-        CONTENT.write_text(json.dumps(build_content(ROOT / "data/processed/builds" / build),
-                                      indent=1, sort_keys=True) + "\n")
+        CONTENT.write_text(
+            json.dumps(
+                build_content(ROOT / "data/processed/builds" / build), indent=1, sort_keys=True
+            )
+            + "\n"
+        )
         print("wrote", CONTENT)
         return
     if a.final_test == bool(a.dry_fold):
@@ -129,8 +148,9 @@ def main():
         sys.exit(f"refused: the final run already happened, see {lock}")
     check_frozen_inputs()  # before the lock: a mismatch must not use up the one run
     out_dir.mkdir(parents=True, exist_ok=True)
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
-                            text=True).stdout.strip()
+    commit = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True
+    ).stdout.strip()
     if final:  # written first, so an interrupted run cannot be silently repeated
         lock.write_text(json.dumps({"commit": commit, "user": os.environ.get("USER")}) + "\n")
     fold = FINAL_FOLD if final else a.dry_fold
@@ -140,9 +160,25 @@ def main():
         frames.append(metrics)
         if pred is not None:
             pred.assign(horizon=h, baseline=ctx.base).to_parquet(
-                out_dir / f"predictions_h{h}.parquet", index=False)
-        print(metrics[["horizon", "model", "strategy", "features", "rmse_log", "r2_vs_base",
-                       "qlike_direct", "spearman"]].round(4).to_string(index=False), flush=True)
+                out_dir / f"predictions_h{h}.parquet", index=False
+            )
+        print(
+            metrics[
+                [
+                    "horizon",
+                    "model",
+                    "strategy",
+                    "features",
+                    "rmse_log",
+                    "r2_vs_base",
+                    "qlike_direct",
+                    "spearman",
+                ]
+            ]
+            .round(4)
+            .to_string(index=False),
+            flush=True,
+        )
     pd.concat(frames).to_csv(out_dir / "metrics.csv", index=False)
     print("wrote", out_dir / "metrics.csv")
 

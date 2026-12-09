@@ -23,6 +23,7 @@ whose held-out error is within one standard error of the best. Neighbouring
 minutes are strongly dependent, so the standard error is computed from daily
 average errors (number of trading days, not number of rows).
 """
+
 import warnings
 
 import numpy as np
@@ -35,24 +36,32 @@ from sklearn.linear_model import ElasticNet, Lasso, enet_path
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-LASSO_ALPHAS = np.logspace(-1, -5, 25)       # largest first: path order
+LASSO_ALPHAS = np.logspace(-1, -5, 25)  # largest first: path order
 ENET_L1_RATIOS = [0.1, 0.5, 0.9]
-RIDGE_ALPHAS = np.logspace(3, -3, 25)        # on the mean-squared-error scale
+RIDGE_ALPHAS = np.logspace(3, -3, 25)  # on the mean-squared-error scale
 RF_PARAMS = dict(n_estimators=100, max_features=1 / 3, min_samples_leaf=50, max_samples=50_000)
 
 
 def preprocessor():
     """Median imputation and standardization, both fitted on training rows."""
-    return Pipeline([("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
-                     ("scale", StandardScaler())])
+    return Pipeline(
+        [
+            ("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
+            ("scale", StandardScaler()),
+        ]
+    )
 
 
 def scores(y, pred, baseline):
     """RMSE and MAE on log volatility, and R^2 relative to the baseline forecast."""
     err = y - pred
     mse, mse_base = np.mean(err**2), np.mean((y - baseline) ** 2)
-    return {"rmse": np.sqrt(mse), "mae": np.mean(np.abs(err)),
-            "r2_vs_baseline": 1 - mse / mse_base, "r2": 1 - mse / np.var(y)}
+    return {
+        "rmse": np.sqrt(mse),
+        "mae": np.mean(np.abs(err)),
+        "r2_vs_baseline": 1 - mse / mse_base,
+        "r2": 1 - mse / np.var(y),
+    }
 
 
 def daily_error(y, preds, days):
@@ -90,6 +99,7 @@ class Standardized:
 
 # ----- penalized regressions -------------------------------------------------
 
+
 def lasso_coefs(data, l1_ratio, alphas):
     """Coefficients along the lasso / elastic-net path (one column per alpha).
 
@@ -103,8 +113,16 @@ def lasso_coefs(data, l1_ratio, alphas):
     """
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
-        _, coefs, _ = enet_path(data.X, data.y, l1_ratio=l1_ratio, alphas=alphas,
-                                precompute=data.gram, Xy=data.xy, max_iter=20_000, tol=1e-6)
+        _, coefs, _ = enet_path(
+            data.X,
+            data.y,
+            l1_ratio=l1_ratio,
+            alphas=alphas,
+            precompute=data.gram,
+            Xy=data.xy,
+            max_iter=20_000,
+            tol=1e-6,
+        )
     return coefs
 
 
@@ -133,12 +151,18 @@ def fit_penalized(kind, full, alpha, l1_ratio=1.0):
     if kind == "ridge":
         return ridge_coefs(full, [alpha])[:, 0]
     model = (Lasso if l1_ratio == 1.0 else ElasticNet)(
-        alpha=alpha, fit_intercept=False, precompute=full.gram, max_iter=20_000, tol=1e-6,
-        **({} if l1_ratio == 1.0 else {"l1_ratio": l1_ratio}))
+        alpha=alpha,
+        fit_intercept=False,
+        precompute=full.gram,
+        max_iter=20_000,
+        tol=1e-6,
+        **({} if l1_ratio == 1.0 else {"l1_ratio": l1_ratio}),
+    )
     return model.fit(full.X, full.y).coef_
 
 
 # ----- forward stepwise ------------------------------------------------------
+
 
 def forward_path(gram, xy):
     """Forward stepwise selection by training RSS, from the Gram matrix X'X.
@@ -166,17 +190,19 @@ def tune_forward(inner, Xv, yv, days_v):
     """Number of forward steps chosen on the held-out month (one-SE rule)."""
     order, betas = forward_path(inner.gram, inner.xy)
     xv = inner.transform(Xv)
-    preds = np.column_stack([inner.y_mean + xv[:, order[:k + 1]] @ b for k, b in enumerate(betas)])
+    preds = np.column_stack([inner.y_mean + xv[:, order[: k + 1]] @ b for k, b in enumerate(betas)])
     mean, se = daily_error(yv, preds, days_v)
     return one_standard_error(mean, se) + 1, mean
 
 
 # ----- random forest ---------------------------------------------------------
 
+
 def random_forest(X, y, seed=42, n_jobs=4, **overrides):
     model = RandomForestRegressor(random_state=seed, n_jobs=n_jobs, **{**RF_PARAMS, **overrides})
-    return Pipeline([("impute", SimpleImputer(strategy="median", keep_empty_features=True)),
-                     ("model", model)]).fit(X, y)
+    return Pipeline(
+        [("impute", SimpleImputer(strategy="median", keep_empty_features=True)), ("model", model)]
+    ).fit(X, y)
 
 
 def cumulative_top(importance, share=0.95):
@@ -187,6 +213,7 @@ def cumulative_top(importance, share=0.95):
 
 
 # ----- one fold --------------------------------------------------------------
+
 
 def run_fold(X, y, baseline, timestamps, fold, horizon, features, inner_split, n_jobs=4, seed=42):
     """Fit every method on the fold's training rows and score its validation month.
@@ -203,15 +230,26 @@ def run_fold(X, y, baseline, timestamps, fold, horizon, features, inner_split, n
     held = (Xtr[inner_va], ytr[inner_va], days_v)
 
     rows, table = [], pd.DataFrame(index=pd.Index(features, name="feature"))
-    tag = {"fold": fold.name, "horizon": horizon, "train_rows": int(tr.sum()),
-           "valid_rows": int(va.sum())}
+    tag = {
+        "fold": fold.name,
+        "horizon": horizon,
+        "train_rows": int(tr.sum()),
+        "valid_rows": int(va.sum()),
+    }
     # Past realized volatility is missing in the first minute of a session;
     # the baseline then predicts the training mean.
     base = np.where(np.isnan(baseline[va]), ytr.mean(), baseline[va])
 
     def record(method, pred, n_features, **extra):
-        rows.append({**tag, "method": method, "n_features": int(n_features),
-                     **scores(yva, pred, base), **extra})
+        rows.append(
+            {
+                **tag,
+                "method": method,
+                "n_features": int(n_features),
+                **scores(yva, pred, base),
+                **extra,
+            }
+        )
 
     def predict(coef):
         return full.y_mean + full.transform(Xva) @ coef
@@ -228,8 +266,10 @@ def run_fold(X, y, baseline, timestamps, fold, horizon, features, inner_split, n
     table["lasso_coef"] = coef
     record("lasso", predict(coef), np.sum(coef != 0), alpha=alpha)
 
-    best = min(((tune_penalty("lasso", inner, *held, l1_ratio=r), r) for r in ENET_L1_RATIOS),
-               key=lambda item: item[0][1])
+    best = min(
+        ((tune_penalty("lasso", inner, *held, l1_ratio=r), r) for r in ENET_L1_RATIOS),
+        key=lambda item: item[0][1],
+    )
     (alpha, _), ratio = best
     coef = fit_penalized("lasso", full, alpha, l1_ratio=ratio)
     table["elastic_net_coef"] = coef
@@ -263,22 +303,32 @@ def run_fold(X, y, baseline, timestamps, fold, horizon, features, inner_split, n
 
 # ----- across folds ----------------------------------------------------------
 
+
 def consensus(tables, groups, min_folds=3, share=0.95):
     """Recommended feature sets per horizon from the per-fold tables.
 
     * linear: nonzero lasso coefficient in at least `min_folds` of the folds;
     * tree: smallest set reaching `share` of the fold-averaged forest importance.
     """
-    summary = (tables.assign(lasso_selected=tables.lasso_coef.ne(0),
-                             enet_selected=tables.elastic_net_coef.ne(0),
-                             abs_ridge=tables.ridge_coef.abs(),
-                             abs_lasso=tables.lasso_coef.abs())
-               .groupby(["horizon", "feature"], sort=False)
-               .agg(lasso_folds=("lasso_selected", "sum"), enet_folds=("enet_selected", "sum"),
-                    forward_folds=("forward_selected", "sum"), forward_rank=("forward_rank", "mean"),
-                    mean_abs_lasso=("abs_lasso", "mean"), mean_abs_ridge=("abs_ridge", "mean"),
-                    rf_importance=("rf_importance", "mean"))
-               .reset_index())
+    summary = (
+        tables.assign(
+            lasso_selected=tables.lasso_coef.ne(0),
+            enet_selected=tables.elastic_net_coef.ne(0),
+            abs_ridge=tables.ridge_coef.abs(),
+            abs_lasso=tables.lasso_coef.abs(),
+        )
+        .groupby(["horizon", "feature"], sort=False)
+        .agg(
+            lasso_folds=("lasso_selected", "sum"),
+            enet_folds=("enet_selected", "sum"),
+            forward_folds=("forward_selected", "sum"),
+            forward_rank=("forward_rank", "mean"),
+            mean_abs_lasso=("abs_lasso", "mean"),
+            mean_abs_ridge=("abs_ridge", "mean"),
+            rf_importance=("rf_importance", "mean"),
+        )
+        .reset_index()
+    )
     summary.insert(2, "group", summary.feature.map(groups))
     summary["linear_set"] = summary.lasso_folds >= min_folds
     summary["tree_set"] = False

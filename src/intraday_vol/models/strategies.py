@@ -1,4 +1,5 @@
 """Train-only median and scaling; asset-aware ID is a separate input."""
+
 import numpy as np
 
 
@@ -10,9 +11,9 @@ class FeatureTransform:
 
     @staticmethod
     def _stats(x):
-        med = x.median().fillna(0.)
+        med = x.median().fillna(0.0)
         filled = x.fillna(med)
-        return med, filled.mean(), filled.std(ddof=0).replace(0., 1.).fillna(1.)
+        return med, filled.mean(), filled.std(ddof=0).replace(0.0, 1.0).fillna(1.0)
 
     def fit(self, x, assets):
         x = x.replace([np.inf, -np.inf], np.nan)
@@ -22,8 +23,9 @@ class FeatureTransform:
         self.asset_stats = {}
         if self.strategy == "pooled_with_asset_id":
             a = np.asarray(assets)
-            self.asset_stats = {name: self._stats(x.iloc[np.flatnonzero(a == name)])
-                                for name in self.ids}
+            self.asset_stats = {
+                name: self._stats(x.iloc[np.flatnonzero(a == name)]) for name in self.ids
+            }
         return self
 
     def transform(self, x, assets):

@@ -7,13 +7,18 @@ def _session_grid(index, cfg, calendar):
     if index.empty:
         raise ValueError("No dated trade bars")
     start, end = index.min().date(), index.max().date()
-    schedule = calendar.schedule.loc[str(start):str(end)]
+    schedule = calendar.schedule.loc[str(start) : str(end)]
     parts = []
     zone = cfg["timezone"]
     for day, session in schedule.iterrows():
         date = day.strftime("%Y-%m-%d")
-        first = max(session["open"].tz_convert(zone), pd.Timestamp(f"{date} {cfg['session_open']}", tz=zone))
-        last = min(session["close"].tz_convert(zone), pd.Timestamp(f"{date} {cfg['session_close']}", tz=zone))
+        first = max(
+            session["open"].tz_convert(zone), pd.Timestamp(f"{date} {cfg['session_open']}", tz=zone)
+        )
+        last = min(
+            session["close"].tz_convert(zone),
+            pd.Timestamp(f"{date} {cfg['session_close']}", tz=zone),
+        )
         if first < last:
             parts.append(pd.date_range(first, last, inclusive="left", freq="min"))
     if not parts:
@@ -48,16 +53,20 @@ def clean_bars(asset, blocks, data_config, calendar=None):
         bars[f"has_{name}"] = grid.isin(block.index)
         part = block.reindex(grid).copy()
         close = part[f"{name}_close"]
-        if name in ("bid","ask"):
+        if name in ("bid", "ask"):
             part[f"{name}_close_raw"] = close.copy()
-        ohlc = [f"{name}_{k}" for k in ("open","high","low","close")]
+        ohlc = [f"{name}_{k}" for k in ("open", "high", "low", "close")]
         high, low = part[f"{name}_high"], part[f"{name}_low"]
         ends = part[[f"{name}_open", f"{name}_close"]]
-        bad = (part[ohlc].le(0).any(axis=1) | high.lt(ends.max(axis=1))
-               | low.gt(ends.min(axis=1)) | high.lt(low))
+        bad = (
+            part[ohlc].le(0).any(axis=1)
+            | high.lt(ends.max(axis=1))
+            | low.gt(ends.min(axis=1))
+            | high.lt(low)
+        )
         part[f"{name}_bad_ohlc"] = bad
         part.loc[bad, ohlc] = np.nan
-        activity = [f"{name}_{k}" for k in ("value","volume","ticks")]
+        activity = [f"{name}_{k}" for k in ("value", "volume", "ticks")]
         negative = part[activity].lt(0)
         q[f"{name}_bad_activity_rows"] = int(negative.any(axis=1).sum())
         q[f"{name}_bad_ohlc_rows"] = int(bad.sum())
@@ -82,7 +91,7 @@ def clean_bars(asset, blocks, data_config, calendar=None):
     if quote_limit < 0:
         raise ValueError("Fill limits must be nonnegative")
     observed_pair = bars.bid_close.notna() & bars.ask_close.notna() & ~raw_cross & ~blocked
-    for side in ("bid","ask"):
+    for side in ("bid", "ask"):
         col = f"{side}_close"
         valid = bars[col].mask(raw_cross | blocked)
         reset = (bars[f"has_{side}"] & valid.isna()) | blocked
@@ -91,7 +100,7 @@ def clean_bars(asset, blocks, data_config, calendar=None):
         bars[col] = last.where(age.le(quote_limit))
     effective_cross = bars.bid_close.gt(bars.ask_close)
     bars["crossed_after_carry"] = effective_cross
-    bars.loc[effective_cross | raw_cross, ["bid_close","ask_close"]] = np.nan
+    bars.loc[effective_cross | raw_cross, ["bid_close", "ask_close"]] = np.nan
     # Raw trade OHLC stays observed-only. price_for_limited_rv explicitly marks the proxy.
     real_price = bars.trade_close.mask(blocked)
     last, age = _last_observation(real_price, blocked | (bars.has_trade & real_price.isna()), days)
@@ -102,10 +111,17 @@ def clean_bars(asset, blocks, data_config, calendar=None):
     bars["trade_price_carried"] = eligible
     bars["price_for_limited_rv"] = real_price.fillna(last.where(eligible))
     bars.insert(0, "asset", asset)
-    q.update(first_date=days.min().date(), last_date=days.max().date(), scheduled_minutes=len(bars),
-             trade_minutes=int(bars.has_trade.sum()), missing_scheduled_minutes=int((~bars.has_trade).sum()),
-             missing_bid_close=int((bars.has_trade & bars.bid_close_raw.isna()).sum()),
-             missing_ask_close=int((bars.has_trade & bars.ask_close_raw.isna()).sum()),
-             crossed_quotes=int((raw_cross & bars.has_trade).sum()), all_raw_crossed=int(raw_cross.sum()),
-             crossed_after_carry=int(effective_cross.sum()), carried_trade_minutes=int(eligible.sum()))
+    q.update(
+        first_date=days.min().date(),
+        last_date=days.max().date(),
+        scheduled_minutes=len(bars),
+        trade_minutes=int(bars.has_trade.sum()),
+        missing_scheduled_minutes=int((~bars.has_trade).sum()),
+        missing_bid_close=int((bars.has_trade & bars.bid_close_raw.isna()).sum()),
+        missing_ask_close=int((bars.has_trade & bars.ask_close_raw.isna()).sum()),
+        crossed_quotes=int((raw_cross & bars.has_trade).sum()),
+        all_raw_crossed=int(raw_cross.sum()),
+        crossed_after_carry=int(effective_cross.sum()),
+        carried_trade_minutes=int(eligible.sum()),
+    )
     return bars.reset_index(), q

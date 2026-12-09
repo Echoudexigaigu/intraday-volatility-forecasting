@@ -9,6 +9,7 @@
 Each task writes one CSV in data/processed/stage02/ and is skipped when it exists, so a stopped
 run resumes. Folds 1 to 4 only: `fold_contexts` never asks for the final fold.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -53,8 +54,16 @@ def task_grid(h, fold, jobs, policy, models, strategies):
         for mode in ["nested", "all"]:
             for strategy in strategies:
                 rows.append(ctx.candidate(kind, strategy, mode))
-                log("grid", h, fold, kind, mode, strategy, f"rmse {rows[-1]['rmse_log']:.4f}",
-                    f"{rows[-1]['runtime_seconds']:.0f}s")
+                log(
+                    "grid",
+                    h,
+                    fold,
+                    kind,
+                    mode,
+                    strategy,
+                    f"rmse {rows[-1]['rmse_log']:.4f}",
+                    f"{rows[-1]['runtime_seconds']:.0f}s",
+                )
         rows.append(ctx.candidate(kind, "pooled", "consensus", consensus=consensus))
     return pd.DataFrame(rows).assign(horizon=h, fold=fold, policy=policy)
 
@@ -110,16 +119,28 @@ def main():
         tasks = [(f"h{h}_{f}", task_policy, (h, f, a.threads)) for h, f in cells]
     else:
         import json
-        policy = a.policy or json.loads((ms.ROOT / "validation_part" / "reports"
-                                         / "02-policy-choice.json").read_text())["policy"]
+
+        policy = (
+            a.policy
+            or json.loads(
+                (ms.ROOT / "validation_part" / "reports" / "02-policy-choice.json").read_text()
+            )["policy"]
+        )
         if a.stage == "grid":
-            tasks = [(f"h{h}_{f}", task_grid, (h, f, a.threads, policy, a.models, a.strategies))
-                     for h, f in cells]
+            tasks = [
+                (f"h{h}_{f}", task_grid, (h, f, a.threads, policy, a.models, a.strategies))
+                for h, f in cells
+            ]
         else:
-            frozen = {h: json.loads((ms.ROOT / "validation_part" / "frozen" / f"h{h}.json")
-                                    .read_text())["spec"] for h in a.horizons}
-            tasks = [(f"h{h}_{f}", task_quotes, (h, f, a.threads, policy, frozen[h]))
-                     for h, f in cells]
+            frozen = {
+                h: json.loads((ms.ROOT / "validation_part" / "frozen" / f"h{h}.json").read_text())[
+                    "spec"
+                ]
+                for h in a.horizons
+            }
+            tasks = [
+                (f"h{h}_{f}", task_quotes, (h, f, a.threads, policy, frozen[h])) for h, f in cells
+            ]
     run_tasks(a.stage, tasks, a.threads, a.workers)
 
 

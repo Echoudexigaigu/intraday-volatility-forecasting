@@ -11,6 +11,7 @@ window: (bid - ask) / (bid + ask), for quoted volume and for the number of
 quote updates (ticks). It lies in [-1, 1] and is missing when neither side has
 activity in the window.
 """
+
 import numpy as np
 
 from intraday_vol.features.activity import activity_matrix, day_observed
@@ -54,8 +55,11 @@ def liquidity_features(bars, panel, cfg):
 
     # Bid-versus-ask activity imbalance and total quote activity.
     observed = day_observed(bars, panel)
-    side = {(s, k): activity_matrix(bars, panel, f"{s}_{k}", observed)
-            for s in ("bid", "ask") for k in ("volume", "ticks")}
+    side = {
+        (s, k): activity_matrix(bars, panel, f"{s}_{k}", observed)
+        for s in ("bid", "ask")
+        for k in ("volume", "ticks")
+    }
     for w in [1, *cfg["rolling_windows"]]:
         for k in ("volume", "ticks"):
             b, a = rolling_sum(side["bid", k], w), rolling_sum(side["ask", k], w)

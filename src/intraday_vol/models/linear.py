@@ -1,4 +1,5 @@
 """Regularized linear models; penalties are on a per-sample loss scale."""
+
 import numpy as np
 from sklearn.linear_model import Lasso, Ridge
 
@@ -14,6 +15,7 @@ def make_linear(kind, alpha, n):
 def choose_one_se(losses, days):
     """Candidates ordered strongest regularization first; SE over trading days."""
     import pandas as pd
+
     daily = pd.DataFrame(np.column_stack(losses)).groupby(np.asarray(days)).mean()
     mean = daily.mean().to_numpy()
     se = daily.sem().fillna(0).to_numpy()

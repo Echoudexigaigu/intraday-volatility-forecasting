@@ -10,6 +10,7 @@ computed from the minutes available so far. Realized volatility is then
 rescaled to a w-minute window (multiplied by w / available), so values early
 in the day are comparable with later ones.
 """
+
 import numpy as np
 
 from intraday_vol.features.panel import (
@@ -53,8 +54,12 @@ def price_features(bars, panel, cfg):
     # High-low ranges and distance from recent highs/lows. A minute without
     # trades contributes its carried price as both its high and its low.
     price = np.exp(logp)
-    high = np.where(np.isnan(panel.matrix(bars["trade_high"])), price, panel.matrix(bars["trade_high"]))
-    low = np.where(np.isnan(panel.matrix(bars["trade_low"])), price, panel.matrix(bars["trade_low"]))
+    high = np.where(
+        np.isnan(panel.matrix(bars["trade_high"])), price, panel.matrix(bars["trade_high"])
+    )
+    low = np.where(
+        np.isnan(panel.matrix(bars["trade_low"])), price, panel.matrix(bars["trade_low"])
+    )
     for w in [1, *cfg["rolling_windows"]]:
         top, bottom = np.log(rolling_max(high, w)), np.log(rolling_min(low, w))
         out[f"hl_range_{w}"] = np.log(top - bottom + floor)

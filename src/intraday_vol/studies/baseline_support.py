@@ -54,10 +54,17 @@ def main():
             parts["baseline fall-back"].append(score(pred, column, fb))
         for name, vals in parts.items():
             base, model, r2 = np.mean(vals, axis=0)
-            rows.append({"horizon": h, "model": column, "rows": name,
-                         "fallback_share": round(float(np.mean(shares)), 3),
-                         "rmse_baseline": round(base, 4), "rmse_model": round(model, 4),
-                         "r2_vs_baseline": round(r2, 3)})
+            rows.append(
+                {
+                    "horizon": h,
+                    "model": column,
+                    "rows": name,
+                    "fallback_share": round(float(np.mean(shares)), 3),
+                    "rmse_baseline": round(base, 4),
+                    "rmse_model": round(model, 4),
+                    "r2_vs_baseline": round(r2, 3),
+                }
+            )
     out = pd.DataFrame(rows)
     out.to_csv(REPORTS / "06-baseline-support.csv", index=False)
     print(out.to_string(index=False))

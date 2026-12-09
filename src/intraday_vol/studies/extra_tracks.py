@@ -2,7 +2,7 @@
 
 Two tracks built beside the team's code, never inside it (D-026):
 
-* Track 1 reuses the training owner's `CrossAssetMF` (`src/intraday_vol/studies/extra_experiments.py`, imported and not
+* Track 1 reuses the training owner's `CrossAssetMF` (`studies/extra_experiments.py`, imported, not
   edited). His notebook applies it to one fold and one horizon with ridge, on a feature table that
   reaches July; here it fills the development panel of every fold, with loadings fitted on the
   timestamps before the fold's scored period, and the frozen pipeline is refitted on top.
@@ -13,6 +13,7 @@ Two tracks built beside the team's code, never inside it (D-026):
 Nothing here reads a row of July: the panels come from `model_study.load_panel` and the bars from
 `model_study._bars`, both cut before the final period.
 """
+
 from __future__ import annotations
 
 import time
@@ -32,11 +33,18 @@ SESSION_MINUTES = 390
 
 # ----- track 1: matrix-factorization imputation ---------------------------------------------
 
-MF_PREFIXES = ("rv_", "spread_mean_", "spread_std_")   # the training owner's candidate features
-MF_MISSING_RANGE = (0.001, 0.5)                        # ... and his missing-share window
-MF_RANK = 3                                            # his default
-FLAG_COLUMNS = ["asset", "timestamp", "has_trade", "trade_close", "has_bid", "has_ask",
-                "excluded_interval"]
+MF_PREFIXES = ("rv_", "spread_mean_", "spread_std_")  # the training owner's candidate features
+MF_MISSING_RANGE = (0.001, 0.5)  # ... and his missing-share window
+MF_RANK = 3  # his default
+FLAG_COLUMNS = [
+    "asset",
+    "timestamp",
+    "has_trade",
+    "trade_close",
+    "has_bid",
+    "has_ask",
+    "excluded_interval",
+]
 
 
 def minute_of_day(timestamp):
@@ -66,9 +74,12 @@ def eligibility(f, feature):
     `f` is `with_flags(table, flags)`."""
     tail = feature.rsplit("_", 1)[-1]
     lag = int(tail) if tail.isdigit() else 0
-    ok = (f.has_trade.fillna(False).astype(bool) & f.trade_close.gt(0)
-          & ~f.excluded_interval.fillna(True).astype(bool)
-          & (minute_of_day(f.timestamp) >= OPEN_MINUTE + lag))
+    ok = (
+        f.has_trade.fillna(False).astype(bool)
+        & f.trade_close.gt(0)
+        & ~f.excluded_interval.fillna(True).astype(bool)
+        & (minute_of_day(f.timestamp) >= OPEN_MINUTE + lag)
+    )
     if feature.startswith("spread_"):
         ok &= f.has_bid.fillna(False).astype(bool) | f.has_ask.fillna(False).astype(bool)
     return ok.to_numpy()
@@ -93,14 +104,18 @@ def mf_fill(table, flags, features, fit_before, until, rank=MF_RANK, seed=42):
         fit_rows = wide.index < fit_before
         mf = CrossAssetMF(rank=rank, seed=seed).fit(wide.loc[fit_rows])
         filled = mf.transform(wide)
-        ok = (grid.assign(ok=eligibility(merged, c))
-              .pivot(index="timestamp", columns="asset", values="ok")
-              .reindex(index=wide.index, columns=wide.columns).fillna(False).astype(bool))
+        ok = (
+            grid.assign(ok=eligibility(merged, c))
+            .pivot(index="timestamp", columns="asset", values="ok")
+            .reindex(index=wide.index, columns=wide.columns)
+            .fillna(False)
+            .astype(bool)
+        )
         # his transform returns 0 (the centre of an all-NaN column) for an asset with no training
         # history: such an asset is never filled (COIN in the folds before its first month)
         seen = wide.loc[fit_rows].notna().any()
         ok = ok & seen.reindex(wide.columns).fillna(False).to_numpy()[None, :]
-        filled = filled.where(ok & wide.isna())          # a value only where one is missing
+        filled = filled.where(ok & wide.isna())  # a value only where one is missing
         stacked = filled.stack(future_stack=True)
         keys = pd.MultiIndex.from_frame(grid[["timestamp", "asset"]])
         out[c] = stacked.reindex(keys).to_numpy()
@@ -134,32 +149,46 @@ def reconstruction(table, flags, features, fit_before, until, rank=MF_RANK, shar
     rng = np.random.default_rng(seed)
     rows = []
     for c in features:
-        wide = (grid.assign(v=grid[c].replace([np.inf, -np.inf], np.nan))
-                .pivot(index="timestamp", columns="asset", values="v"))
+        wide = grid.assign(v=grid[c].replace([np.inf, -np.inf], np.nan)).pivot(
+            index="timestamp", columns="asset", values="v"
+        )
         fit = wide.loc[wide.index < fit_before]
         mf = CrossAssetMF(rank=rank, seed=seed).fit(fit)
         scored = wide.loc[wide.index >= fit_before]
-        ok = (grid.assign(ok=eligibility(merged, c))
-              .pivot(index="timestamp", columns="asset", values="ok")
-              .reindex(index=scored.index, columns=mf.assets).fillna(False).astype(bool))
+        ok = (
+            grid.assign(ok=eligibility(merged, c))
+            .pivot(index="timestamp", columns="asset", values="ok")
+            .reindex(index=scored.index, columns=mf.assets)
+            .fillna(False)
+            .astype(bool)
+        )
         raw = scored.reindex(columns=mf.assets).to_numpy(float)
         seen = fit.notna().any().reindex(mf.assets).fillna(False).to_numpy()
         hide = np.isfinite(raw) & ok.to_numpy() & seen[None, :] & (rng.random(raw.shape) < share)
         hidden = pd.DataFrame(np.where(hide, np.nan, raw), index=scored.index, columns=mf.assets)
         rebuilt = mf.transform(hidden).to_numpy()
         i, j = np.nonzero(hide)
-        pooled = float(np.nanmedian(fit.to_numpy(float)))   # what the pipeline's median uses
-        rows.append(pd.DataFrame({"feature": c, "asset": np.asarray(mf.assets)[j],
-                                  "truth": raw[i, j], "mf": rebuilt[i, j],
-                                  "asset_median": mf.center[j], "pooled_median": pooled}))
+        pooled = float(np.nanmedian(fit.to_numpy(float)))  # what the pipeline's median uses
+        rows.append(
+            pd.DataFrame(
+                {
+                    "feature": c,
+                    "asset": np.asarray(mf.assets)[j],
+                    "truth": raw[i, j],
+                    "mf": rebuilt[i, j],
+                    "asset_median": mf.center[j],
+                    "pooled_median": pooled,
+                }
+            )
+        )
     return pd.concat(rows, ignore_index=True)
 
 
 # ----- track 2: time-of-day profile ---------------------------------------------------------
 
-BIN_MINUTES = 5          # origin minutes per profile bin (78 bins over the session)
-SHRINK = 50.0            # pseudo-observations pulling an asset's bin mean to the pooled shape
-VOL_PREFIXES = ("rv_", "hl_range_", "xa_rv_")   # the log-scale volatility features
+BIN_MINUTES = 5  # origin minutes per profile bin (78 bins over the session)
+SHRINK = 50.0  # pseudo-observations pulling an asset's bin mean to the pooled shape
+VOL_PREFIXES = ("rv_", "hl_range_", "xa_rv_")  # the log-scale volatility features
 N_BINS = SESSION_MINUTES // BIN_MINUTES
 
 
@@ -181,8 +210,9 @@ def fit_profile(asset, bins, values, shrink=SHRINK):
     and an asset with few rows in a bin gets the pooled shape. Returns {asset: array of N_BINS}
     and the pooled shape (used for an asset absent from the training rows).
     """
-    df = pd.DataFrame({"asset": np.asarray(asset), "bin": np.asarray(bins),
-                       "v": np.asarray(values, float)})
+    df = pd.DataFrame(
+        {"asset": np.asarray(asset), "bin": np.asarray(bins), "v": np.asarray(values, float)}
+    )
     df = df[np.isfinite(df.v)]
     df["r"] = df.v - df.groupby("asset").v.transform("mean")
     pooled = df.groupby("bin").r.mean().reindex(range(N_BINS)).fillna(0.0).to_numpy()
@@ -228,6 +258,7 @@ def adjust(train, score, columns):
 
 # ----- the frozen model on a modified panel -------------------------------------------------
 
+
 def frozen_members(horizon):
     """Models of the frozen configuration: XGBoost at H = 5, ridge and XGBoost (mean) at 15, 30."""
     return ("xgboost",) if horizon == 5 else ms.ENSEMBLE_MEMBERS
@@ -240,8 +271,9 @@ def fit_members(ctx, cols, horizon):
     preds, chosen = {}, {}
     for kind in frozen_members(horizon):
         params, _ = ctx.tuned(kind, cols)
-        result, _ = strategy_predictions(ctx.train, ctx.score, cols, "pooled", kind, horizon,
-                                         ctx.settings, params)
+        result, _ = strategy_predictions(
+            ctx.train, ctx.score, cols, "pooled", kind, horizon, ctx.settings, params
+        )
         preds[kind] = result.pred.to_numpy()
         chosen[kind] = params
     return preds, chosen
