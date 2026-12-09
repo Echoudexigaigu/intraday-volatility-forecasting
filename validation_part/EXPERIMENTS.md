@@ -42,3 +42,15 @@ before the final split only, by parquet filter; D-015). Raw data is read once, b
 | X-024 | Review round 1 (three fresh contexts) on `d2495b9` | No blocker. One major (wording about what PDF §3 says of quiet minutes) and test gaps; fixed in `7e76faf`, `4cfe5da`, `973cbe9`. NFLX starts 2021-02-01 (first raw row is `#NAME?`): P3 corrected. |
 | X-025 | `bash validation_part/check.sh` after round 1 fixes (commit `4cfe5da`); the first attempt failed lint on a docstring line (my chained command committed anyway; fixed in the next commit) | Lint clean, **323 passed** in 15 s (20 + 25 + 61 + 217), "check passed". |
 | X-026 | Review round 2 (methodology, fresh context) on `973cbe9`; `check.sh` 323 passed | No blocker. One major: tuning is pooled, so the "tunable assets" count measures per-asset early stopping and calibration support; D-012 and the report reworded. Minors in `STATUS.md`. Same commit also shrank the rules, reports and proposals (new bar: CLAUDE.md). |
+
+## Stage 02 (branch `val/02-model-selection`; rows 2021-01-04 to 2021-06-30 only)
+
+| ID | What | Result |
+|---|---|---|
+| X-027 | Timing probe on fold 2, H = 15 (4 candidates), working tree before commit `bc59374` | 2 to 32 s per candidate; the full grid fits the time box, no cut (D-019 not triggered). I saw four RMSE values here before the policy probe; none was used. |
+| X-028 | `run_study.py policy` (D-017), working tree identical to `bc59374` apart from import order, 6 min | Mean `rmse_log_reference` over 12 cells: keep 1e-8 0.33499, keep 1e-6 0.33503, keep 1e-5 0.33467, keep 1e-4 0.33426, drop 0.33396. Tied with the best: drop and keep 1e-4; the default is not tied, so the rule gives **drop** (`reports/02-policy.csv`). Zero-RV rows: 719 at H = 5 (0.12 %), none at H = 15 and 30. Provenance: the run used the working tree, not a committed script version (`02-policy-choice.json` names the rules commit `1738579`); the code is `bc59374`. Ridge probe only. |
+| X-029 | `run_study.py grid` at `bc59374`, 12 tasks, 5 workers x 2 threads, 34 min | 19 candidates and the consensus rows per (horizon, fold); `reports/02-fold-metrics.csv`. No failure. |
+| X-030 | `report_study.py select`, `tables`, `inflation` at `bc093fa` | Rule D-016 picks xgboost, pooled, all features at H = 5, 15, 30 (mean fold RMSE 0.4847, 0.2690, 0.2287 against baseline 0.6561, 0.3750, 0.3394; 4 of 4 folds below the baseline). Consensus against nested selection: differences within 0.5 % of RMSE, both signs (`reports/02-inflation*.csv`). |
+| X-031 | `run_study.py quotes` (5 min) then `report_study.py quotes` | Dropping the quote features raises RMSE by 0.0008, 0.0025, 0.0028 (H = 5, 15, 30), better with quotes in 3 of 4 folds each (`reports/02-quotes*.csv`). |
+| X-032 | `final_run.py --dry-fold fold_4`, development rows, 3.5 min | Same code path as the final run on a development fold; RMSE equals the grid's fold 4 to the last digit (max difference 0.0). The final-period branch itself is not run (July is not read). |
+| X-033 | `bash validation_part/check.sh` | Lint clean, **330 passed** (323 + 7 new in `tests/test_model_study.py`). |

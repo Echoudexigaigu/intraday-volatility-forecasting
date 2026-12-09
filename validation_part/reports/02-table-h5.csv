@@ -1,0 +1,21 @@
+horizon,config,metric,fold_1,fold_2,fold_3,fold_4,mean,sd
+5,historical volatility,RMSE (log RV),0.60925,0.66405,0.65415,0.6969,0.65609,0.03618
+5,historical volatility,MAE (log RV),0.437,0.45462,0.45619,0.47124,0.45476,0.01401
+5,historical volatility,R2 vs baseline,0.0,0.0,0.0,0.0,0.0,0.0
+5,historical volatility,QLIKE,-10.43251,-11.33086,-10.96146,-11.4428,-11.04191,0.45535
+5,historical volatility,Rank correlation,0.65273,0.60452,0.65348,0.61181,0.63063,0.02612
+5,"**frozen** xgboost, pooled, all features",RMSE (log RV),0.44707,0.49228,0.48489,0.51464,0.48472,0.02811
+5,"**frozen** xgboost, pooled, all features",MAE (log RV),0.31929,0.33156,0.32915,0.34026,0.33006,0.00862
+5,"**frozen** xgboost, pooled, all features",R2 vs baseline,0.46153,0.45044,0.45054,0.45466,0.45429,0.00521
+5,"**frozen** xgboost, pooled, all features",QLIKE,-10.99074,-11.80781,-11.51622,-11.96671,-11.57037,0.42909
+5,"**frozen** xgboost, pooled, all features",Rank correlation,0.79328,0.75192,0.79519,0.76144,0.77546,0.02204
+5,"ridge, per_asset, all features",RMSE (log RV),0.45052,0.4954,0.4898,0.51714,0.48821,0.02776
+5,"ridge, per_asset, all features",MAE (log RV),0.32233,0.33386,0.33419,0.34283,0.3333,0.00841
+5,"ridge, per_asset, all features",R2 vs baseline,0.45318,0.44345,0.43936,0.44936,0.44634,0.00613
+5,"ridge, per_asset, all features",QLIKE,-10.98341,-11.8072,-11.49394,-11.9549,-11.55986,0.42968
+5,"ridge, per_asset, all features",Rank correlation,0.7895,0.74912,0.78952,0.75679,0.77123,0.02133
+5,"lasso, per_asset, all features",RMSE (log RV),0.45292,0.4958,0.48844,0.51791,0.48877,0.02698
+5,"lasso, per_asset, all features",MAE (log RV),0.3234,0.33391,0.33241,0.34321,0.33323,0.00811
+5,"lasso, per_asset, all features",R2 vs baseline,0.44733,0.44256,0.44247,0.44771,0.44502,0.0029
+5,"lasso, per_asset, all features",QLIKE,-10.96965,-11.8065,-11.50278,-11.95649,-11.55886,0.4358
+5,"lasso, per_asset, all features",Rank correlation,0.7866,0.74925,0.79055,0.75632,0.77068,0.02093

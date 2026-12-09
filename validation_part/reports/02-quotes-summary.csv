@@ -1,0 +1,4 @@
+horizon,rmse_trade_plus_quote,rmse_trade_only,cost,cost_sd,folds_quotes_help
+5,0.48472,0.48551,0.00079,0.00206,3
+15,0.26899,0.27147,0.00248,0.00354,3
+30,0.22875,0.23158,0.00283,0.00696,3

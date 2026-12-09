@@ -116,3 +116,63 @@ The build holds rows after June (the team's code builds the whole raw history).
 `verify_protocol.py` reads the strict labels and bar keys with a parquet filter that keeps only
 rows before the final-split start and asserts that none got through. The fold table's final-split
 row is built from development rows only; its scored side is not computed.
+
+## D-016 (stage 02) Selection rule, written before any result was read
+Candidates per horizon H: the historical-volatility baseline, and model (ridge, lasso, xgboost) x
+strategy (pooled, pooled_with_asset_id, per_asset) x features (nested-selected, all): 18 models.
+The team's consensus feature set is never a candidate (it uses later folds); it appears only in the
+inflation table. Scored on folds 1 to 4 of `protocol.py`, common support (R7), pooled over assets.
+- Criterion: fold RMSE on log-RV, `sqrt(mean((log(rv + eps) - pred)^2))`, with the policy of D-017;
+  QLIKE (the `direct` variance forecast of `src.metrics`) is reported beside it, not ranked on.
+- Gate: a model is eligible only if its mean fold RMSE is below the baseline's and it is below the
+  baseline in at least 3 of 4 folds. If none is eligible the frozen configuration is the baseline.
+- Best: the eligible model with the lowest mean fold RMSE. Noise: for each model, the 4 paired
+  fold differences d_k against the best, SE = sd(d) / 2. The model is tied with the best if
+  mean(d) <= SE (one-standard-error rule across folds).
+- Among tied models the simplest wins, by this order: linear before xgboost; fewer fitted models
+  (pooled, then pooled_with_asset_id, then per_asset); nested-selected before all features; lasso
+  before ridge; then the lowest mean RMSE.
+Alternatives: rank by QLIKE (hard to read, dominated by quiet minutes); one rule per metric (no
+single answer); tie width of two SE (always ties everything with 4 folds). Four folds make the SE
+itself rough; the rule is a convention, stated so it cannot be tuned after the fact.
+
+## D-017 (stage 02) Zero-RV and epsilon policy, chosen on the folds
+Policies for training rows: keep zero-RV rows with y = log(rv + eps) for eps in 1e-8 (the team's
+default), 1e-6, 1e-5, 1e-4; or drop them from training (scoring eps 1e-6). Probe model: pooled
+ridge, all features, tuned inside each fold, folds 1 to 4, H = 5, 15, 30. Yardstick that does not
+depend on the policy: `rmse_log_reference` of `src.metrics` (log(rv + 1e-6) against the forecast
+mapped back to RV), on all scored rows including zeros. Best = lowest mean over the 12
+(fold, horizon) cells; policies within one SE of paired differences (sd / sqrt(12)) tie, and a tie
+goes to the team's default. The chosen policy applies to selection, tuning, fitting and scoring
+everywhere in the stage. Alternatives: drop zeros from scoring too (hides the rows the target
+definition keeps); choose eps on the final models (the tuning would then depend on the test).
+
+## D-018 (stage 02) Nested feature selection, and what trade-only means
+Inside each outer fold and horizon, on its training rows only: linear set = nonzero lasso
+coefficients (penalty by the one-SE rule on the protocol's inner split, as in
+`src.features.selection`); tree set = the random-forest features covering 95 % of importance (same
+settings). One fit per fold replaces the team's "3 of 4 folds" consensus, which cannot be nested;
+it is noisier, which counts against the nested scheme in the inflation table. Trade-only = every
+feature except the `liquidity` group (spread, midpoint returns, quote imbalance and counts, which
+are the only quote-derived ones, FEATURE_ENGINEERING.md 4.1 to 4.4); trade-plus-quote = all.
+Selection inside the fold is redone on the restricted pool for the trade-only comparison.
+
+## D-019 (stage 02) Compute cuts, if any, are logged where they happen
+The full grid is run first on a timing probe. If its projection exceeds 90 minutes, cuts follow
+this order and each is written in EXPERIMENTS.md: xgboost per_asset, then xgboost
+pooled_with_asset_id, then a 25 % subsample of the training rows for the xgboost tuning search.
+
+## D-020 (stage 02) What the frozen file freezes
+`validation_part/frozen/h{5,15,30}.json`: model, strategy, feature mode, the policy, the SHA-256 of
+`configs/modeling.yaml` (tuning grids, seed, epsilon fields), the build id and the commit of the
+code that applied the rule. Not frozen: fitted parameters, the selected feature subset and the
+penalties. Why: every development fold re-tunes inside its training rows, and the final run is one
+more fold with a longer training window; freezing numbers fitted on development rows would be
+a different, weaker protocol. `final_run.py` runs exactly this. Alternative: freeze fitted models
+(rejected: they would be trained on less data than a July refit allows).
+
+## D-021 (stage 02) Outcomes of D-016 and D-017
+D-017 chose "drop zero-RV rows from training, epsilon 1e-6": the default (keep, 1e-8) was not tied
+with the best. Zero-RV labels exist only at H = 5 (719 rows), so the policy matters little (X-028).
+D-016 chose XGBoost, pooled, all features at every horizon; no other candidate was tied with it, so
+the tie order (simpler first) never decided (X-030).

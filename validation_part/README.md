@@ -11,10 +11,14 @@ or Claude Code configuration is here; classmates' files are never edited.
 | `PROPOSALS.md` | Suggestions for classmates, grouped by owner, ranked |
 | `reports/NN-<slug>.md` | One report per stage |
 | `check.sh` | The one check command: lint + all tests, no data needed |
-| `mutation_check.py` | Breaks the guarded behaviour in temporary copies and shows the tests fail |
 | `protocol.py` | The validation protocol (PDF section 6): folds, inner split, audit, coverage rule, fingerprint |
 | `verify_protocol.py` | Runs the protocol on the active build (rows before the final split only) and writes the report tables |
 | `build_preprocessing.py` | Regenerates the preprocessing build from notebook 02's own cells, notebook untouched |
+| `model_study.py` | Stage 02 library: the team's models through the protocol, zero-RV policy, nested feature selection, selection rule |
+| `run_study.py` | Stage 02 runs (policy probe, model grid, quote comparison); one CSV per task in `data/processed/stage02/` |
+| `report_study.py` | Stage 02 tables, figures and frozen files, from those CSVs |
+| `final_run.py` | Runs the frozen configurations once on the final period (`--dry-fold` tests the path on a development fold) |
+| `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
 | `ruff.toml` | Lint settings for the files this part adds |
 
 Other places: `CLAUDE.md` (rules and workflow), `tests/test_validation_protocol.py`,
@@ -39,7 +43,6 @@ pytest 9.2.0.
 
 ```bash
 bash validation_part/check.sh                       # lint + all tests (about 15 s, no data)
-.venv/bin/python validation_part/mutation_check.py M73 M74  # optional, slow: 93 mutants in all; pass ids to run some
 .venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
 .venv/bin/python validation_part/verify_protocol.py      # protocol on the build, writes reports/01-*.csv
 ```

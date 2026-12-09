@@ -30,7 +30,11 @@ first final run and refuse a second one and every development option.
 
 **M2 [major] Zero RV and epsilon.** Selection drops zero-RV rows (`configs/experiment.yaml:35`);
 modelling keeps them with `y = log(1e-8) = -18.4`, epsilon provisional (`configs/modeling.yaml:1-2`,
-`MODELING.md:33`). The pilot described there is not run. I will measure it in a later stage.
+`MODELING.md:33`). The pilot described there is not run. **Measured (stage 02, D-017):** zero-RV
+labels are rare (719 rows at H = 5, 0.12 %; none at H = 15 and 30), and dropping them from training
+with epsilon 1e-6 for scoring is best on a policy-free yardstick, tied with keeping them at 1e-4;
+the team's 1e-8 is not tied. The gain is 0.001 on an RMSE of 0.335, so the choice is minor.
+Suggested: set `epsilon: 1.0e-6` and drop zero-RV rows from training in `run_regression.py`.
 
 **M3 [major] Two inner splits.** `src/validation.py:50` holds out the last calendar month (feature
 selection); `src/train.py:10` the last 20 % of trading days (tuning, early stopping, calibration).
@@ -50,12 +54,18 @@ no outputs and no result files are committed; commit compact result tables.
 
 ## Features owner (Can)
 
-**F1 [major] The selected feature lists are not nested inside the folds**, and selection uses the
+**F1 [minor, was major] The selected feature lists are not nested inside the folds**, and selection uses the
 calendar-month inner split. `configs/selected_features.yaml` comes from `consensus`
 (`src/features/selection.py:266`): a feature stays if the lasso keeps it in 3 of the 4 folds, so
 later folds' training windows contain earlier folds' validation months, and rolling windows were
-chosen on March to June. "Selected" scores on folds 1 to 4 are optimistic; July is unaffected.
-Suggested: select inside each outer fold. I will measure the optimism in a later stage.
+chosen on March to June. Suggested: select inside each outer fold
+(`validation_part/model_study.py:nested_select` does it with the same lasso and forest steps).
+**Measured (stage 02, `reports/02-inflation-summary.csv`):** on the same folds, pooled strategy,
+the team's consensus lists score within 0.5 % of RMSE of nested lists, with both signs (consensus
+better in 3 of 9 horizon-model cells, worse in 6), and no larger gap in the early folds. So the
+optimism is not detectable at this sample size; the change is hygiene, not a correction of a
+visible bias, so the severity is minor. Not tested: the rolling-window choice. Nested selection is
+one lasso fit per fold, noisier than a 3-of-4 consensus.
 
 **F2 [major]** Zero-RV handling differs between selection and modelling (M2). **F3 [minor]**
 `FEATURE_ENGINEERING.md:59` treats a minute without a trade as zero activity; `START_HERE.md:44-45`
