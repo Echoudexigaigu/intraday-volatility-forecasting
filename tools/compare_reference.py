@@ -112,6 +112,30 @@ def check_dry_run(spec: dict) -> str | None:
     return "; ".join(problems) or None
 
 
+GRID_IGNORE = {"runtime_seconds", "tune_seconds"}
+
+
+def check_grid(spec: dict, work: str) -> str | None:
+    """A grid rerun (written to `work`) equals the stored grid, cell by cell, apart from timings."""
+    reference, rerun = ROOT / spec["reference_dir"], ROOT / work
+    names = sorted(p.name for p in reference.glob(spec["pattern"]))
+    if not names:
+        return f"no stored grid files in {reference}"
+    problems = []
+    for name in names:
+        if not (rerun / name).exists():
+            problems.append(f"{name}: not rerun")
+            continue
+        old = pd.read_csv(reference / name).drop(columns=GRID_IGNORE, errors="ignore")
+        new = pd.read_csv(rerun / name).drop(columns=GRID_IGNORE, errors="ignore")
+        try:
+            pd.testing.assert_frame_equal(old, new, rtol=DRY_RTOL, atol=0)
+        except AssertionError as error:
+            problems.append(f"{name}: {str(error).splitlines()[0]}")
+    print(f"grid: {len(names) - len(problems)} of {len(names)} files equal")
+    return "; ".join(problems) or None
+
+
 def init() -> None:
     """Record every generated table of the reference tag; keeps the other keys if present."""
     old = json.loads(EXPECTED.read_text()) if EXPECTED.exists() else {}
@@ -134,10 +158,15 @@ def main() -> None:
     p.add_argument("--regenerate", action="store_true", help="run the cheap table commands first")
     p.add_argument("--dry-run", action="store_true", help="also run the frozen path on fold 4")
     p.add_argument("--init", action="store_true", help="write reference/expected.json")
+    p.add_argument("--grid", metavar="DIR", help="compare a grid rerun in DIR with the stored grid")
     a = p.parse_args()
     if a.init:
         return init()
     expected = json.loads(EXPECTED.read_text())
+    if a.grid:
+        why = check_grid(expected["grid"], a.grid)
+        print("grid:", why or "same cells as the reference")
+        sys.exit(1 if why else 0)
     if a.regenerate:
         for argv in expected["regenerate"]:
             run(argv)

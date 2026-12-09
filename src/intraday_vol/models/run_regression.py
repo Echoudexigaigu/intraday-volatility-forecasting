@@ -103,6 +103,10 @@ def run(args):
         )
         settings["xgb_candidates"] = settings["xgb_candidates"][:2]
         settings["max_rounds"] = min(settings["max_rounds"], 200)
+    if args.final_test:
+        raise SystemExit(
+            "the final period is run once, by `python -m intraday_vol.validation.final`"
+        )
     if args.final_test and (args.pilot or args.folds):
         raise ValueError("Final test is a separate explicit run")
     run_dir = active_build(ROOT, cfg)

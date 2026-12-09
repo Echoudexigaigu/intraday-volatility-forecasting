@@ -1,6 +1,6 @@
 """Stage 02 library: the team's models run through the validation protocol, nothing re-derived.
 
-Folds, inner split and coverage come from `intraday_vol.validation.protocol`; models, tuning,
+Folds, inner split and coverage come from `intraday_vol.validation.folds`; models, tuning,
 scaling and scoring are imported from `intraday_vol.models.fit`,
 `intraday_vol.evaluation.metrics` and `intraday_vol.models` (the models owner's code,
 unchanged). What this module adds: a development panel that never reads July, the zero-RV and
@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from intraday_vol.config import ROOT
+from intraday_vol.config import ROOT, load_configs
 from intraday_vol.data.ingest import active_build
 from intraday_vol.evaluation.metrics import (
     regression_metrics,
@@ -35,7 +35,7 @@ from intraday_vol.features.build import feature_cache as _feature_cache
 from intraday_vol.features.build import period_end as _end
 from intraday_vol.models.baseline import benchmark, historical_rv
 from intraday_vol.models.fit import strategy_predictions, temporal_inner, tune_pooled
-from intraday_vol.validation.protocol import common_scoring, load_configs, protocol_folds
+from intraday_vol.validation.folds import common_scoring, protocol_folds
 
 FAMILY = {"ridge": "linear", "lasso": "linear", "xgboost": "tree"}
 MODELS = ["ridge", "lasso", "xgboost"]

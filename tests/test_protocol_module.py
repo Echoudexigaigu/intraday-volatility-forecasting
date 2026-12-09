@@ -1,4 +1,4 @@
-"""Tests of src/intraday_vol/validation/protocol.py: the single implementation of PDF section 6.
+"""Tests of src/intraday_vol/validation/folds.py: the single implementation of PDF section 6.
 
 They need no data. The panel is synthetic but shaped like the real one: regular sessions only
 (09:30 to 15:59, weekdays), four assets with uneven coverage (one complete; one that starts on
@@ -15,10 +15,10 @@ import yaml
 
 from intraday_vol.data.target import make_targets
 from intraday_vol.models.fit import temporal_inner
-from intraday_vol.validation.folds import calendar_month_split
-from intraday_vol.validation.protocol import (
+from intraday_vol.validation.folds import (
     THIN_SCORE_DAYS,
     audit,
+    calendar_month_split,
     common_scoring,
     development_guard,
     fold_fingerprint,

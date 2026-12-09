@@ -5,13 +5,12 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIG = ROOT / "configs" / "experiment.yaml"
-MODELING = ROOT / "configs" / "modeling.yaml"
 
 
-def load_configs():
+def load_configs(root=ROOT):
     """(experiment settings, modeling settings) as plain dictionaries."""
+    root = Path(root)
     return (
-        yaml.safe_load(CONFIG.read_text(encoding="utf-8")),
-        yaml.safe_load(MODELING.read_text(encoding="utf-8")),
+        yaml.safe_load((root / "configs" / "experiment.yaml").read_text(encoding="utf-8")),
+        yaml.safe_load((root / "configs" / "modeling.yaml").read_text(encoding="utf-8")),
     )

@@ -16,6 +16,7 @@ import argparse
 import multiprocessing as mp
 import time
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 import pandas as pd
 
@@ -108,7 +109,10 @@ def main():
     p.add_argument("--workers", type=int, default=5)
     p.add_argument("--threads", type=int, default=2)
     p.add_argument("--policy", help="policy for grid and quotes (default: the logged choice)")
+    p.add_argument("--work", help="directory for the task files (default data/processed/stage02)")
     a = p.parse_args()
+    if a.work:
+        ms.WORK = Path(a.work)
     if a.stage == "prepare":
         cfg, _ = ms.load_configs()
         ms.load_panel(15, cfg)

@@ -17,9 +17,9 @@ import pandas as pd
 
 from intraday_vol.config import ROOT
 from intraday_vol.data.ingest import active_build
-from intraday_vol.validation.folds import calendar_month_split
-from intraday_vol.validation.protocol import (
+from intraday_vol.validation.folds import (
     audit,
+    calendar_month_split,
     common_scoring,
     fold_fingerprint,
     load_configs,

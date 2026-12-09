@@ -24,7 +24,7 @@ from intraday_vol.config import ROOT
 from intraday_vol.features.build import feature_config
 from intraday_vol.studies import model_study as ms
 from intraday_vol.validation import loao
-from intraday_vol.validation.protocol import protocol_folds
+from intraday_vol.validation.folds import protocol_folds
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

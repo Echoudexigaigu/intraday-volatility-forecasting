@@ -9,11 +9,12 @@
 import numpy as np
 import pandas as pd
 
+from intraday_vol.config import load_configs
 from intraday_vol.features.build import feature_config
 from intraday_vol.features.cross_asset import cross_asset_features
 from intraday_vol.studies import model_study as ms
 from intraday_vol.validation import loao
-from intraday_vol.validation.protocol import load_configs, protocol_folds
+from intraday_vol.validation.folds import protocol_folds
 
 ASSETS = ["AAA", "BBB", "CCC", "DDD"]
 WINDOWS = (1, 5, 15, 30)

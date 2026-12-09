@@ -10,8 +10,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from intraday_vol.config import load_configs
 from intraday_vol.studies import model_study as ms
-from intraday_vol.validation.protocol import load_configs, protocol_folds
+from intraday_vol.validation.folds import protocol_folds
 
 BASE = ("historical_volatility", "benchmark", "none")
 
