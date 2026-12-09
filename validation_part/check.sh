@@ -50,6 +50,8 @@ LINTED=(
   tests/test_extra_tracks.py
   tests/test_protocol_module.py
   tests/test_final_period.py
+  tools/compare_reference.py
+  tests/test_compare_reference.py
 )
 echo "== lint ($("$RUFF" --version))"
 "$RUFF" check --config validation_part/ruff.toml "${LINTED[@]}"
