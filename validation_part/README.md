@@ -3,9 +3,15 @@
 My part of the team project is validation (PDF section 6). Everything of mine that is not a test
 or Claude Code configuration is here; classmates' files are never edited.
 
+**Read first:** `STATUS.md`, then `REPORT_SECTION.md` (the results), `reports/00` to `06` (one per
+stage), `DECISIONS.md` (why), `PROPOSALS.md` (for classmates), `DEFENCE_SHEET.md` (for the oral).
+
 | File | What it is |
 |---|---|
-| `STATUS.md` | Where things stand, at most 300 words, rewritten at each stage |
+| `STATUS.md` | Where things stand, at most 100 words, rewritten at each stage |
+| `REPORT_SECTION.md` | The validation section for the team report (at most 1,200 words plus tables, every number traced to a file) |
+| `DEFENCE_SHEET.md` | Two-page sheet for the oral: choices, ten questions, definitions |
+| `TEAM_MESSAGE.md` | The message for the team chat (at most 120 words) |
 | `DECISIONS.md` | Decision log: what, why, alternatives |
 | `EXPERIMENTS.md` | Everything run, including failures, with numbers and commits |
 | `PROPOSALS.md` | Suggestions for classmates, grouped by owner, ranked |
@@ -19,6 +25,10 @@ or Claude Code configuration is here; classmates' files are never edited.
 | `report_study.py` | Stage 02 tables, figures and frozen files, from those CSVs |
 | `final_run.py` | Runs the frozen configurations once on the final period (`--dry-fold` tests the path on a development fold) |
 | `tracks.py`, `run_tracks.py`, `report_tracks.py` | Stage 04: HAR-RV, ensemble, significance tests, SHAP; one task per horizon x fold in `data/processed/stage04/`, then tables and figures in `reports/04-*` |
+| `loao.py`, `run_loao.py`, `report_loao.py` | Stage 03: leave-one-asset-out, one task per horizon x fold in `data/processed/stage03/`, then `reports/03-*` |
+| `extra_tracks.py`, `run_extra.py`, `report_extra.py` | Stage 05: matrix-factorization imputation and time-of-day adjustment, outputs in `data/processed/stage05/`, then `reports/05-*` |
+| `label_coverage.py` | Stage 01: why sparse assets lose most strict labels (`reports/01-label-coverage.csv`) |
+| `baseline_support.py` | Stage 06: the frozen model scored on rows where the baseline is observed (`reports/06-baseline-support.csv`) |
 | `reconcile_rmse.py` | Stage 04: scores the same rows under the models owner's and our epsilon and zero-RV rules (why 0.59 against 0.485 at H = 5) |
 | `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
 | `ruff.toml` | Lint settings for the files this part adds |
@@ -44,10 +54,46 @@ pytest 9.2.0.
 ## Commands, from the repository root
 
 ```bash
-bash validation_part/check.sh                       # lint + all tests (about 15 s, no data)
+bash validation_part/check.sh                       # lint + all tests (25 to 90 s, no data)
 .venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
 .venv/bin/python validation_part/verify_protocol.py      # protocol on the build, writes reports/01-*.csv
 ```
+
+## Reproducing the numbers
+
+Everything below runs from the repository root with `.venv/bin/python`. Each command is committed;
+the logged time is on the machine of `EXPERIMENTS.md` (Apple silicon). Intermediate outputs go to
+`data/processed/` (ignored by Git); the tables the reports quote are committed in `reports/`.
+The cheap rows regenerate their tables byte for byte; the expensive ones are listed so a reader
+can choose.
+
+| Numbers | Command | Time | Check against |
+|---|---|---:|---|
+| Tests and lint | `bash validation_part/check.sh` | 25 to 90 s | "check passed" |
+| Build | `validation_part/build_preprocessing.py` | 14 s | 873,210 scheduled and 800,586 trade minutes |
+| Folds, gap, audit | `validation_part/verify_protocol.py` | 3 s | `reports/01-protocol-*.csv` (X-018) |
+| Label coverage | `validation_part/label_coverage.py` | seconds | `reports/01-label-coverage.csv` (X-019) |
+| Frozen path on fold 4 (also checks that the rebuild has the frozen content) | `validation_part/final_run.py --dry-fold fold_4` | 4 min | RMSE 0.5146 / 0.2812 / 0.2386 (X-045) |
+| Model grid, tables, frozen files | `run_study.py prepare policy grid quotes`, then `report_study.py select` | 40 min | `reports/02-*` (X-028 to X-031) |
+| Leave-one-asset-out | `run_loao.py prepare`, `run_loao.py run`, `report_loao.py` | 2 h | `reports/03-*` (X-034 to X-036) |
+| HAR, ensemble, tests, SHAP | `run_tracks.py har_table`, `run_tracks.py run`, `report_tracks.py` | 12 min | `reports/04-*` (X-040 to X-044) |
+| RMSE reconciliation | `reconcile_rmse.py` | 25 min | `reports/04-reconcile.csv` (X-039) |
+| Baseline fall-back share, R² on observed rows | `baseline_support.py` (after `run_tracks.py run`) | 5 s | `reports/06-baseline-support.csv` (X-058) |
+| Imputation, time of day | `run_extra.py anatomy recon fills`, `run_extra.py run mf mf_wide tod`, `report_extra.py` | 20 min | `reports/05-*` (X-048 to X-051) |
+
+The task scripts skip a task whose output exists, so a stopped run resumes. The fitted values of
+a re-run can differ in the last digits across library versions (versions at the top of this file).
+
+## Using the frozen configurations
+
+`frozen/h5.json`, `h15.json`, `h30.json` hold the chosen configuration per horizon (XGBoost,
+pooled, all features at H = 5; the mean of the pooled ridge and the pooled XGBoost at H = 15 and 30).
+They fix the procedure and the settings; the parameters are re-tuned inside the training part.
+Do not edit them. `frozen/BUILD_CONTENT.json` records the content of the build they were chosen on
+(a rebuild gets a new random id; the run accepts any build with that content). `frozen/COMMIT` names
+the commit whose code runs them, and
+`frozen/HOW_TO_RUN_FINAL.md` gives the single final run. Whoever reports final numbers
+reads `results/final/metrics.csv` and states that the run used the frozen files unchanged.
 
 ## Guard hooks (optional, personal)
 

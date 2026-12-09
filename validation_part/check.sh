@@ -42,6 +42,7 @@ LINTED=(
   validation_part/run_tracks.py
   validation_part/report_tracks.py
   validation_part/reconcile_rmse.py
+  validation_part/baseline_support.py
   tests/test_tracks.py
   validation_part/extra_tracks.py
   validation_part/run_extra.py

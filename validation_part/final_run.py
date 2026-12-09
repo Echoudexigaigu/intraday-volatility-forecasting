@@ -11,6 +11,8 @@ tuning and early stopping inside that training part, as in every development fol
 final period on the common support, and writes metrics and predictions to results/final/.
 The final run needs the raw data and a feature table that reaches the final period; it builds
 both from the current preprocessing build. `results/final/LOCK.json` records the first run.
+The build must be the one the frozen files name or have the same content (BUILD_CONTENT.json);
+`--write-build-content` records that content once, from the original build.
 """
 from __future__ import annotations
 
@@ -30,19 +32,57 @@ sys.path.insert(0, str(ROOT))
 from validation_part import model_study as ms  # noqa: E402
 
 FROZEN = ROOT / "validation_part" / "frozen"
+CONTENT = FROZEN / "BUILD_CONTENT.json"
+DEV_END = pd.Timestamp("2021-07-01", tz="America/New_York")  # rows before it only, as everywhere
 OUT = ROOT / "results" / "final"
 FINAL_FOLD = "july_test"
 
 
+def build_content(build_dir):
+    """Per asset: rows and the sum of every numeric or boolean column of the bar table.
+
+    A rebuild from the same raw files gets a new random build id but the same content, so this is
+    what identifies "the same data" on another machine. Sums are rounded to 3 decimals. Only rows
+    before the final period are read: a parquet filter keeps July out of memory.
+    """
+    out = {}
+    for f in sorted((Path(build_dir) / "bars").glob("*.parquet")):
+        df = pd.read_parquet(f, filters=[("timestamp", "<", DEV_END)])
+        assert df.timestamp.max() < DEV_END, "a row from the final period was loaded"
+        num = df.select_dtypes(include=["number", "bool"])
+        out[f.stem] = {"rows": len(df),
+                       **{c: round(float(num[c].astype("float64").sum()), 3) for c in num}}
+    return out
+
+
+def same_content(build_dir, recorded):
+    """True if the build holds the recorded content (sums equal to a relative 1e-9)."""
+    if not (Path(build_dir) / "bars").is_dir():
+        return False
+    now = build_content(build_dir)
+    if now.keys() != recorded.keys():
+        return False
+    return all(now[a].keys() == recorded[a].keys() and now[a]["rows"] == recorded[a]["rows"]
+               and all(abs(now[a][c] - recorded[a][c]) <= 1e-9 * max(1.0, abs(recorded[a][c]))
+                       for c in recorded[a])
+               for a in recorded)
+
+
 def check_frozen_inputs():
-    """The frozen files name the settings file (hash) and the build they were chosen on."""
+    """The frozen files name the settings file (hash) and the build they were chosen on.
+
+    A different build id is accepted when the build holds the same content as the one recorded in
+    `frozen/BUILD_CONTENT.json` (a fresh clone rebuilds with a new random id).
+    """
     build = json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]
     digest = hashlib.sha256((ROOT / "configs/modeling.yaml").read_bytes()).hexdigest()
     for h in (5, 15, 30):
         frozen = json.loads((FROZEN / f"h{h}.json").read_text())
         if frozen["settings_sha256"] != digest:
             sys.exit(f"refused: configs/modeling.yaml changed since h{h}.json was frozen")
-        if frozen["build_id"] != build:
+        if frozen["build_id"] != build and not (
+                CONTENT.exists() and same_content(
+                    ROOT / "data/processed/builds" / build, json.loads(CONTENT.read_text()))):
             sys.exit(f"refused: the active build is {build}, h{h}.json was frozen on "
                      f"{frozen['build_id']}")
 
@@ -70,7 +110,18 @@ def main():
     p.add_argument("--final-test", action="store_true", help="the one final run")
     p.add_argument("--dry-fold", choices=["fold_1", "fold_2", "fold_3", "fold_4"])
     p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--write-build-content", action="store_true",
+                   help="record the content of the build the frozen files name (done once)")
     a = p.parse_args()
+    if a.write_build_content:
+        build = json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]
+        named = json.loads((FROZEN / "h5.json").read_text())["build_id"]
+        if build != named:
+            sys.exit(f"refused: the active build is {build}, the frozen files name {named}")
+        CONTENT.write_text(json.dumps(build_content(ROOT / "data/processed/builds" / build),
+                                      indent=1, sort_keys=True) + "\n")
+        print("wrote", CONTENT)
+        return
     if a.final_test == bool(a.dry_fold):
         p.error("give exactly one of --final-test or --dry-fold")
     final = a.final_test

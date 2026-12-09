@@ -296,3 +296,23 @@ an improvement to replace a frozen choice and there is none, so the frozen files
 `frozen/NOTE_FOR_EVALUATION_OWNER.md` stay as they are. Both are recorded as proposals M10 and F5.
 Alternative kept out: freezing the adjusted ridge with the raw XGBoost (-0.18 % and 0.00 % of RMSE),
 a combination chosen after seeing the member table, with no gain beyond noise.
+
+## D-028 (stage 06) Handover: what is written, and how far it was checked (2026-12-09)
+- The branch is cut from `upstream/validation` (`5d13fd2`), where stages 01 to 05 are merged, so
+  the pull request holds only this stage. The earlier STATUS line "pull request (stages 04, 05)" was
+  stale.
+- The team section says random splits fail because neighbouring targets share H − 1 of H returns
+  (80, 93, 97 %). That is arithmetic, not a result: I ran no random-split comparison, and the
+  section says so. Alternative: run a random-split ridge to show the optimism; not done, the PDF
+  already forbids it and the time box was one hour.
+- Proposals are ranked by what could change a reported number or the validity of the final run.
+  M2 and F2 (measured 0.001 of RMSE), M3 (coverage evidence only) and M6 (one asset) are minor.
+  Alternative: keep the first labels, which overstated what was measured.
+- "Fresh clone of `validation`" is checked on a clone of this branch, which equals `validation` plus
+  this stage; the slow runs are listed in the README with their logged times and not repeated.
+- The fresh clone showed that `final_run.py` refused every rebuild (random build id). Decision: keep
+  the id check and also accept a build whose rows before the final period have the content in
+  `frozen/BUILD_CONTENT.json` (rows and column sums per asset). Alternatives: hand the evaluation
+  owner my 65 MB build (outside Git, fragile); drop the check (it guards against a changed
+  preprocessing). The frozen configurations are untouched; `frozen/COMMIT` names the new code commit.
+- `PRESENTATION_GUIDE.md` (French, personal) is not committed. `DEFENCE_SHEET.md` is committed.

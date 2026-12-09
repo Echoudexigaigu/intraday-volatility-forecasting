@@ -52,8 +52,7 @@ folds 1 and 2 (no training rows there).
 Coverage: COIN starts 2021-04-14, so it has no training row in folds 1 and 2 and its April rows
 (4,624 at H = 15) are scored by nobody. ABR, ASML, NFLX, TGP and UBS start 2021-02-01 (19 February
 sessions in fold 1, one under the 20-day threshold). TGP is `thin` at H = 15 and never scored at
-H = 30 (0 or 1 training rows per fold). In July, from `START_HERE.md` (a July count I did not
-redo), TGP has no label at H = 30 and USX has 12.
+H = 30 (0 or 1 training rows per fold).
 
 ## Why TGP (and USX, ASML, ABR, UBS) have few labels
 
