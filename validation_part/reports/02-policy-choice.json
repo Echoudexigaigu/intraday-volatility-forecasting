@@ -1,0 +1,11 @@
+{
+  "policy": "drop",
+  "zero_rv": "drop",
+  "epsilon": 1e-06,
+  "tied": [
+    "drop",
+    "keep_1e-4"
+  ],
+  "rule": "D-017",
+  "code_commit": "1738579526b5c62e55fe018fe284d0cb7c5b3375"
+}

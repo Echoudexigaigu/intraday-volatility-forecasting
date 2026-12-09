@@ -1,0 +1,6 @@
+policy,rmse_log_reference,rmse_log_reference_sd,qlike_direct,n_cells,tied_with_best
+keep_1e-8,0.334985,0.120243,-10.583569,12,False
+keep_1e-6,0.335029,0.120321,-10.586264,12,False
+keep_1e-5,0.33467,0.119804,-10.588547,12,False
+keep_1e-4,0.334261,0.119118,-10.592034,12,True
+drop,0.333956,0.118646,-10.592539,12,True
