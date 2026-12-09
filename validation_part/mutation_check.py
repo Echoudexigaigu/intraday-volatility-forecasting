@@ -76,6 +76,9 @@ MUTANTS = [
     ("M12", "July guard blocks ordinary commands that only mention the flag",
      JULY, "if not RUNNER.match(first_word(segment)):", "if False:",
      [H + "test_july_guard_allows_ordinary_commands"]),
+    ("M13", "the hooks get wired in the shared settings (the file is created)",
+     ".claude/settings.json", None, '{"hooks": {"PreToolUse": []}}',
+     [H + "test_hooks_are_personal_and_never_wired_in_the_shared_settings"]),
 ]
 
 
@@ -105,10 +108,13 @@ def main():
     for key, what, file, old, new, must_fail in MUTANTS:
         with tempfile.TemporaryDirectory() as parent:
             copy = fresh_copy(parent)
-            text = (copy / file).read_text()
-            if text.count(old) != 1:
-                sys.exit(f"{key}: the text to replace occurs {text.count(old)} times in {file}")
-            (copy / file).write_text(text.replace(old, new))
+            if old is None:  # the mutant creates a file that must not exist
+                (copy / file).write_text(new)
+            else:
+                text = (copy / file).read_text()
+                if text.count(old) != 1:
+                    sys.exit(f"{key}: the text to replace occurs {text.count(old)} times in {file}")
+                (copy / file).write_text(text.replace(old, new))
             code, failed = pytest_failures(copy)
         missed = [t for t in must_fail if t not in failed]
         killed = code != 0 and not missed

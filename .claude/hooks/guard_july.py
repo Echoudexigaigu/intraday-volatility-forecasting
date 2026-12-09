@@ -2,8 +2,10 @@
 """PreToolUse hook (Bash): block any July or final-test run in this Claude Code session.
 
 The July 2021 test belongs to the evaluation owner and is run once, after the protocol is frozen.
-The evaluation owner starts Claude Code with ALLOW_FINAL_TEST=1 in the environment; a command
-cannot set that for the hook, because the hook reads its own process environment.
+This hook is wired only in a personal, uncommitted `.claude/settings.local.json` (see
+`settings.local.example.json` in this folder), never in the shared settings. To run July on
+purpose, start Claude Code with ALLOW_FINAL_TEST=1 in the environment; a command cannot set that
+for the hook, because the hook reads its own process environment.
 
 A command is blocked when a program runner (python, make, bash, jupyter, ...) starts one of its
 segments and a July token appears in that segment (or, for `python -c` and heredocs, anywhere in

@@ -121,8 +121,15 @@ def test_july_guard_ignores_other_tools_and_honours_the_owner_switch():
     assert run(JULY_HOOK, command, env={"ALLOW_FINAL_TEST": "1"})[0] == 0
 
 
-def test_settings_wire_both_hooks_with_scripts_that_exist():
-    settings = json.loads((ROOT / ".claude/settings.json").read_text())
+def test_hooks_are_personal_and_never_wired_in_the_shared_settings():
+    # The hooks would apply to every classmate using Claude Code here and would stop the
+    # evaluation owner from running July, so they live in the uncommitted settings.local.json.
+    shared = ROOT / ".claude/settings.json"
+    assert not shared.exists() or "hooks" not in json.loads(shared.read_text())
+
+
+def test_example_local_settings_wire_both_hooks_with_scripts_that_exist():
+    settings = json.loads((ROOT / ".claude/hooks/settings.local.example.json").read_text())
     entries = settings["hooks"]["PreToolUse"]
     commands = [h["command"] for e in entries for h in e["hooks"]]
     assert len(commands) == 2
