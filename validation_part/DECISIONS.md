@@ -64,3 +64,55 @@ is the end of the last target window, which is what this rule implements and is 
 label-overlap purge. PDF section 6 does not say which, so (b) is kept: it is the stricter one
 against leakage, and the code and the team's results already use it. On the real data month
 boundaries fall between sessions, so the actual gap is at least the overnight or weekend break.
+
+## D-010 (stage 01) Preprocessing build regenerated (closes D-008)
+Built locally with `validation_part/build_preprocessing.py`, which executes cells 1, 3 and 5 of
+`notebooks/02_preprocessing.ipynb` verbatim (the notebook stays unedited; the display cell 7 is
+skipped because it shows the final-split coverage). Build `8415a2cfd9424b4aa3d23c27729265a1`, 14 s,
+873,210 scheduled minutes and 800,586 observed trades, equal to the reference in `START_HERE.md`.
+Alternatives: run the notebook with nbconvert (would execute cell 7 and write outputs into a
+classmate's file); copy the build code (would drift from the notebook).
+
+## D-011 (stage 01) Coverage flags, not exclusions
+`support_table` gives each (fold, horizon, asset) cell a status. The scored set stays exactly the
+one `scripts/run_regression.py` produces (an asset is scored if it has at least `min_train_rows` =
+30 training rows), so my results stay comparable with the models owner's. On top of that the table
+flags `thin` (fewer than `THIN_SCORE_DAYS` = 5 scored trading days, about a week) and
+`short_history` (fewer than `SHORT_TRAIN_DAYS` = 20 training days, about a month). Both numbers are
+conventions of mine, not derived from the data; they only label cells in the report. Alternatives:
+raise `min_train_rows` (changes the models owner's scored set; proposal M6); drop thin assets from
+per-asset averages (hides them; the report shows them instead).
+
+## D-012 (stage 01) One inner split: the last 20 % of the training trading days
+The protocol uses `src.train.temporal_inner`'s rule: the last `inner_fraction` (0.20, from
+`configs/modeling.yaml`) of the training trading days is held out, inner training windows are
+purged at the cut, and the cut is computed once per fold and horizon on the pooled training days
+and shared by every asset and model. Why: (1) every model fit already uses this rule, so the
+pooled fits are unchanged by adopting it (per-asset fits compute their own cut today, so a shared
+cut would change them: M3); (2) it scales with the history: in fold 1 at H = 15 the last calendar
+month (`src.validation.inner_split`) holds out 88k of 148k rows (more than it trains on: 60k) and
+gives 11 of 16 assets the 30 inner training rows that per-asset early stopping and calibration
+need, against 15 for the 20 % rule (X-018). Hyperparameter tuning itself is pooled, and both rules
+leave it workable. The evidence is coverage only, from fold 1 alone (later folds tie), and shows
+nothing about which rule tunes better. The cost of the chosen rule is a short fold-1 holdout (8
+trading days). Alternatives: the last calendar month (feature selection's rule); a nested
+scheme with several inner folds (more compute and not what any code does). The calendar-month rule
+becomes proposals F1 and M3 for its owners.
+
+## D-013 (stage 01) Where the protocol lives
+`validation_part/protocol.py`, importing `src.validation` and `src.train` and editing neither.
+Alternatives: edit `src/validation.py` (a classmate's file); a new module under `src/` (outside my
+folder). Classmates adopt it by importing `validation_part.protocol.protocol_folds`; until then my
+runs use it and theirs use their own code, and `audit` can check either.
+
+## D-014 (stage 01) No embargo
+Purging removes training samples whose labels overlap the scored period; an embargo removes
+training samples that follow a scored block. Here all training data precede the scored period, so
+there is nothing to embargo and the protocol has no embargo parameter (source: skfolio
+documentation, report section 2). The purge is `t + H < start` (D-009).
+
+## D-015 (stage 01) Late-period rows of the build are not loaded
+The build holds rows after June (the team's code builds the whole raw history).
+`verify_protocol.py` reads the strict labels and bar keys with a parquet filter that keeps only
+rows before the final-split start and asserts that none got through. The fold table's final-split
+row is built from development rows only; its scored side is not computed.

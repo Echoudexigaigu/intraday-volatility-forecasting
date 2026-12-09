@@ -1,94 +1,73 @@
 # Intraday volatility forecasting: the validation part
 
 IEOR 4525 team project (forecast log realized volatility over the next 5, 15 and 30 minutes for
-17 assets). The team repository holds everyone's work; **my part is validation (PDF section 6)**.
-Everything I add lives beside classmates' work: `validation_part/` (logs and reports), `tests/`,
-`.claude/`. This file is written for the validation owner's own sessions (it is first person);
-classmates' sessions can ignore its workflow. Current state, always read first:
-@validation_part/STATUS.md
+17 assets). **My part is validation (`intraday_project.pdf` section 6).** The assignment PDF sits at
+the repository root, kept out of Git (my `.git/info/exclude`): cite it by name, never `git add` it.
+My additions live beside classmates' work: `validation_part/`, `tests/`, `.claude/`. This file is
+first person, for my own sessions. Current state, read first: @validation_part/STATUS.md
 
-## Commands (run from the repository root)
+## Commands (repository root; always `.venv/bin/python`, Python 3.10 or later)
 
 ```bash
-bash validation_part/check.sh                           # lint + all tests; needs no data
-.venv/bin/python -m pytest -q tests                      # tests only
-.venv/bin/python validation_part/mutation_check.py       # optional, 3 min: shows the tests catch breakage
+bash validation_part/check.sh                            # lint + all tests, no data needed
+.venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
+.venv/bin/python validation_part/verify_protocol.py      # the protocol on the build, writes tables
 ```
 
-Environment: Python 3.10 or later (built with 3.12 in `./.venv`, ignored by Git). The recipe is in
-`validation_part/README.md`. XGBoost needs the OpenMP runtime: conda-forge brings it, with pip on a
-Mac run `brew install libomp`. Always call `.venv/bin/python`, never a bare `python`.
+Environment recipe: `validation_part/README.md`. The one protocol (folds, inner split, audit,
+coverage flags) is `validation_part/protocol.py`: import it, never re-derive folds.
 
 ## Data rules
 
-- `data/raw/` is the course data. Never edit, move or delete it. The repository is private and for
-  team members only; never make it public.
-- `data/processed/` and `data/features/` are regenerated, not versioned. The active preprocessing
-  build is named in `data/processed/CURRENT.json`; read all assets from that one build.
-- **July 2021 is never read** in my work. The single final run belongs to the evaluation owner,
-  after the protocol is frozen. Development uses January to June only.
-- Validation follows PDF section 6: expanding windows (train January to the month before, score
-  the next month, folds March to June), a gap of at least H minutes between the end of training
-  and the start of scoring, no random row splits. Scaling, imputation, feature selection and
-  tuning are fitted on the training part of each fold only.
-- Raw data and July are guarded by two hooks (`.claude/hooks/`). They are wired only in my personal,
-  uncommitted `.claude/settings.local.json`, never in the shared settings, so they do not affect
-  classmates or the evaluation owner. Wiring to copy: `.claude/hooks/settings.local.example.json`.
-  To run July on purpose, start Claude Code with `ALLOW_FINAL_TEST=1`. The hooks are guards
-  against accidents, not a sandbox: a flag hidden in a shell variable, a path built at run time or
-  a script that writes are not seen. They call `python3`, which must exist on the PATH.
+- `data/raw/` is the course data: never edit, move or delete it. The repository is private; never
+  make it public. `data/processed/` is regenerated; `data/processed/CURRENT.json` names the build.
+- **July 2021 is never read** in my work: development uses January to June. The single final run
+  belongs to the evaluation owner. (The build step parses every raw file, so the build holds later
+  rows; analysis code loads only earlier ones, see `verify_protocol.py`.)
+- PDF section 6: expanding windows, folds March to June, a gap of at least H minutes between
+  training and scoring, no random splits; scaling, imputation, selection and tuning are fitted on
+  the training part of each fold only.
+- Two hooks (`.claude/hooks/`) guard raw data and July. They are wired only in my uncommitted
+  `.claude/settings.local.json` (example: `settings.local.example.json`); `ALLOW_FINAL_TEST=1` lets
+  a deliberate July run through. Guards against accidents, not a sandbox.
 
-## Stage workflow (one stage per session, branch `val/NN-<slug>`, one pull request into `validation`)
+## Stage workflow (one stage per session, branch `val/NN-<slug>`)
 
-1. **Orient from the repository**, never from an earlier chat: this file, STATUS.md, the PDF, the
-   previous stage report, `git log`.
-2. **Research** the stage's practice and pitfalls online. Open and read the official or primary
-   pages you cite, not only search snippets; cite URL and date. Send no data, repository content
-   or names out.
-3. **Plan first**: write the plan, acceptance criteria and compute budget in
-   `validation_part/reports/NN-<slug>.md` before any code.
-4. **Work in small Conventional Commits.** Reuse before creating. Never weaken, skip or edit a
-   test to make work pass.
-5. **Verify** with `bash validation_part/check.sh` and show its output. A check that did not run
-   has failed.
-6. **Record**: the stage report (question, research, everything tried including failures, results
-   with numbers and the commit that produced them, decisions with alternatives, limits), the logs
-   (`DECISIONS.md`, `EXPERIMENTS.md`), `STATUS.md` (at most 300 words, rewritten in full) and
-   `PROPOSALS.md`. Every number must be regenerable from the repository.
-7. **Review in fresh contexts** with the `stage-review` skill: technical, methodology, global.
-   Reviewers receive the diff, the criteria and the report, never my reasoning. Fix blockers and
-   majors, re-run only the reviews that were not clean, minors go to STATUS.md. After three
-   rounds, stop and ask.
-8. **Deliver**: push, open one pull request into `validation` with the review verdicts, hand off
-   in five lines (done, files, how to verify, next, open questions). The user merges.
+1. Orient from CLAUDE.md, STATUS.md and the previous stage report, not from an earlier chat.
+2. Research only when a choice depends on it: one or two primary sources, read directly, no
+   subagents; cite URL and date. Send no data or repository content out.
+3. Work within the stage's time box. Reuse the team's code by import. Never edit a classmate's file
+   without asking me; improvements go to `validation_part/PROPOSALS.md`, by owner.
+4. Tests only where a bug would silently corrupt a reported number: folds and gap, leakage, the
+   July lock. No mutation testing. Never weaken a test to make work pass.
+5. Every reported number comes from a committed script and is logged in one line, with its commit,
+   in `validation_part/EXPERIMENTS.md`. Decisions go in `DECISIONS.md` with their reason.
+6. Stage report `validation_part/reports/NN-<slug>.md`: at most 300 words (what was done, results,
+   decisions and why, limits). `STATUS.md`: at most 100 words, rewritten in full.
+7. One fresh-context review per stage, technical and methodology together, one round (skill
+   `stage-review`). Fix blockers and majors; each minor becomes one line in STATUS.md. The global
+   review runs once, at the end of my part.
+8. Push, open one pull request into `validation`, hand off in five lines (done, files, how to
+   verify, next, open questions). I merge.
 
-Stop and ask before anything irreversible or outside the repository, before changing a
-classmate's file beyond the smallest fix, and after three failed attempts at the same thing.
+Ask before anything irreversible or outside the repository, and after three failed attempts.
 
-## Classmates' work
+## Classmates
 
-Read and understand their code before relying on it. Do not delete, move, rename or rewrite their
-files, and do not restructure the repository (no package move, no `pyproject`, no `.mailmap`, no
-history rewrite). Add my work beside theirs and import their code. Edit one of their files only if
-nothing else works, with the smallest diff and the reason in the pull request. Every other
-improvement goes into `validation_part/PROPOSALS.md`, grouped by owner, ranked, with evidence.
-Owners: preprocessing Faru, features Can, models Haoxuan (GitHub `Echoudexigaigu`), evaluation
-Willard, validation me. Merging into `main` is a team decision; do not prepare it.
+Owners: preprocessing Faru, features Can, models Haoxuan (`Echoudexigaigu`), evaluation Willard.
+Read their code before relying on it; do not delete, move or restructure it. Merging into `main`
+is a team decision.
 
-## Gotchas found in the code (verified on `model-training` at 0874dc9)
+## Gotchas (verified on `model-training` at 0874dc9)
 
-- Purge is `target window ends before the period starts`, computed in `src/validation.py` from the
-  horizon. The config key `validation.purge_minutes` is never read.
-- Two different inner splits: `src.validation.inner_split` (last calendar month, used by feature
-  selection) and `src.train.temporal_inner` (last 20% of trading days, used by the models).
-- `configs/selected_features.yaml` is a consensus over all four folds (not nested), so the
-  "selected" feature scores on those folds are optimistic. Windows were also chosen on March to June.
-- `scripts/run_regression.py:59` defines the "regime" from the realized `rv` (the outcome).
-- Zero-RV rows are dropped for feature selection but kept for modelling, with epsilon 1e-8 so
-  `y = log(1e-8) = -18.4`. Epsilon is provisional (`configs/modeling.yaml:1-2`).
-- `--final-test` has no guard against being run twice.
-- `src/extra_experiments.py` imports from `scripts/`; scripts use `sys.path` edits. Run from the
-  repository root with `python -m pytest`.
-- Folds have uneven coverage: COIN starts 2021-04-14; ABR, ASML, TGP, UBS start 2021-02-01.
-- Timestamps are timezone-aware America/New_York; naive timestamps raise `TypeError`.
-- Notebooks 04 to 09 are committed without outputs and every run switch is off.
+- The purge is `t + H < start` (`src/validation.py`); `validation.purge_minutes` is never read.
+- Two inner splits: `inner_split` (last calendar month, feature selection) and `temporal_inner`
+  (last 20 % of trading days, models). The protocol uses the second (D-012).
+- `configs/selected_features.yaml` is a consensus over all folds, so "selected" scores on the
+  development folds are optimistic. `run_regression.py:59` defines "regime" from the outcome `rv`.
+- Zero-RV rows are dropped for selection, kept for modelling (epsilon 1e-8, provisional).
+- `--final-test` has no guard against a second run.
+- A strict label needs a trade at the origin and at every minute of its window, so TGP and USX have
+  almost no labels at H = 30 (proposal P4). COIN starts 2021-04-14; ABR, ASML, NFLX, TGP, UBS start
+  2021-02-01.
+- Timestamps are timezone-aware America/New_York; naive ones raise `TypeError`.
