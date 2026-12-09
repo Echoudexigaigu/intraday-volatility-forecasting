@@ -15,6 +15,7 @@ both from the current preprocessing build. `results/final/LOCK.json` records the
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import subprocess
@@ -31,6 +32,19 @@ from validation_part import model_study as ms  # noqa: E402
 FROZEN = ROOT / "validation_part" / "frozen"
 OUT = ROOT / "results" / "final"
 FINAL_FOLD = "july_test"
+
+
+def check_frozen_inputs():
+    """The frozen files name the settings file (hash) and the build they were chosen on."""
+    build = json.loads((ROOT / "data/processed/CURRENT.json").read_text())["build_id"]
+    digest = hashlib.sha256((ROOT / "configs/modeling.yaml").read_bytes()).hexdigest()
+    for h in (5, 15, 30):
+        frozen = json.loads((FROZEN / f"h{h}.json").read_text())
+        if frozen["settings_sha256"] != digest:
+            sys.exit(f"refused: configs/modeling.yaml changed since h{h}.json was frozen")
+        if frozen["build_id"] != build:
+            sys.exit(f"refused: the active build is {build}, h{h}.json was frozen on "
+                     f"{frozen['build_id']}")
 
 
 def run_horizon(h, fold, final, jobs):
@@ -60,6 +74,7 @@ def main():
     lock = OUT / "LOCK.json"
     if final and lock.exists():
         sys.exit(f"refused: the final run already happened, see {lock}")
+    check_frozen_inputs()  # before the lock: a mismatch must not use up the one run
     out_dir.mkdir(parents=True, exist_ok=True)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True,
                             text=True).stdout.strip()

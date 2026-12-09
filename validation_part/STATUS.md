@@ -1,9 +1,9 @@
 # STATUS
 
-Stage 02 (model selection) done, 2026-12-09: frozen at every horizon XGBoost, pooled, all features (`validation_part/frozen/`, run by `final_run.py`); 330 tests pass; July not read.
+Stage 02 done, 2026-12-09: frozen XGBoost, pooled, all features at every horizon (`validation_part/frozen/`, run by `final_run.py`); 333 tests pass; July not read.
 
-**Next:** the evaluation owner runs the final period once (`frozen/HOW_TO_RUN_FINAL.md`); the global review.
+**Next:** the evaluation owner runs the final period once (`frozen/HOW_TO_RUN_FINAL.md`); global review.
 
-**Open:** P4 (TGP/USX nearly empty at H = 30); M3, M6, M7; E1, E2; F1 is now minor.
+**Open:** P4; M3, M6, M7; E1, E2; F1 now minor.
 
-**Minors:** four folds make the tie rule rough; nested selection is one fit per fold; final-period branch of `final_run.py` untested; window-size choice untested; thresholds (5, 20 days) are conventions.
+**Minors:** feature causality, final-period branch, `load_panel` cut and lock untested; policy probe ridge only; frozen scores optimistic; tie rule rough with 4 folds; inner-split evidence is fold 1 only; thresholds are conventions; TGP/USX counts from `START_HERE.md`.

@@ -120,3 +120,28 @@ def test_selection_never_returns_the_excluded_group():
     _, ctx = context(data, groups, cfg, settings)
     assert "f5" not in ms.all_features(groups, "trade_only")
     assert "f5" not in ctx.columns("nested", "lasso", pool="trade_only")
+
+
+def test_rule_tie_order_nested_before_all_and_pooled_before_per_asset():
+    noisy = [0.80, 0.82, 0.78, 0.80]
+    near = [0.80, 0.83, 0.77, 0.80]  # same mean, within noise of every other
+    rows = {BASE: [1.0] * 4,
+            ("ridge", "per_asset", "all"): noisy,
+            ("ridge", "pooled", "all"): near,
+            ("ridge", "pooled", "nested"): near}
+    _, chosen = ms.apply_selection_rule(table(rows))
+    assert chosen == ("ridge", "pooled", "nested")
+
+
+def test_rule_tie_order_lasso_before_ridge():
+    rows = {BASE: [1.0] * 4,
+            ("ridge", "pooled", "nested"): [0.80, 0.82, 0.78, 0.80],
+            ("lasso", "pooled", "nested"): [0.80, 0.82, 0.78, 0.80]}
+    _, chosen = ms.apply_selection_rule(table(rows))
+    assert chosen == ("lasso", "pooled", "nested")
+
+
+def test_rule_refuses_consensus_rows():
+    rows = {BASE: [1.0] * 4, ("ridge", "pooled", "consensus"): [0.5] * 4}
+    with pytest.raises(ValueError):
+        ms.apply_selection_rule(table(rows))

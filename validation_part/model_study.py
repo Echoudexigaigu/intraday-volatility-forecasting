@@ -254,6 +254,8 @@ def apply_selection_rule(metrics, n_folds=4):
     "historical_volatility". Returns (table of every candidate, the chosen row or the baseline).
     """
     key = ["model", "strategy", "features"]
+    if metrics.features.eq("consensus").any():  # leaky by design: inflation table only
+        raise ValueError("consensus rows may not enter the ranking")
     wide = metrics.pivot_table(index=key, columns="fold", values="rmse_log")
     if wide.shape[1] != n_folds or wide.isna().any().any():
         raise ValueError("every candidate needs a score in every fold")
