@@ -176,7 +176,7 @@ def protocol_folds(data, horizon, cfg, settings, include_test=False):
 
 
 def common_scoring(data, fold, min_train_rows):
-    """R7: score rows of assets with enough training rows (models/run_regression.py rule)."""
+    """R7: score rows of assets with enough training rows (the first runner's rule)."""
     data = data.reset_index(drop=True)
     counts = data.loc[fold.train].groupby("asset").size()
     enough = data.asset.map(counts).fillna(0).to_numpy() >= min_train_rows

@@ -5,7 +5,6 @@ is needed. `tests/test_features.py` already checks one 15-minute purge around a 
 boundary; these tests check the configured folds, every horizon and the July lock.
 """
 
-from argparse import Namespace
 from pathlib import Path
 
 import numpy as np
@@ -13,7 +12,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from intraday_vol.models.run_regression import load_panel, run
+from intraday_vol.studies.extra_experiments import load_panel
 from intraday_vol.validation.folds import expanding_window_folds, period_bounds
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -188,11 +187,3 @@ def test_development_panel_drops_windows_that_reach_july_and_final_test_keeps_th
     assert (dev.timestamp + 5 * MINUTE < JULY).all()
     final = load_panel(cfg, 5, 1e-8, table, tmp_path, include_test=True)
     assert len(final) == len(stamps) and final.timestamp.max() >= JULY
-
-
-def test_final_test_run_refuses_development_options_before_reading_any_data():
-    options = dict(pilot=False, folds=None, epsilon=None, n_jobs=None, device=None)
-    with pytest.raises(ValueError, match="separate explicit run"):
-        run(Namespace(final_test=True, **{**options, "folds": ["fold_1"]}))
-    with pytest.raises(ValueError, match="separate explicit run"):
-        run(Namespace(final_test=True, **{**options, "pilot": True}))

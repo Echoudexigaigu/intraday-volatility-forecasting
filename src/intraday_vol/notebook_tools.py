@@ -1,14 +1,10 @@
-"""Notebook-facing experiment interface. No work at import time."""
+"""Helpers the notebooks share: repository root, active build, figures, tables."""
 
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
-import seaborn as sns
 import yaml
 
 from intraday_vol.data.ingest import active_build
@@ -46,126 +42,53 @@ def figure(fig, name):
     plt.show()
 
 
-def run_regression(label, enabled=False, **options):
-    """Launch exact CLI, stream logs, store explicit result pointer for this notebook.
-    Reopening a notebook loads only a matching build and requested arguments.
-    """
-    root, cfg, settings, build = context()
-    if not label.replace("_", "").replace("-", "").isalnum():
-        raise ValueError("Invalid run label")
-    pointer = root / "results/logs/notebook_runs" / (label + ".json")
-    argv = []
-    for key, value in options.items():
-        flag = "--" + key.replace("_", "-")
-        if value is True:
-            argv.append(flag)
-        elif value is not None and value is not False:
-            argv.extend([flag, *map(str, value if isinstance(value, (list, tuple)) else [value])])
-    signature = {
-        "build": build.name,
-        "argv": argv,
-        "settings": settings,
-        "experiment_config": cfg,
-        "selected": yaml.safe_load((root / "configs/selected_features.yaml").read_text()),
-    }
-    # JSON converts numeric YAML mapping keys (e.g. horizon 5) to strings.
-    # Compare the same JSON representation when writing and reloading pointers.
-    signature = json.loads(json.dumps(signature))
-    if enabled:
-        env = dict(
-            os.environ,
-            OPENBLAS_NUM_THREADS="1",
-            MKL_NUM_THREADS="1",
-            OMP_NUM_THREADS=str(options.get("n_jobs", settings["n_jobs"])),
-            NUMEXPR_NUM_THREADS=str(options.get("n_jobs", settings["n_jobs"])),
-            PYTHONUNBUFFERED="1",
-        )
-        pointer.parent.mkdir(parents=True, exist_ok=True)
-        log = pointer.with_suffix(".log")
-        with (
-            log.open("w") as handle,
-            subprocess.Popen(
-                [sys.executable, "-u", "-m", "intraday_vol.models.run_regression", *argv],
-                cwd=root,
-                env=env,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,
-            ) as proc,
-        ):
-            key = None
-            for line in proc.stdout:
-                print(line, end="", flush=True)
-                handle.write(line)
-                handle.flush()
-                if line.startswith("RUN "):
-                    key = line.split()[1]
-            if proc.wait() != 0 or key is None:
-                raise RuntimeError(f"Regression failed; see {log}")
-        pointer.write_text(json.dumps({"signature": signature, "key": key}, indent=2))
-    if not pointer.exists():
-        print(f"No saved run for {label}; enable its run switch first.")
-        return None
-    info = json.loads(pointer.read_text())
-    if info["signature"] != signature:
-        print(f"Saved run {label} does not match active build/configuration/options.")
-        return None
-    out = root / "results/regression" / info["key"]
-    if not (out / "summary.csv").exists():
-        print("Missing completed summary:", out)
-        return None
-    return out
-
-
-def metrics(out, group="overall"):
-    if out is None:
-        return pd.DataFrame()
-    d = pd.read_csv(Path(out) / "summary.csv")
-    return d if group is None else d.loc[d.group == group].copy()
-
-
-def prediction(out, fold, horizon, features, model, strategy):
-    if out is None:
-        return None
-    path = (
-        project_root()
-        / "results/predictions"
-        / Path(out).name
-        / (f"{fold}_h{horizon}_{features}_{model}_{strategy}.parquet")
-    )
-    if not path.exists():
-        print("Prediction file unavailable:", path)
-        return None
-    return pd.read_parquet(path)
-
-
-def model_bars(d, metric="rmse_log", name="model_comparison"):
-    d = d.loc[d.strategy != "benchmark"]
-    if d.empty:
-        return
-    g = sns.catplot(
-        data=d,
-        x="model",
-        y=metric,
-        hue="strategy",
-        col="horizon",
-        row="features",
-        kind="bar",
-        errorbar=None,
-        sharey=False,
-        height=3,
-        aspect=1.05,
-    )
-    g.set_axis_labels("", metric)
-    g.figure.suptitle(
-        "Mean of development folds" if not (d.fold == "july_test").all() else "July test", y=1.01
-    )
-    figure(g.figure, name)
-
-
 def save_table(d, name):
     path = project_root() / "results/notebooks" / (name + ".csv")
     path.parent.mkdir(parents=True, exist_ok=True)
     d.to_csv(path, index=False)
     return path
+
+
+def reports_dir():
+    return project_root() / "validation_part" / "reports"
+
+
+def show_table(name, index=True, columns=None, digits=4):
+    """Display a results table (a CSV written by the report scripts)."""
+    from IPython.display import display
+
+    table = pd.read_csv(reports_dir() / f"{name}.csv")
+    if columns:
+        table = table[columns]
+    styled = table.style.format(precision=digits)
+    display(styled if index else styled.hide(axis="index"))
+
+
+def show_figure(name):
+    """Display a results figure (a PNG written by the report scripts)."""
+    from IPython.display import Image, display
+
+    display(Image(filename=str(reports_dir() / f"{name}.png")))
+
+
+def show_frozen():
+    """The model chosen for each horizon before the final period (the frozen files)."""
+    from IPython.display import display
+
+    rows = []
+    for h in (5, 15, 30):
+        frozen = json.loads((reports_dir().parent / "frozen" / f"h{h}.json").read_text())
+        spec = frozen["spec"]
+        rows.append(
+            {
+                "horizon": h,
+                "model": spec["model"],
+                "members": ", ".join(spec.get("members", [])),
+                "strategy": spec["strategy"],
+                "features": spec["features"],
+                "zero_rv": frozen["zero_rv"],
+                "epsilon": frozen["epsilon"],
+                "mean_fold_rmse_log": frozen["mean_fold_rmse_log"],
+            }
+        )
+    display(pd.DataFrame(rows))
