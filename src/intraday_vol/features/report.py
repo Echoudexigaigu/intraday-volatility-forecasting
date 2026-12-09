@@ -2,8 +2,8 @@
 
     .venv/bin/python -m intraday_vol.features.report
 
-Writes `results/features/tables.md`. The tables in `docs/stages/04-features.md` are
-pasted from it, so no number of that document is typed by hand.
+Writes `results/features/tables.md`. The tables of §4 in `docs/REPORT.md` are
+pasted from it, so no number there is typed by hand.
 """
 
 import pandas as pd

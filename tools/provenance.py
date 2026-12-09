@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "submission-base"
 OUT = ROOT / "docs" / "PROVENANCE.md"
-SUFFIXES = {".py", ".sh", ".yaml", ".ipynb", ".md"}
+SUFFIXES = {".py", ".yaml", ".ipynb"}
 
 
 def git(*args: str) -> str:

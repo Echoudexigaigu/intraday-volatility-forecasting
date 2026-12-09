@@ -31,7 +31,7 @@ features:
   groups: [price, activity, liquidity, calendar, cross_asset]
 
 feature_selection:
-  drop_zero_rv: true          # drop windows with zero future RV (y = log(epsilon) = -18.4); see FEATURE_ENGINEERING.md
+  drop_zero_rv: true          # drop windows with zero future RV (y = log(epsilon) = -18.4); see docs/REPORT.md §4
   linear_min_folds: 3         # linear set: lasso keeps the feature in at least 3 of the 4 folds
   tree_importance_share: 0.95 # tree set: smallest set with 95% of the mean random-forest importance
   window_candidates:          # rolling-window experiment (Section 4: "experiment with the size of this window")

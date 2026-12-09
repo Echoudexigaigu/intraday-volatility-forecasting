@@ -6,31 +6,13 @@ in the restructuring are credited to the author of that commit.
 
 | File | Moved from | Lines by author |
 |---|---|---|
-| `docs/stages/02-data.md` | `START_HERE.md` | fw2461@columbia.edu 57 %, malo.tamalet.2023@polytechnique.org 43 % |
-| `docs/stages/04-features.md` | `FEATURE_ENGINEERING.md` | noreply@anthropic.com 82 %, malo.tamalet.2023@polytechnique.org 18 % |
-| `results/extras/mf-anatomy.md` | `validation_part/reports/05-mf-anatomy.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/mf-downstream.md` | `validation_part/reports/05-mf-downstream.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/tod-downstream.md` | `validation_part/reports/05-tod-downstream.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/tod-members.md` | `validation_part/reports/05-tod-members.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/track3-significance.md` | `validation_part/reports/04-track3-significance.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/track4-dependence.md` | `validation_part/reports/04-track4-dependence.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/track4-families.md` | `validation_part/reports/04-track4-families.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/track4-interaction-enrichment.md` | `validation_part/reports/04-track4-interaction-enrichment.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/tracks-table-h15.md` | `validation_part/reports/04-table-h15.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/tracks-table-h30.md` | `validation_part/reports/04-table-h30.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/extras/tracks-table-h5.md` | `validation_part/reports/04-table-h5.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/models/table-h15.md` | `validation_part/reports/02-table-h15.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/models/table-h30.md` | `validation_part/reports/02-table-h30.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/models/table-h5.md` | `validation_part/reports/02-table-h5.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/validation/loao-table-ridge.md` | `validation_part/reports/03-loao-table-ridge.md` | malo.tamalet.2023@polytechnique.org 100 % |
-| `results/validation/loao-table-xgboost.md` | `validation_part/reports/03-loao-table-xgboost.md` | malo.tamalet.2023@polytechnique.org 100 % |
 | `src/intraday_vol/__init__.py` | `src/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/data/__init__.py` | `src/data/__init__.py` | stevelinhaoxuan@gmail.com 100 % |
 | `src/intraday_vol/data/clean.py` | `src/data/preprocessing.py` | fw2461@columbia.edu 98 %, malo.tamalet.2023@polytechnique.org 2 % |
 | `src/intraday_vol/data/ingest.py` | `src/data/ingest.py` | fw2461@columbia.edu 100 % |
 | `src/intraday_vol/data/parse.py` | `src/data/parser.py` | fw2461@columbia.edu 100 % |
 | `src/intraday_vol/data/target.py` | `src/features/targets.py` | fw2461@columbia.edu 94 %, malo.tamalet.2023@polytechnique.org 6 % |
-| `src/intraday_vol/extras/__init__.py` | `results/figures/.gitkeep` |  |
+| `src/intraday_vol/extras/__init__.py` | `data/features/.gitkeep` |  |
 | `src/intraday_vol/extras/baseline_support.py` | `validation_part/baseline_support.py` | malo.tamalet.2023@polytechnique.org 100 % |
 | `src/intraday_vol/extras/imputation_tod.py` | `validation_part/extra_tracks.py` | malo.tamalet.2023@polytechnique.org 100 % |
 | `src/intraday_vol/extras/run_imputation_tod.py` | `validation_part/run_extra.py` | malo.tamalet.2023@polytechnique.org 98 %, noreply@anthropic.com 2 % |
