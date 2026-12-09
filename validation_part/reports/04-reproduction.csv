@@ -1,0 +1,4 @@
+model,cells,max_abs_diff_rmse,same_rows
+xgboost,12,0.0,True
+ridge,12,0.0,True
+historical_volatility,12,0.0,True

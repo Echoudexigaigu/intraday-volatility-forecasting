@@ -1,0 +1,37 @@
+horizon,candidate_set,model,strategy,features,mean_rmse,folds_below_baseline,tied_with_best,chosen
+5,stage 02 candidates,xgboost,pooled,all,0.4847211105439979,4,True,True
+5,stage 02 candidates,xgboost,pooled,nested,0.48518153710922707,4,False,False
+5,stage 02 candidates,xgboost,pooled_with_asset_id,nested,0.48552914578311424,4,False,False
+5,stage 02 candidates,xgboost,pooled_with_asset_id,all,0.48693687706182115,4,False,False
+5,stage 02 candidates,ridge,per_asset,all,0.48821459981809595,4,False,False
+5,stage 02 candidates,ridge,per_asset,nested,0.4883522454823634,4,False,False
+5,with HAR and ensemble,xgboost,pooled,all,0.4847211105439979,4,True,True
+5,with HAR and ensemble,ensemble,pooled,all,0.48486181762315794,4,True,False
+5,with HAR and ensemble,xgboost,pooled,nested,0.48518153710922707,4,False,False
+5,with HAR and ensemble,xgboost,pooled_with_asset_id,nested,0.48552914578311424,4,False,False
+5,with HAR and ensemble,xgboost,pooled_with_asset_id,all,0.48693687706182115,4,False,False
+5,with HAR and ensemble,ridge,per_asset,all,0.48821459981809595,4,False,False
+15,stage 02 candidates,xgboost,pooled,all,0.26899346411153785,4,True,True
+15,stage 02 candidates,xgboost,pooled,nested,0.2720738722601267,4,False,False
+15,stage 02 candidates,ridge,per_asset,nested,0.27271419502768945,4,False,False
+15,stage 02 candidates,lasso,per_asset,nested,0.2735716684846179,4,False,False
+15,stage 02 candidates,xgboost,pooled_with_asset_id,all,0.27359270358516186,4,False,False
+15,stage 02 candidates,xgboost,pooled_with_asset_id,nested,0.2747487645591265,4,False,False
+15,with HAR and ensemble,ensemble,pooled,all,0.2677214539171664,4,True,True
+15,with HAR and ensemble,xgboost,pooled,all,0.26899346411153785,4,False,False
+15,with HAR and ensemble,xgboost,pooled,nested,0.2720738722601267,4,False,False
+15,with HAR and ensemble,ridge,per_asset,nested,0.27271419502768945,4,False,False
+15,with HAR and ensemble,lasso,per_asset,nested,0.2735716684846179,4,False,False
+15,with HAR and ensemble,xgboost,pooled_with_asset_id,all,0.27359270358516186,4,False,False
+30,stage 02 candidates,xgboost,pooled,all,0.22874956191640175,4,True,True
+30,stage 02 candidates,ridge,per_asset,nested,0.23152998623076276,4,False,False
+30,stage 02 candidates,xgboost,pooled,nested,0.23278278640505723,4,False,False
+30,stage 02 candidates,lasso,per_asset,nested,0.23504057471089804,4,False,False
+30,stage 02 candidates,lasso,per_asset,all,0.2352145481051366,4,False,False
+30,stage 02 candidates,ridge,pooled,all,0.23531790864092775,4,False,False
+30,with HAR and ensemble,ensemble,pooled,all,0.22695593885472712,4,True,True
+30,with HAR and ensemble,xgboost,pooled,all,0.22874956191640175,4,False,False
+30,with HAR and ensemble,ridge,per_asset,nested,0.23152998623076276,4,False,False
+30,with HAR and ensemble,xgboost,pooled,nested,0.23278278640505723,4,False,False
+30,with HAR and ensemble,lasso,per_asset,nested,0.23504057471089804,4,False,False
+30,with HAR and ensemble,lasso,per_asset,all,0.2352145481051366,4,False,False

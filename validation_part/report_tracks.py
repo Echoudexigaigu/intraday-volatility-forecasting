@@ -240,9 +240,10 @@ def significance(preds):
             ax.plot(r.relative_mse_percent, yi, "o", color=BLUE, markersize=8,
                     markeredgecolor="white", markeredgewidth=2)
         ax.set_yticks(y)
-        ax.set_yticklabels(part.xgboost_vs if h == 5 else [""] * len(part), color=INK, fontsize=9)
+        ax.set_yticklabels([""] * len(part))
         ax.set_title(f"H = {h} min", color=INK, fontsize=10, loc="left")
         ax.set_xlabel("MSE of XGBoost relative to the other, %", color=MUTED, fontsize=9)
+    axes[0].set_yticklabels(fam[fam.horizon == 5].xgboost_vs.tolist(), color=INK, fontsize=9)
     fig.suptitle("Loss difference of the frozen XGBoost against each comparator, 95 % day-block "
                  "interval (left of 0: XGBoost better)", color=INK, fontsize=10, x=0.01, ha="left")
     fig.tight_layout()

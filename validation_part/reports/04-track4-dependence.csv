@@ -1,0 +1,25 @@
+horizon,volume_feature,spread_feature,view,group,rows,mean_effect,mean_abs_effect,ci_low,ci_high
+5,volume_ma_240,spread_mean_240,spread level (asset terciles),wide,26675.0,-0.0014582262374460697,0.003924287855625153,,
+5,volume_ma_240,spread_mean_240,spread level (asset terciles),middle,26666.0,-0.0017467486904934049,0.004073276184499264,,
+5,volume_ma_240,spread_mean_240,spread level (asset terciles),narrow,26659.0,-0.000362152059096843,0.004394068382680416,,
+5,volume_ma_240,spread_mean_240,spread level (asset terciles),wide minus narrow,,-0.0010960741980526006,,-0.0015402388619039273,-0.0006893954841824942
+5,volume_ma_240,spread_mean_240,spread change over 5 min,unchanged,5566.0,-0.00264709978364408,0.005530112888664007,,
+5,volume_ma_240,spread_mean_240,spread change over 5 min,narrowing,38272.0,-0.0010719376150518656,0.004049364011734724,,
+5,volume_ma_240,spread_mean_240,spread change over 5 min,widening,36162.0,-0.001088784891180694,0.00400093849748373,,
+5,volume_ma_240,spread_mean_240,spread change over 5 min,widening minus narrowing,,-1.6847386463881902e-05,,-0.00012058091109872163,9.144002746324628e-05
+15,volume_ma_240,spread_mean_240,spread level (asset terciles),wide,26673.0,-0.0012633440783247352,0.007796918507665396,,
+15,volume_ma_240,spread_mean_240,spread level (asset terciles),middle,26666.0,-0.0014236042043194175,0.008335945196449757,,
+15,volume_ma_240,spread_mean_240,spread level (asset terciles),narrow,26661.0,-3.7717371014878154e-05,0.006965584121644497,,
+15,volume_ma_240,spread_mean_240,spread level (asset terciles),wide minus narrow,,-0.001225626961879083,,-0.0020711261836802914,-0.00043677369427652456
+15,volume_ma_240,spread_mean_240,spread change over 5 min,unchanged,5055.0,-0.0003739029634743929,0.006795187015086412,,
+15,volume_ma_240,spread_mean_240,spread change over 5 min,widening,36182.0,-0.0009073475957848132,0.007766068447381258,,
+15,volume_ma_240,spread_mean_240,spread change over 5 min,narrowing,38763.0,-0.0009788938332349062,0.00775537034496665,,
+15,volume_ma_240,spread_mean_240,spread change over 5 min,widening minus narrowing,,7.154620449374986e-05,,-0.00010934549426103822,0.000244320612487229
+30,volume_ma_60,spread_mean_240,spread level (asset terciles),wide,26672.0,0.006093918811529875,0.010815643705427647,,
+30,volume_ma_60,spread_mean_240,spread level (asset terciles),middle,26666.0,0.009321659803390503,0.012112993746995926,,
+30,volume_ma_60,spread_mean_240,spread level (asset terciles),narrow,26662.0,0.016684504225850105,0.018960032612085342,,
+30,volume_ma_60,spread_mean_240,spread level (asset terciles),wide minus narrow,,-0.010590585900446474,,-0.012946752638453301,-0.008001673811577693
+30,volume_ma_60,spread_mean_240,spread change over 5 min,unchanged,4800.0,0.011416279710829258,0.01681860350072384,,
+30,volume_ma_60,spread_mean_240,spread change over 5 min,widening,36289.0,0.010790274478495121,0.013896189630031586,,
+30,volume_ma_60,spread_mean_240,spread change over 5 min,narrowing,38911.0,0.010526182129979134,0.013671821914613247,,
+30,volume_ma_60,spread_mean_240,spread change over 5 min,widening minus narrowing,,0.0002640942033729863,,-6.0260991048981286e-05,0.0005978282671918783
