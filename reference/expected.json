@@ -1,0 +1,367 @@
+{
+ "tag": "submission-base",
+ "tables": [
+  {
+   "base_path": "validation_part/reports/01-label-coverage.csv",
+   "path": "validation_part/reports/01-label-coverage.csv",
+   "sha256": "9b32482942c19bd0510bed6a8b95f95a7a9aaae37f403aa7734e3703fcfdd877"
+  },
+  {
+   "base_path": "validation_part/reports/01-protocol-folds.csv",
+   "path": "validation_part/reports/01-protocol-folds.csv",
+   "sha256": "4f5de1bd7a9f0ce523dd8a0303ddfd65e0c2aca1fc3f1dce4946b03a1c0d6fab"
+  },
+  {
+   "base_path": "validation_part/reports/01-protocol-inner.csv",
+   "path": "validation_part/reports/01-protocol-inner.csv",
+   "sha256": "dbf3af28e0c1e98451f213a2c61b6efe5a547e7c1ac322842166f4cf41093266"
+  },
+  {
+   "base_path": "validation_part/reports/01-protocol-support.csv",
+   "path": "validation_part/reports/01-protocol-support.csv",
+   "sha256": "c9f9c06df08c96d395446e00274ade312a8db2db5d5d0d4942a31f3fa21bb77f"
+  },
+  {
+   "base_path": "validation_part/reports/02-fold-metrics.csv",
+   "path": "validation_part/reports/02-fold-metrics.csv",
+   "sha256": "6aedbd0a6dfac17f83391fd5bb863500657d4449320fd75100905756d6921afb"
+  },
+  {
+   "base_path": "validation_part/reports/02-inflation-summary.csv",
+   "path": "validation_part/reports/02-inflation-summary.csv",
+   "sha256": "60dbb79775144d4672e605d60a6d92d949155d3f787680618c42b431cc8501bf"
+  },
+  {
+   "base_path": "validation_part/reports/02-inflation.csv",
+   "path": "validation_part/reports/02-inflation.csv",
+   "sha256": "f0712496279542638b13a1ccf90a5e82e78a96343acc0ece25d78e685ab114b1"
+  },
+  {
+   "base_path": "validation_part/reports/02-policy-choice.json",
+   "path": "validation_part/reports/02-policy-choice.json",
+   "sha256": "ff8d4367044f48326f8945736c0e434aeebfecd255a35cbf2078fe3227d9c117"
+  },
+  {
+   "base_path": "validation_part/reports/02-policy.csv",
+   "path": "validation_part/reports/02-policy.csv",
+   "sha256": "95ed166692ea4d796f64775a539ca7bea7590fb3bbd0c7a6cd81442bf8dcea1d"
+  },
+  {
+   "base_path": "validation_part/reports/02-quotes-summary.csv",
+   "path": "validation_part/reports/02-quotes-summary.csv",
+   "sha256": "4e7f2dbd00c52b704dce3533d2d7293c1ba045eb79f5ff9b4b0f5771132ad78b"
+  },
+  {
+   "base_path": "validation_part/reports/02-quotes.csv",
+   "path": "validation_part/reports/02-quotes.csv",
+   "sha256": "0d188825018684d58afa8dc827b0dfbd53c565bc1d8146d095ef592c7d16cd1e"
+  },
+  {
+   "base_path": "validation_part/reports/02-ranking.csv",
+   "path": "validation_part/reports/02-ranking.csv",
+   "sha256": "5ecdf42f7357c865342fe0883bb4356821b2de9f08285224340064ee12c552af"
+  },
+  {
+   "base_path": "validation_part/reports/02-table-h15.csv",
+   "path": "validation_part/reports/02-table-h15.csv",
+   "sha256": "4af57b96790af6942b24b0e2d3a80f0f1dfd30b6bb3384a1aee40042e74d10fa"
+  },
+  {
+   "base_path": "validation_part/reports/02-table-h30.csv",
+   "path": "validation_part/reports/02-table-h30.csv",
+   "sha256": "356fad9535705660397fda0b262dd3e0bbdbfa1fa861a950568874b55e45423a"
+  },
+  {
+   "base_path": "validation_part/reports/02-table-h5.csv",
+   "path": "validation_part/reports/02-table-h5.csv",
+   "sha256": "e2905e0809a3d824042fd3b57384ab4a9f2ffacb1cb223b3c89c3b5f757e3a04"
+  },
+  {
+   "base_path": "validation_part/reports/03-loao-asset-ridge.csv",
+   "path": "validation_part/reports/03-loao-asset-ridge.csv",
+   "sha256": "f1dcf3c5a38030318ae8347641b7e69c222138a7cf2cff9cac5af1b79f58d931"
+  },
+  {
+   "base_path": "validation_part/reports/03-loao-asset-xgboost.csv",
+   "path": "validation_part/reports/03-loao-asset-xgboost.csv",
+   "sha256": "8a64f6d4d3b844cc8e338e094f7ae5236d06e1a9d0b5ef2ef130a889bfc7d02c"
+  },
+  {
+   "base_path": "validation_part/reports/03-loao-params-ridge.csv",
+   "path": "validation_part/reports/03-loao-params-ridge.csv",
+   "sha256": "26d49b449d8f75a7d8dd832c2a49f87c810a30856b816aaaaa2ed47ae72ef03c"
+  },
+  {
+   "base_path": "validation_part/reports/03-loao-params-xgboost.csv",
+   "path": "validation_part/reports/03-loao-params-xgboost.csv",
+   "sha256": "18a1bb8c97b9e9711d4c891af4de879df1e663974d137386af45d6d41110bda7"
+  },
+  {
+   "base_path": "validation_part/reports/03-loao-summary-ridge.csv",
+   "path": "validation_part/reports/03-loao-summary-ridge.csv",
+   "sha256": "5115d5d205452d69ecb59154ee948ddbe3c7a52e0823fd2ac26b7dd45dcd4f3a"
+  },
+  {
+   "base_path": "validation_part/reports/03-loao-summary-xgboost.csv",
+   "path": "validation_part/reports/03-loao-summary-xgboost.csv",
+   "sha256": "8f222453152d70c8108b11b58259c7cfaa350a6d0072fd9f567eced527235096"
+  },
+  {
+   "base_path": "validation_part/reports/04-reconcile-folds.csv",
+   "path": "validation_part/reports/04-reconcile-folds.csv",
+   "sha256": "9bb67e98e30c4d8b3a46b91951538822230798da4a336be7ed1b4767adba58a7"
+  },
+  {
+   "base_path": "validation_part/reports/04-reconcile-rows.csv",
+   "path": "validation_part/reports/04-reconcile-rows.csv",
+   "sha256": "9dff130ec5cc1ded8dce18f4dcc0c4e195ac03e96938e9283ac0f4866759d4b2"
+  },
+  {
+   "base_path": "validation_part/reports/04-reconcile.csv",
+   "path": "validation_part/reports/04-reconcile.csv",
+   "sha256": "adc8f258e1eeb1cea95973e7435ca90386d1cad59845fe75c27d04134095e34f"
+  },
+  {
+   "base_path": "validation_part/reports/04-reproduction.csv",
+   "path": "validation_part/reports/04-reproduction.csv",
+   "sha256": "2e9100681d2e0e69516ee4f2df8c81220359da8995c735b14ac1c0c61745fa5b"
+  },
+  {
+   "base_path": "validation_part/reports/04-selection.csv",
+   "path": "validation_part/reports/04-selection.csv",
+   "sha256": "c6da68733939831c82b5003413342eee5fc202d848ea8d6a16983ab69de0bd68"
+  },
+  {
+   "base_path": "validation_part/reports/04-track1-2-models.csv",
+   "path": "validation_part/reports/04-track1-2-models.csv",
+   "sha256": "930ebe0d6b85b727e1ec597742f0796fd3d82cba3538b3752261ff97bb1776a4"
+  },
+  {
+   "base_path": "validation_part/reports/04-track2-ensemble.csv",
+   "path": "validation_part/reports/04-track2-ensemble.csv",
+   "sha256": "9517b0280cdf97086835cc1ea3f50b7d18d8e81f76f3a4d83c8cc86747f76d61"
+  },
+  {
+   "base_path": "validation_part/reports/04-track3-crosscheck.csv",
+   "path": "validation_part/reports/04-track3-crosscheck.csv",
+   "sha256": "12a044d8278a8f947063a421261e19d8a53a1d5da1f57ff1fc9e9c7389bc82e1"
+  },
+  {
+   "base_path": "validation_part/reports/04-track3-significance.csv",
+   "path": "validation_part/reports/04-track3-significance.csv",
+   "sha256": "383ca9cb4ba10af46c08d57525c322911e170e3889616489cd97e257e0f119e4"
+  },
+  {
+   "base_path": "validation_part/reports/04-track4-dependence.csv",
+   "path": "validation_part/reports/04-track4-dependence.csv",
+   "sha256": "759551e325d6e470971efd6fb0ae533a9383b5433c03e2d469ff2efd3ec1cdec"
+  },
+  {
+   "base_path": "validation_part/reports/04-track4-families-by-fold.csv",
+   "path": "validation_part/reports/04-track4-families-by-fold.csv",
+   "sha256": "90097aaa447871eb13f5bd9c54488c1aa43186bb18f29ad04abe2852c69e143c"
+  },
+  {
+   "base_path": "validation_part/reports/04-track4-families.csv",
+   "path": "validation_part/reports/04-track4-families.csv",
+   "sha256": "8067d0cb3e56de41cbd35926b791933840667a9920e1f020915bba644378240d"
+  },
+  {
+   "base_path": "validation_part/reports/04-track4-importance.csv",
+   "path": "validation_part/reports/04-track4-importance.csv",
+   "sha256": "cfef835b18d45a74c647ecfe74a484760dd274d4749ef2e776aea097434df1ce"
+  },
+  {
+   "base_path": "validation_part/reports/04-track4-interaction-enrichment.csv",
+   "path": "validation_part/reports/04-track4-interaction-enrichment.csv",
+   "sha256": "0a270865d12919e07ad6d60b4582fafc36e55bf1b21c4acb07de75636fecfad3"
+  },
+  {
+   "base_path": "validation_part/reports/04-track4-top-pairs.csv",
+   "path": "validation_part/reports/04-track4-top-pairs.csv",
+   "sha256": "4a5e778f990c9f7914e81d6bb626a44194dc172cf2c8b9cb4cade7c59bc48e01"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-anatomy-by-asset.csv",
+   "path": "validation_part/reports/05-mf-anatomy-by-asset.csv",
+   "sha256": "f99208ca85c2691cef0966d9c3d89b7f7671e66188932bc5a3ceef78469765d6"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-anatomy.csv",
+   "path": "validation_part/reports/05-mf-anatomy.csv",
+   "sha256": "24e5be4419c1e4ee1936fe572aa3842b48e87ae78e27af99d3749df64b1c8ec4"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-by-asset.csv",
+   "path": "validation_part/reports/05-mf-by-asset.csv",
+   "sha256": "da34c8bcc87d68ca95e10d5233e9fc54b466547c45901f845caef67114c794ef"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-downstream.csv",
+   "path": "validation_part/reports/05-mf-downstream.csv",
+   "sha256": "ae621909b8eda86b8f47516a242038ef38457b036ff3d4318fb16d41d0b7ba19"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-filled-by-asset.csv",
+   "path": "validation_part/reports/05-mf-filled-by-asset.csv",
+   "sha256": "1ff4d44a63dbb7b670d292b424094e4683c70f420273e21b703137865d89b83e"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-filled-cells.csv",
+   "path": "validation_part/reports/05-mf-filled-cells.csv",
+   "sha256": "47165151e655add365350d66da940e756f1ffac6cfb7cc14d64bb6fe2dfc032a"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-recon-by-asset.csv",
+   "path": "validation_part/reports/05-mf-recon-by-asset.csv",
+   "sha256": "61d036b84e5f6204589439509a52add527d87bfe5712c63dcc768732017c45a8"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-recon-by-kind.csv",
+   "path": "validation_part/reports/05-mf-recon-by-kind.csv",
+   "sha256": "ce9a83b3b64a82bf3aaca95c7cf42d1b224899dc3abac808c1b4d86983b4f1da"
+  },
+  {
+   "base_path": "validation_part/reports/05-mf-recon.csv",
+   "path": "validation_part/reports/05-mf-recon.csv",
+   "sha256": "570c40d367174f1e7bbcaa079c77cad1af4451748b45ae8f73b3f137b7f3f17b"
+  },
+  {
+   "base_path": "validation_part/reports/05-reproduction.csv",
+   "path": "validation_part/reports/05-reproduction.csv",
+   "sha256": "59c371a7964299050b1c069b17d4ecd0f0cdc7c52c9836e610c64a29ef2aa9e6"
+  },
+  {
+   "base_path": "validation_part/reports/05-tod-bias.csv",
+   "path": "validation_part/reports/05-tod-bias.csv",
+   "sha256": "a6ba77475d1f1d753e1b962f83c37d47d41a3ef8e42792f539424e0d9156bbb3"
+  },
+  {
+   "base_path": "validation_part/reports/05-tod-by-asset.csv",
+   "path": "validation_part/reports/05-tod-by-asset.csv",
+   "sha256": "d725936bdd7b189950828678cc15bba80fc88aad52811e77aa4d0bb66f4d75cd"
+  },
+  {
+   "base_path": "validation_part/reports/05-tod-by-time.csv",
+   "path": "validation_part/reports/05-tod-by-time.csv",
+   "sha256": "76e82cace36772d128893df78568ca04fe0366813a2ec582a02b0f41318004a4"
+  },
+  {
+   "base_path": "validation_part/reports/05-tod-downstream.csv",
+   "path": "validation_part/reports/05-tod-downstream.csv",
+   "sha256": "eca04f71aa0baadef85faa02137ce426e71904e5967953c6fe795c35dea4f6e7"
+  },
+  {
+   "base_path": "validation_part/reports/05-tod-members.csv",
+   "path": "validation_part/reports/05-tod-members.csv",
+   "sha256": "d5895380f3f78e093b82a2b0d986ab838b83d87730f99ba3a184dedf55995978"
+  },
+  {
+   "base_path": "validation_part/reports/05-tod-profile.csv",
+   "path": "validation_part/reports/05-tod-profile.csv",
+   "sha256": "0b5b7818aa0daaf53eb7602c3a92ad44023e123d0bd4afec5e2e8976d7932db3"
+  },
+  {
+   "base_path": "validation_part/reports/06-baseline-support.csv",
+   "path": "validation_part/reports/06-baseline-support.csv",
+   "sha256": "23425edf8bd8e31db04468ec585d0bf387814aa21726a9bdf6e54f95d8b04614"
+  }
+ ],
+ "regenerate": [
+  [
+   "python",
+   "validation_part/verify_protocol.py"
+  ],
+  [
+   "python",
+   "validation_part/label_coverage.py"
+  ],
+  [
+   "python",
+   "validation_part/report_study.py",
+   "tables"
+  ],
+  [
+   "python",
+   "validation_part/report_study.py",
+   "inflation"
+  ],
+  [
+   "python",
+   "validation_part/report_study.py",
+   "quotes"
+  ],
+  [
+   "python",
+   "validation_part/report_loao.py",
+   "--model",
+   "xgboost"
+  ],
+  [
+   "python",
+   "validation_part/report_loao.py",
+   "--model",
+   "ridge"
+  ],
+  [
+   "python",
+   "validation_part/baseline_support.py"
+  ],
+  [
+   "python",
+   "validation_part/report_extra.py"
+  ],
+  [
+   "python",
+   "validation_part/report_tracks.py"
+  ]
+ ],
+ "build": {
+  "check": "validation_part.final_run:same_content",
+  "content_file": "validation_part/frozen/BUILD_CONTENT.json"
+ },
+ "dry_run": {
+  "command": [
+   "python",
+   "validation_part/final_run.py",
+   "--dry-fold",
+   "fold_4",
+   "--jobs",
+   "8"
+  ],
+  "output": "data/processed/stage02/dry_run/metrics.csv",
+  "rmse_log": [
+   {
+    "horizon": 5,
+    "model": "historical_volatility",
+    "value": 0.6969031817309708
+   },
+   {
+    "horizon": 5,
+    "model": "xgboost",
+    "value": 0.514644328171155
+   },
+   {
+    "horizon": 15,
+    "model": "historical_volatility",
+    "value": 0.38747779604849886
+   },
+   {
+    "horizon": 15,
+    "model": "ensemble",
+    "value": 0.28117145492034223
+   },
+   {
+    "horizon": 30,
+    "model": "historical_volatility",
+    "value": 0.34263664598314875
+   },
+   {
+    "horizon": 30,
+    "model": "ensemble",
+    "value": 0.23857431894179423
+   }
+  ],
+  "note": "frozen models on development fold 4; recorded 2026-12-09 on the tag's code"
+ }
+}
