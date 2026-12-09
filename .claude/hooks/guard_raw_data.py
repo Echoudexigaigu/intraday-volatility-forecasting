@@ -33,7 +33,8 @@ ANY_OPERAND = {"tee", "truncate", "touch", "mkdir", "rm", "mv", "rmdir", "chmod"
                "unlink", "shred", "sponge", "trash", "srm", "chflags", "gzip", "gunzip", "bzip2",
                "xz"}
 ANCESTOR_TOO = {"rm", "rmdir", "chmod", "chown", "unlink", "shred", "trash", "srm", "chflags"}
-READ_FLAGS = {"-c", "--stdout", "-k", "--keep", "-t", "-l", "-n", "--dry-run"}  # make gzip safe
+READ_FLAGS = {"--stdout", "--keep", "--dry-run"}  # with a short flag below: gzip stays read only
+SHORT_READ_FLAGS = re.compile(r"^-[a-z]*[cktl][a-z]*$")  # -c, -dc, -k, -t, -l
 DESTINATION_LAST = {"cp", "rsync", "install", "ln", "scp"}
 OPTION_TARGETS = {"tar": ("-C", "--directory"), "unzip": ("-d",), "sort": ("-o", "--output"),
                   "curl": ("-o", "--output", "--output-dir"),
@@ -107,8 +108,9 @@ def check_words(words, cwd, fed_from_raw):
     for k, word in enumerate(words):
         exe, args = basename(word), words[k + 1:]
         operands = [a for a in args if not a.startswith("-")]
-        if exe in ANY_OPERAND and not (exe in ("gzip", "gunzip", "bzip2", "xz")
-                                       and READ_FLAGS & set(args)) \
+        read_only = exe in ("gzip", "gunzip", "bzip2", "xz") and (
+            READ_FLAGS & set(args) or any(SHORT_READ_FLAGS.match(a) for a in args))
+        if exe in ANY_OPERAND and not read_only \
                 and any(touches(a, cwd, exe in ANCESTOR_TOO) for a in operands):
             blocked(f"{exe} on data/raw")
         if exe == "mv" and any(touches(a, cwd, True) for a in operands[:-1]):
@@ -148,7 +150,7 @@ def check_words(words, cwd, fed_from_raw):
             if operands and operands[0] in GIT_WRITES \
                     and (not GIT_SAFE_FLAGS & set(args) or "--worktree" in args) \
                     and any(touches(a, cwd, True) for a in operands[1:]):
-                blocked(f"git {operands[0]} on data/raw")
+                blocked(f"git {operands[0]} on data/raw (a path like . holds it: name files)")
             break
         if exe == "xargs" and fed_from_raw and (
                 any(basename(w) in ANY_OPERAND | DESTINATION_LAST | SHELLS for w in args)):

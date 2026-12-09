@@ -1,4 +1,5 @@
 """The two Claude Code guard hooks: what they block and what they let through."""
+import ast
 import json
 import os
 import subprocess
@@ -187,6 +188,7 @@ RAW_ALLOWED = [
     bash("git rm --dry-run data/raw/ABR.csv"),
     bash("git rm --cached data/raw/ABR.csv"),
     bash("gzip -c data/raw/ABR.csv > /tmp/a.gz"),
+    bash("gzip -dc data/raw/ABR.csv.gz > /tmp/a.csv"),
     bash("tar -cf /tmp/raw.tar data/raw"),
     bash("curl -o /tmp/a.csv http://example.com/a.csv"),
     bash("cd -P data/processed && touch x"),
@@ -263,6 +265,9 @@ JULY_BLOCKED = [
     "python -c \"print('2021-8-1')\"",
     "python - <<EOF\nrun(final_test=True)\nEOF",
     "FOO=1 ./run --final-test",
+    "python scripts/run_regression.py --fi",
+    "python scripts/run_regression.py --fina",
+    "python scripts/run_regression.py --final-",
 ]
 JULY_ALLOWED = [
     "python scripts/run_regression.py --pilot",
@@ -304,6 +309,14 @@ def test_july_guard_ignores_other_tools_and_honours_the_owner_switch():
     command = bash("python scripts/run_regression.py --final-test")
     assert run(JULY_HOOK, command)[0] == 2
     assert run(JULY_HOOK, command, env={"ALLOW_FINAL_TEST": "1"})[0] == 0
+    for other in ("0", "", "true"):  # only the value 1 is the owner switch
+        assert run(JULY_HOOK, command, env={"ALLOW_FINAL_TEST": other})[0] == 2
+
+
+def test_hooks_stay_valid_python_3_9_syntax():
+    # The settings run them with the system python3, which may be older than the test interpreter.
+    for hook in (RAW_HOOK, JULY_HOOK, ROOT / ".claude/hooks/shellparse.py"):
+        ast.parse(hook.read_text(), feature_version=(3, 9))
 
 
 def test_hooks_are_personal_and_never_wired_in_the_shared_settings():

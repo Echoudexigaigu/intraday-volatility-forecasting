@@ -4,7 +4,8 @@ For each mutant the script copies the code to a temporary directory, breaks one 
 runs the protocol and hook tests. A mutant is killed when the tests that should notice it fail.
 Nothing in the repository is modified. Run from anywhere:
 
-    .venv/bin/python validation_part/mutation_check.py
+    .venv/bin/python validation_part/mutation_check.py          # all mutants, about 3 minutes
+    .venv/bin/python validation_part/mutation_check.py M32 M72  # only these, to save time
 
 Exit status 0 means the unmodified copy passes and every mutant was killed.
 """
@@ -125,7 +126,7 @@ MUTANTS = [
      "elif words and basename(words[0]) not in READ_ONLY_FIRST:", "elif words:",
      [H + "test_raw_data_guard_allows_everything_else"]),
     ("M32", "raw guard blocks gzip -c (read only)", RAW,
-     "and READ_FLAGS & set(args))", "and False)",
+     "and not read_only", "and not False",
      [H + "test_raw_data_guard_allows_everything_else"]),
     ("M33", "raw guard misses tar -C, unzip -d, curl -o, wget -P, sort -o", RAW,
      "for flag in OPTION_TARGETS.get(exe, ()):", "for flag in ():", RB),
@@ -209,8 +210,11 @@ MUTANTS = [
     ("M69", "July guard forgets the final-evaluation notebook", JULY,
      "09_final_evaluation|", "", JB),
     ("M70", "July guard forgets abbreviations of --final-test", JULY,
-     r"--fin(?:al)?(?:-t(?:e(?:st?)?)?)?(?![\w-])|", "", JB),
+     r"--fi(?:n(?:a(?:l(?:-(?:t(?:e(?:st?)?)?)?)?)?)?)?(?![\w-])|", "", JB),
     ("M71", "July guard forgets july_test", JULY, r"\bjuly_test\b|", "", JB),
+    ("M72", "July guard accepts any value of ALLOW_FINAL_TEST", JULY,
+     'os.environ.get("ALLOW_FINAL_TEST") == "1"', 'os.environ.get("ALLOW_FINAL_TEST")',
+     [H + "test_july_guard_ignores_other_tools_and_honours_the_owner_switch"]),
 ]
 
 
@@ -237,7 +241,10 @@ def main():
         print(f"unmodified copy: {'passes' if code == 0 else 'FAILS ' + str(sorted(failed))}")
         ok &= code == 0
     print(f"\n{'id':4} {'killed':7} {'tests failing':14} what is broken")
+    chosen = set(sys.argv[1:])
     for key, what, file, old, new, must_fail in MUTANTS:
+        if chosen and key not in chosen:
+            continue
         with tempfile.TemporaryDirectory() as parent:
             copy = fresh_copy(parent)
             if old is None:  # the mutant creates a file that must not exist

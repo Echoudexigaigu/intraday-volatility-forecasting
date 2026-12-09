@@ -52,7 +52,7 @@ What changed the work:
   So both hooks catch every error and exit 2 (fail closed). The first test run found two cases
   where my first version did not (X-005).
 - `CLAUDE.md` is context, not enforcement: hard rules (raw data, July) need hooks, and procedures
-  belong in a skill. `CLAUDE.md` stays at 90 lines and imports `STATUS.md` with `@`.
+  belong in a skill. `CLAUDE.md` stays under 100 lines and imports `STATUS.md` with `@`.
 - Hook matchers are regular expressions on the tool name; the documented `tool_input` fields cover
   `Write`, `Edit` and `Bash`. **`MultiEdit` and `NotebookEdit` payloads are not documented on the
   hooks page** (only `notebook_path` appears on the permissions page), so the raw-data hook checks
@@ -97,9 +97,10 @@ refuses `--pilot` and `--folds` before reading any data (the only two options th
 `--horizons`, `--strategies`, `--features` and `--epsilon` are accepted, see proposal M1). Existing tests (`tests/test_features.py`)
 already covered a 15-minute purge at a custom boundary and `inner_split`; they were not duplicated.
 
-**Mutation check** (`validation_part/mutation_check.py`): the unmodified copy passes and 71 of 71
-mutants are killed ("killed" means a named test function fails; the count of failing cases is not
-shown). M1 to M13 are the first set. Review round 1 showed that M9 to M12 broke each hook
+**Mutation check** (`validation_part/mutation_check.py`): the unmodified copy passes and 72 of 72
+mutants are killed ("killed" means a named test function fails). The script is **optional**: it is not part of
+`check.sh`, takes about 3 minutes and heats the machine; run it by hand after changing the
+protocol or the hooks, or only some mutants (`mutation_check.py M32 M72`). M1 to M13 are the first set. Review round 1 showed that M9 to M12 broke each hook
 wholesale and said little about its branches (six branch-level hook mutants survived), and round 2
 showed that many branches still had no case, so M14 to M71 mutate one branch or one regular-
 expression alternative each; the table groups them.
@@ -123,11 +124,11 @@ expression alternative each; the table groups them.
 | M39 to M46 | script one-liners: `open(...,'w')`, method calls (`write_text`, `to_csv`), `os.*`, `rmtree`, `shutil`, `subprocess`, `np.save`, other interpreters | one case each |
 | M47 to M50 | `bash -c`, `eval`, substitutions, heredoc fed to a shell | one case each |
 | M51 to M59 | tokenizer: quotes, redirections, newline, substitutions (plain and quoted), heredoc bodies, comments, backslash, assignments | hook tests |
-| M60 to M71 | July guard: dates, `final_test`, wrappers, git/echo, `./script`, `*.sh`, substitutions, heredoc bodies, `RUN_JULY`, the final notebook, abbreviations, `july_test` | one case each |
+| M60 to M72 | July guard: dates, `final_test`, wrappers, git/echo, `./script`, `*.sh`, substitutions, heredoc bodies, `RUN_JULY`, the final notebook, abbreviations, `july_test` | one case each |
 
 **Check command** (`bash validation_part/check.sh`): after review round 2, on the working tree,
-lint clean and **257 passed in 8.0 s** (20 existing, 25 protocol, 212 hook tests), "check passed"
-(X-013). Before the fixes, on `git archive HEAD` of `c90ef99` with `data/raw` removed by hand
+lint clean and **262 passed in 7.9 s** (20 existing, 25 protocol, 217 hook tests), "check passed"
+(X-013, X-014). Before the fixes, on `git archive HEAD` of `c90ef99` with `data/raw` removed by hand
 (a plain export contains the 214 MB of raw data), 90 passed in 4.3 s (X-010); the check needs no
 data either way. A live probe confirmed the July hook fires in a session (X-008, and again when it
 blocked one of my own commands that contained the flag). Compute: under 5 minutes in total.
@@ -150,5 +151,17 @@ stage, so nothing here says anything about the models yet; the pandas 3.1 deprec
 
 ## 5. Reviews
 
-(To be filled with the verdicts of the three fresh-context reviews.)
+Each reviewer ran in a fresh context with the diff, these criteria and this report, not my
+reasoning, and could run the check command and probe the hooks.
+
+| Round | Review | Verdict | Findings and what was done |
+|---|---|---|---|
+| 1 | Technical (commit `c90ef99`) | findings | 2 majors (raw guard: `cd` not applied to redirections; July guard: wrappers such as `timeout`, `sudo -u`) and 6 surviving hook mutants. Fixed in `6997d08`. |
+| 1 | Methodology | findings | Minors only: H+1 versus H gap wording (now D-009), grid is 24/7 (session-shaped test added), gap assertion made exact, final-test guard refuses only two options (stated, proposal M1), unsourced syllabus claim (removed). |
+| 1 | Global | findings | Minors only: export wording (`data/raw` removed by hand), first-person `CLAUDE.md` (note added), `python3` must exist (documented), line pointer for epsilon (fixed). |
+| 2 | Technical (commit `f1929af`) | findings | Majors: `bash -c`/`eval`, substitutions in double quotes, arguments after a substitution, globs, notebook switch `RUN_JULY`, untested branches. Fixed in `dd4864c`; remaining bypasses declared in section 4. |
+| 3 | Technical (commit `9ada486`) | findings | No blocker, no major. Minors: two argparse abbreviations (fixed), `gzip -dc` (fixed), `ALLOW_FINAL_TEST` values other than 1 (test and mutant added), Python 3.9 syntax never exercised (test added), line count (fixed). Left as minors in `STATUS.md`: read-then-write one-liners and `find -exec cp` from raw are blocked (false positives with a workaround), quadratic scan on commands of tens of thousands of words, ancestor rule not tested for each of rmdir, chmod, chown, unlink, shred, trash. |
+
+Round 3 is the last round (CLAUDE.md, step 7: stop after three rounds). Methodology and global
+reviews were not re-run because they had no blocker or major.
 

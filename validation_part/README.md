@@ -34,7 +34,7 @@ pytest 9.2.0.
 
 ```bash
 bash validation_part/check.sh                       # lint + all tests (about 5 s, no data)
-.venv/bin/python validation_part/mutation_check.py  # 71 mutants, about 3 minutes
+.venv/bin/python validation_part/mutation_check.py  # optional: 72 mutants, about 3 minutes, heats the CPU
 ```
 
 ## Guard hooks (optional, personal)

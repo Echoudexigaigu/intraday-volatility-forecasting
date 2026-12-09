@@ -29,7 +29,7 @@ from shellparse import basename, parse, shell_scripts  # noqa: E402
 RUNNER = re.compile(r"^(python[0-9.]*|uv|uvx|make|bash|sh|zsh|dash|jupyter|papermill|nbconvert|"
                     r"ipython|conda|mamba)$")
 JULY = re.compile(
-    r"--fin(?:al)?(?:-t(?:e(?:st?)?)?)?(?![\w-])|--final-test|"
+    r"--fi(?:n(?:a(?:l(?:-(?:t(?:e(?:st?)?)?)?)?)?)?)?(?![\w-])|--final-test|"
     r"(?:final_test|include_test)\s*=\s*(?:True|1)\b|\bjuly_test\b|RUN_JULY\W{1,3}True|"
     r"09_final_evaluation|2021-0[78]|2021/0?[78]\b|2021-[78]\b|\b20210[78]\d\d\b")
 TEXT_ONLY_FIRST = {"git", "gh", "echo", "printf", "grep", "egrep", "fgrep", "rg", "cat", "head",

@@ -12,7 +12,7 @@ classmates' sessions can ignore its workflow. Current state, always read first:
 ```bash
 bash validation_part/check.sh                           # lint + all tests; needs no data
 .venv/bin/python -m pytest -q tests                      # tests only
-.venv/bin/python validation_part/mutation_check.py       # shows the validation tests catch breakage
+.venv/bin/python validation_part/mutation_check.py       # optional, 3 min: shows the tests catch breakage
 ```
 
 Environment: Python 3.10 or later (built with 3.12 in `./.venv`, ignored by Git). The recipe is in
