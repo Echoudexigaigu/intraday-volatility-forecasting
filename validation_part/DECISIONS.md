@@ -87,11 +87,14 @@ per-asset averages (hides them; the report shows them instead).
 The protocol uses `src.train.temporal_inner`'s rule: the last `inner_fraction` (0.20, from
 `configs/modeling.yaml`) of the training trading days is held out, inner training windows are
 purged at the cut, and the cut is computed once per fold and horizon on the pooled training days
-and shared by every asset and model. Why: (1) every model fit already uses it, so adopting it
-changes no existing result; (2) it scales with the history: in fold 1 at H = 15 the last calendar
+and shared by every asset and model. Why: (1) every model fit already uses this rule, so the
+pooled fits are unchanged by adopting it (per-asset fits compute their own cut today, so a shared
+cut would change them: M3); (2) it scales with the history: in fold 1 at H = 15 the last calendar
 month (`src.validation.inner_split`) holds out 88k of 148k rows (more than it trains on: 60k) and
-leaves 11 of 16 assets with enough rows to tune, against 15 for the 20 % rule (X-018); in fold 4
-the two rules are close. Alternatives: the last calendar month (feature selection's rule); a nested
+leaves 11 of 16 assets with enough rows to tune, against 15 for the 20 % rule (X-018). The evidence
+is coverage only, and from fold 1 alone: in folds 2 to 4 the numbers of tunable assets are equal, and
+nothing here measures which rule tunes better. The cost of the chosen rule is a short fold-1 holdout
+(8 trading days). Alternatives: the last calendar month (feature selection's rule); a nested
 scheme with several inner folds (more compute and not what any code does). The calendar-month rule
 becomes proposals F1 and M3 for its owners.
 

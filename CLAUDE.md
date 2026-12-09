@@ -95,6 +95,11 @@ Willard, validation me. Merging into `main` is a team decision; do not prepare i
 - `--final-test` has no guard against being run twice.
 - `src/extra_experiments.py` imports from `scripts/`; scripts use `sys.path` edits. Run from the
   repository root with `python -m pytest`.
-- Folds have uneven coverage: COIN starts 2021-04-14; ABR, ASML, TGP, UBS start 2021-02-01.
+- Folds have uneven coverage: COIN starts 2021-04-14; ABR, ASML, NFLX, TGP, UBS start 2021-02-01.
+- A strict label needs a trade at the origin and at every minute of the window, so TGP and USX
+  have almost no labels at H = 30 (proposal P4). The protocol's inner split is the last 20 % of the
+  training days; the calendar-month one is feature selection's (D-012).
+- The build step parses every raw file, so the build holds rows from the final-split period;
+  analysis code loads only earlier rows (parquet filter, see `verify_protocol.py`).
 - Timestamps are timezone-aware America/New_York; naive timestamps raise `TypeError`.
 - Notebooks 04 to 09 are committed without outputs and every run switch is off.

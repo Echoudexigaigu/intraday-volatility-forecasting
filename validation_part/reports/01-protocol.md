@@ -44,7 +44,7 @@ this report.
 | B1 | Four folds and the final split equal Table 1; each rule cites §6 or a source | test on the config; rule table in section 4 |
 | B2 | For H = 5, 15, 30: no overlap and a gap of at least H minutes between training and validation | tests on a continuous grid and a session grid, also on the real build |
 | B3 | No target window crosses a split boundary, the close or a non-trading interval | `window_violations` tested on synthetic sessions and halts; zero violations on the real build |
-| B4 | One inner split, with the choice between the two existing ones argued from measurements | section 3 and `EXPERIMENTS.md`; the other becomes a proposal |
+| B4 | One inner split, with the choice between the two existing ones argued from coverage measurements | section 3 and `EXPERIMENTS.md`; the other becomes a proposal |
 | B5 | No July row anywhere in development, including inner splits | guard plus tests; the verification script never loads July |
 | B6 | Identical folds across runs, row orders and models | fingerprint tests |
 | B7 | The inner split never sees the outer validation month | tests: deleting or changing every row from the fold start leaves it unchanged |
@@ -92,7 +92,7 @@ Implemented in [protocol.py](../protocol.py); every rule has a test in
 | R4 | A label exists only if its H returns lie inside one session, with no missing minute and no excluded interval | §3 item 7 ("remove observations whose forward target crosses the market close or a nontrading interval") | reused: `make_targets`; added: `window_violations`, a check of the rule on the rows |
 | R5 | One inner split inside each training part: the last 20 % of its trading days, purged at the cut, one cut per fold and horizon shared by all assets and models | §6 ("feature selection, scaling, and hyperparameter tuning ... using the training portion of each fold"); Cawley and Talbot 2010 (selection inside the training sample); D-012 | reused: `src.train.temporal_inner`; added: the shared cut |
 | R6 | No development panel may hold a window that reaches July; the final-split fold exists only on request | §6 ("the final July test set will remain untouched") | added: `development_guard`; reused: `load_panel`'s own filter |
-| R7 | An asset is scored in a fold if it has at least 30 training rows; cells are flagged `thin` (under 5 scored days) and `short_history` (under 20 training days) | §6 (coverage is a fact of the data); D-011 | reused: the `run_regression.py` support rule; added: the flags |
+| R7 | An asset is scored in a fold if it has at least 30 training rows; cells are flagged `thin` (under 5 scored days) and `short_history` (under 20 training days) | §6 (coverage is a fact of the data); D-011 | re-implemented (the script's rule is an inline expression; a test checks they agree); added: the flags |
 | — | The folds are a function of the timestamps, the horizon and the configuration only, so every model and every run gets the same ones; `fold_fingerprint` makes that checkable | §6 (one scheme for all models) | added |
 
 `audit(data, folds, H, cfg)` checks R2, R3, R5 and R6 on any folds, mine or the models owner's, and
@@ -148,15 +148,16 @@ identical on two runs.
   in fold 2 its 4,624 April rows at H = 15 (4,414 at H = 30) are scored by nobody, which is why
   "scored rows after support rule" is smaller than "scored rows". From fold 3 it has 13 training
   days and is evaluable, flagged `short_history`.
-- **ABR, ASML, TGP, UBS start on 2021-02-01**: fold 1 trains them on February only, so they are
-  flagged `short_history` there (with NFLX and USX, which also have fewer than 20 training days in
-  fold 1; I did not investigate why); they are scored.
+- **ABR, ASML, NFLX, TGP, UBS start on 2021-02-01** (NFLX's first raw row is a `#NAME?` timestamp,
+  so stage 00 had listed it with January; P3 is corrected): fold 1 trains them on February only, 19
+  sessions, one below the 20-day threshold, so they are flagged `short_history` there; they are
+  scored. USX is flagged only at H = 30 (6 training days in fold 1).
 - **TGP is nearly empty in development too**, not only in July: at H = 15 it is `thin` in folds 1 to 3
   (3, 4 and 2 scored days) with 40 to 92 training rows; at H = 30 it has 0 or 1 training rows in
   every fold, so it is never scored. USX is `thin` in folds 2 to 4 at H = 30 (1 to 2 scored days).
   The cause is in the labels, not in the folds: see "Why TGP is nearly empty" below.
 - **`min_train_rows = 30` is not a coverage rule.** It admits TGP in fold 1 at H = 15 with 40 rows
-  over 6 days and removes exactly one TGP row at H = 30 (proposal M6).
+  over 6 days and at H = 30 removes one row, TGP's (99,315 scored rows become 99,314; proposal M6).
 
 **How the protocol handles them** (R7, D-011): the scored set is the models owner's (assets with at
 least 30 training rows score), so results stay comparable; every cell carries a status (`evaluable`,
@@ -178,8 +179,12 @@ training rows and some inner validation rows ("tunable"):
 
 The calendar-month rule gives the late-starting assets no inner training data (February is their
 only month) and holds out more than it trains on. In fold 4 both rules are close (351,050 / 104,543 and
-355,858 / 99,735 rows; 17 assets tunable each). Same pattern at H = 5 and H = 30
-(`01-protocol-inner.csv`). This is why D-012 picks the 20 % rule.
+355,858 / 99,735 rows; 17 assets tunable each). Fold 1 is the only fold where the number of tunable
+assets differs, at all three horizons (16 against 11 at H = 5, 15 against 11 at H = 15 and 30;
+`01-protocol-inner.csv`). So the evidence is about coverage, from one fold; nothing here measures
+which rule tunes better, and the 20 % rule's cost is a short fold-1 holdout of 8 trading days. The
+rule is chosen because it is already what the models use and the other one is degenerate in fold 1
+(D-012).
 
 **Why TGP is nearly empty (and USX, ASML, ABR, UBS partly).** Question asked before the reviews: are
 targets dropped whenever a minute without trades falls inside the window? **Yes.** In `make_targets`
@@ -203,29 +208,37 @@ percentile of 22; only 3 of its 105 development sessions reach 31, which is what
 needs. The build's carry-forward does not help because it fills a quiet minute only if bid and ask are
 both observed in that minute, and only 20 % of TGP's quiet minutes (33 % of USX's) have both.
 
-What the PDF says: §3 item 7 removes targets that cross the market close or a nontrading interval; §2
-defines the return from "the trade price at minute t" and does not say what that price is when there
-is no trade. A quiet minute inside an open session is neither a close nor a nontrading interval, so
-dropping the window goes beyond §3; it is the preprocessing owner's reading (`START_HERE.md` calls
-the strict labels the original definition). I did not change the code. For the protocol it means the
-folds and the support rule are right but the sparse assets enter with few, busy-period rows; the
-support table shows it and the evaluation should print the label count next to every per-asset score.
-Proposal P4 (major, for the preprocessing owner) asks them to decide what the price is at a quiet
-minute and to state it; it corrects an earlier note of mine (P4 first said the carry-forward label
-would help, and the table shows it does not for TGP). The carry in the last column is my
-computation, not a label anyone has reviewed: its RV is zero for 16 % of TGP's windows at H = 5.
+What the PDF says: §2 defines the return from "the trade price at minute t" and does not say what
+that price is when a minute has no trade; §3 item 7 removes targets that cross the market close or a
+"nontrading interval" without defining the term, and §3 notes that the trade block is sparse and asks
+to "diagnose missing minutes". So the strict rule (no trade, no price, no return, no label) is one
+reading of the PDF, and `START_HERE.md` calls it the original definition. A quiet minute inside an
+open session is not obviously a close or a non-trading interval, and the PDF does not settle it; the
+cost of the strict reading is the table above. I did not change the code. Two consequences for the
+validation: the folds and the support rule are right but the sparse assets enter with few rows; and
+whether a label exists depends on trades in the next H minutes, which a forecaster at time t cannot
+know, so for these assets training and scoring condition on a future event. I have not measured how
+the labelled minutes differ in volume or volatility from the others (the build's
+`metrics/label_sensitivity.csv` holds medians for the added carry-forward windows and could be used).
+The evaluation should print the label count next to every per-asset score. Proposal P4 (major, for the
+preprocessing owner) asks them to decide what the price is at a quiet minute and to state it; it
+corrects an earlier note of mine (P4 first said the carry-forward label would help, and the table
+shows it does not for TGP). The last column is my computation, not a label anyone has reviewed: its
+RV is zero for 16 % of TGP's windows at H = 5.
 
 ## 6. Results against the acceptance criteria
 
 Commits: plan `07fd5d1`; module and tests `917b483`; verification script and mutants `be71d52`;
-documents `e39fd6f`; fold tables `2d13dc6` (generated at `e39fd6f`); label coverage `49711a6`. Every
-number is regenerated by `build_preprocessing.py`, `verify_protocol.py` and `label_coverage.py`
-(commands in `README.md`); the experiment log has them as X-015 to X-023.
+documents `e39fd6f`; fold tables `2d13dc6` (generated at `e39fd6f`); label coverage `49711a6`;
+review round 1 fixes `7e76faf` and `4cfe5da`. Every number is regenerated by
+`build_preprocessing.py`, `verify_protocol.py` and `label_coverage.py` (commands in `README.md`); the
+experiment log has them as X-015 to X-025. The fold CSV was regenerated at `7e76faf` with one added
+column (`label_end_to_first_score_hours`); all other columns are unchanged.
 
 | # | Criterion | Result |
 |---|---|---|
 | B1 | Four folds and the final split equal Table 1, rules cited | Met. `test_four_folds_and_the_final_split_follow_the_pdf_table` and stage 00's config test; rule table in section 3. |
-| B2 | No overlap and a gap of at least H minutes, H = 5, 15, 30 | Met on a continuous grid (stage 00, gap exactly H + 1), on a session grid (new), and on the real build (`audit`: 0 problems). On session-only origins the purge removes no row; the gap is the overnight break (section 3). |
+| B2 | No overlap and a gap of at least H minutes, H = 5, 15, 30 | Met on a continuous grid (stage 00, gap exactly H + 1), on a session grid (new), and on the real build (`audit`: 0 problems). On session-only origins the purge removes no row; the gap is the overnight break (section 3). The stricter reading of §6 (from the end of the last training window to the first scored origin, D-009) is asserted by `verify_protocol.py` on the real build: 17.5 hours at least (fold 2), 65.5 or 89.5 hours for the others, so it also holds. |
 | B3 | No window crosses a boundary, the close or a non-trading interval | Met: `window_violations` finds 0 on the real build for the three horizons and is tested on synthetic sessions with a skipped minute and an excluded interval. Note: the strict labels are stricter than this rule (a quiet minute also removes the window, section 5). |
 | B4 | One inner split, argued from measurements | Met: D-012, section 5; the calendar-month rule becomes proposals F1 and M3. |
 | B5 | No July row in development, inner splits included | Met: `development_guard` refuses such a panel; `test_no_july_row_anywhere_in_development` covers the four masks for each H; the real-data script loads no row from the final split and asserts it. |
@@ -233,7 +246,7 @@ number is regenerated by `build_preprocessing.py`, `verify_protocol.py` and `lab
 | B7 | The inner split never sees the outer validation month | Met: removing every row from the fold start leaves its inner masks, cut and training rows unchanged (all folds, all H). |
 | B8 | Table: fold, training period, validation period, rows and assets | Met: section 4. The final-split row has its training side only; its scored side is locked. |
 | B9 | Coverage rule for late-starting and nearly empty assets | Met: R7 and `support_table`; section 5 gives COIN, ABR/ASML/TGP/UBS, TGP and USX in numbers, and why TGP is empty. July is described from `START_HERE.md`, not measured. |
-| B10 | `check.sh` passes; mutation check extended; reviews | `check.sh`: lint clean, 315 passed. Mutation check: 21 new mutants, all killed; the 72 old ones were not re-run in full after the script's lists grew, and the mutation check is not extended further (user's instruction, X-021). Reviews: section 7. |
+| B10 | `check.sh` passes; mutation check extended; reviews | `check.sh`: lint clean, 323 passed (X-025). Mutation check: 21 new mutants (M73 to M93), all killed; M1 to M13 were re-run and killed after the script's lists grew; **M14 to M72 were not re-run at this commit** (the full run was stopped on the user's instruction, X-021), and the mutation check is not extended further. Reviews: section 7. |
 
 **Limits.** (1) The protocol is mine; the models and the feature selection call their own code, so
 until they adopt `protocol_folds` the agreement of results with it rests on `audit` and on the
@@ -243,7 +256,21 @@ cut in `src/train.py` (M3). (3) The thin and short-history thresholds (5 and 20 
 labels of build `8415a2cf`; a different label rule (P4) changes every row count and the coverage
 statuses, not the folds. (5) Rolling-window choice and the consensus feature selection still use
 March to June (F1); this stage does not measure that optimism. (6) Hyndman's page was read through a
-summary, and the book that introduced purging and embargo was not opened (section 2).
+summary, and the book that introduced purging and embargo was not opened (section 2). (7) Row counts
+are not effective sample sizes: adjacent origins share H - 1 of their H returns, so overlapping
+windows are dependent and uncertainty has to be computed on days or blocks of days (E4), which is also
+why the thin rule counts days. (8) The labelled set depends on trades in the future minutes (section
+5, P4), a selection effect I have not measured. (9) The inner cut depends on which days hold labelled
+origins in the pooled frame, so a different label rule or frame (per asset, `_limited`) can change the
+cut and the fingerprint, not only the row counts; "shared by every asset and model" holds when they
+use the same pooled frame. (10) The build id is a random hex string (`uuid4` in the notebook), so a
+rebuilt build gets a new id; check 873,210 scheduled minutes and 800,586 observed trades, which are
+content. The fingerprints are hashes from `pandas.util.hash_pandas_object` and are valid for the
+recorded pandas version (3.1.2). (11) The build step parses the raw files in full, July included, and
+its output holds those rows; my analysis code never loads them (D-015). (12) `verify_protocol.py` and
+`label_coverage.py` are data-dependent and not run by `check.sh`. (13) COIN, a late starter, could
+be scored by a pooled model that never saw it; the protocol leaves it unscored in folds 1 and 2 to
+stay comparable with the models owner's runs (D-011).
 
 ## 7. Reviews
 
