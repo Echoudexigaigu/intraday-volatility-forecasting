@@ -12,7 +12,6 @@ data:
     NFLX: [1, 1, 1]
     NKE: [0, 1, 1]
   excluded_intervals: {}  # asset -> list of [local start, exclusive end] confirmed halts/outages
-  frequency: 1min
   timezone: America/New_York
   session_open: "09:30"
   session_close: "16:00"
@@ -44,12 +43,9 @@ feature_selection:
 target:
   horizons: [5, 15, 30]
   epsilon: 1.0e-8
-  high_volatility_quantile: 0.90
 
 validation:
-  strategy: expanding_window
-  n_folds: 4
-  purge_minutes: horizon
+  # Expanding windows; the purge (t + H < start) and the inner split are fixed in validation/folds.py.
   # Shared chronological folds; the end date of every interval is exclusive.
   final_test_start: "2021-07-01"
   final_test_end_exclusive: "2021-08-01"
@@ -58,16 +54,7 @@ validation:
     - ["2021-04-01", "2021-05-01"]
     - ["2021-05-01", "2021-06-01"]
     - ["2021-06-01", "2021-07-01"]
-  leave_one_asset_out: true
-
-models:
-  regression: [historical_volatility, ridge, lasso, xgboost]
-  training_strategies: [per_asset, pooled, pooled_with_asset_id]
 
 compute:
-  device: cpu
   n_jobs: 4
   random_seed: 42
-
-output:
-  results_dir: results

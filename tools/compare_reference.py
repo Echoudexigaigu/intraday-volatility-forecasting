@@ -136,6 +136,23 @@ def check_grid(spec: dict, work: str) -> str | None:
     return "; ".join(problems) or None
 
 
+def check_loao(spec: dict, work: str) -> str | None:
+    """Leave-one-asset-out predictions rerun in `work` equal the stored ones (the cells present)."""
+    reference, rerun = ROOT / spec["reference_dir"], ROOT / work
+    names = sorted(p.name for p in rerun.glob("pred_*.parquet"))
+    if not names:
+        return f"no rerun predictions in {rerun}"
+    problems = []
+    for name in names:
+        old, new = pd.read_parquet(reference / name), pd.read_parquet(rerun / name)
+        try:
+            pd.testing.assert_frame_equal(old, new, rtol=DRY_RTOL, atol=0)
+        except AssertionError as error:
+            problems.append(f"{name}: {str(error).splitlines()[0]}")
+    print(f"loao: {len(names) - len(problems)} of {len(names)} cells equal")
+    return "; ".join(problems) or None
+
+
 def init() -> None:
     """Record every generated table of the reference tag; keeps the other keys if present."""
     old = json.loads(EXPECTED.read_text()) if EXPECTED.exists() else {}
@@ -159,10 +176,15 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true", help="also run the frozen path on fold 4")
     p.add_argument("--init", action="store_true", help="write reference/expected.json")
     p.add_argument("--grid", metavar="DIR", help="compare a grid rerun in DIR with the stored grid")
+    p.add_argument("--loao", metavar="DIR", help="compare leave-one-asset-out cells rerun in DIR")
     a = p.parse_args()
     if a.init:
         return init()
     expected = json.loads(EXPECTED.read_text())
+    if a.loao:
+        why = check_loao(expected["loao"], a.loao)
+        print("loao:", why or "same predictions as the reference")
+        sys.exit(1 if why else 0)
     if a.grid:
         why = check_grid(expected["grid"], a.grid)
         print("grid:", why or "same cells as the reference")

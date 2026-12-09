@@ -386,5 +386,16 @@
    "--work",
    "<DIR>"
   ]
+ },
+ "loao": {
+  "reference_dir": "data/processed/stage03",
+  "rerun": [
+   "python",
+   "-m",
+   "intraday_vol.studies.run_loao",
+   "run",
+   "--work",
+   "<DIR>"
+  ]
  }
 }
