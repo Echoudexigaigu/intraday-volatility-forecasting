@@ -1,11 +1,13 @@
 # Entry points of the repository. Run from the repository root.
+PYTHON ?= python3
 PY ?= .venv/bin/python
 RUFF ?= .venv/bin/ruff
 
 .PHONY: setup check compare compare-full provenance
 
-setup:            ## create .venv and install the package with its development tools
-	python3 -m venv .venv
+setup:            ## create .venv (Python 3.10 or later: make setup PYTHON=python3.12) and install the package
+	$(PYTHON) -c 'import sys; sys.exit("Python 3.10 or later is required, got " + sys.version.split()[0] if sys.version_info < (3, 10) else 0)'
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install --upgrade pip
 	$(PY) -m pip install -e ".[dev]"
 
