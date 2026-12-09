@@ -1,24 +1,26 @@
 # STATUS
 
-Rewritten in full at each stage. Last updated: stage 00 (setup), 2026-12-09.
+Rewritten in full at each stage. Last updated: stage 01 (protocol), 2026-12-09.
 
-**Done.** Branches: `validation` (= team `model-training` at `0874dc9`, pushed to the team
-repository) and `val/00-setup`. Added beside classmates' files, none edited: `CLAUDE.md`, this
-folder, 25 protocol tests (folds, H-minute gap, July lock), 217 hook tests, two guard hooks with a
-shared shell tokenizer (wired only in my personal `settings.local.json`), the `stage-review`
-skill, the check command and a mutation check. `bash validation_part/check.sh`: lint clean, 262
-tests pass in 8 s without data. 72 mutants are caught (optional check, 3 minutes).
+**Done.** Stage 00 (`val/00-setup`): `CLAUDE.md`, logs, check command, guard hooks, review skill.
+Stage 01 (`val/01-protocol`, from `val/00-setup`): preprocessing build regenerated (`8415a2cf`, 14 s,
+matches `START_HERE.md`); one protocol, `validation_part/protocol.py`, importing the existing
+`expanding_window_folds` and `temporal_inner` (nothing of a classmate's edited): folds, purge, one
+inner split (last 20 % of the training days, one cut per fold shared by all assets), development
+guard, `audit`, coverage flags, fold fingerprint. On the real build, 0 window violations and 0 audit
+problems for H = 5, 15, 30. `check.sh`: lint clean, 315 tests pass in 14 s without data. 21 new
+mutants killed; the 72 older ones were not re-run, and the mutation check stays as it is.
+`intraday_project.pdf` is kept out of Git (`.git/info/exclude`) and cited by name.
 
-**Next (stage 01).** Regenerate the preprocessing build locally from the raw data with the
-existing code, recording command and duration; then measure the leakage risks (nested versus
-consensus feature selection, zero RV and epsilon) as validation experiments.
+**Next (stage 02).** Measure the leakage risks as validation experiments: nested versus consensus
+feature selection (F1), zero RV and epsilon (M2), with the folds and inner split of this protocol.
 
-**Open.** The team has been asked whether a preprocessing build exists. Epsilon and zero-RV policy
-is the models owner's call; I will measure it and propose it. Proposals E1 (regime defined from
-the outcome) and E2 (classification pilot) are for the evaluation owner before the July run.
+**Open.** Proposal P4 (major, preprocessing owner): a quiet minute removes the whole target window,
+so TGP has almost no labels at H = 30 and USX, ASML, ABR, UBS lose 66 to 99 % of them; PDF section 3
+does not ask for that. Proposals M3, M6, M7 (inner cut, a day-based support rule, fingerprint in each
+run) for the models owner. E1 and E2 for the evaluation owner before the final run.
 
-**Minors from reviews.** Hooks are guards, not a sandbox (variables, aliases, runtime-built paths
-are not seen). They block, with a workaround, one-liners that read raw and write elsewhere in one
-expression, and `find -exec cp` from raw. The purge reads "gap" as label overlap (D-009). The
-final-test run refuses only `--pilot` and `--folds` (proposal M1). Classmates' code emits pandas
-deprecation warnings.
+**Minors.** Thresholds of 5 scored days and 20 training days are conventions (D-011). Hooks are
+guards, not a sandbox. The purge reads "gap" as label overlap (D-009) and removes no row on
+session-only origins. Hyndman's page was read through a summary; the purging book was not opened.
+The final run refuses only `--pilot` and `--folds` (M1). Classmates' code emits pandas warnings.

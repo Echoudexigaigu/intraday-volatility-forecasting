@@ -12,7 +12,7 @@ classmates' sessions can ignore its workflow. Current state, always read first:
 ```bash
 bash validation_part/check.sh                           # lint + all tests; needs no data
 .venv/bin/python -m pytest -q tests                      # tests only
-.venv/bin/python validation_part/mutation_check.py       # optional, 7 min: shows the tests catch breakage
+.venv/bin/python validation_part/mutation_check.py M73   # optional and slow (93 mutants): pass ids; not extended further
 .venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s); needs data/raw
 .venv/bin/python validation_part/verify_protocol.py      # the protocol on the build; writes report tables
 ```

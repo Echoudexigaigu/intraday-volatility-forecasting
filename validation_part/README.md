@@ -39,7 +39,7 @@ pytest 9.2.0.
 
 ```bash
 bash validation_part/check.sh                       # lint + all tests (about 5 s, no data)
-.venv/bin/python validation_part/mutation_check.py  # optional: 93 mutants, about 7 minutes, heats the CPU
+.venv/bin/python validation_part/mutation_check.py M73 M74  # optional, slow: 93 mutants in all; pass ids to run some
 .venv/bin/python validation_part/build_preprocessing.py  # regenerate the build (14 s), needs data/raw
 .venv/bin/python validation_part/verify_protocol.py      # protocol on the build, writes reports/01-*.csv
 ```
