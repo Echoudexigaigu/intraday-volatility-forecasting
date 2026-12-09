@@ -19,8 +19,8 @@ training rows of each fold. No grid cut. July was not read.
 
 **Decisions.** D-016 to D-021.
 
-**Limits.** Four folds make the tie rule rough. The reported scores are minima over 18 candidates
-(optimistic). The baseline falls back to the training mean on about 5 % of rows, flattering R2.
+**Limits.** Four folds make the tie rule rough. Reported scores are minima over 18 candidates
+(optimistic). The baseline falls back to the training mean on 5 to 14 % of rows, flattering R2.
 Nested selection is one fit per fold, noisier than the consensus. Frozen files fix procedure and
 settings, not parameters. The final-period branch of `final_run.py` was not run (the dry run on
 fold 4 matches the grid exactly). TGP and USX have almost no labels (P4).

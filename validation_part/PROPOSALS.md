@@ -3,7 +3,7 @@
 Nothing here has been changed in anyone's file. Each entry is a suggestion for its owner. Evidence
 was verified on `model-training` at `0874dc9` and re-checked on `validation` at `5d13fd2`
 (2026-12-09): `src/`, `scripts/` and `configs/` have not changed since, and the line numbers below
-still hold. Ranked inside each owner's section: first what could change a reported number or the
+still hold; the models owner's `c4e4d6e` (executed notebooks, results) is in `validation` too. Ranked inside each owner's section: first what could change a reported number or the
 validity of the final run, then what clarifies it, then housekeeping. Labels: blocker, major, minor,
 note; "was major" marks a proposal downgraded after I measured it.
 
@@ -26,9 +26,9 @@ the origin (for example the cross-asset average of past realized volatility, the
 features), thresholds fitted on each fold's training window.
 
 **E2 [major] The high-volatility classification is a pilot.** `src/extra_experiments.py:195-214`:
-one fold and horizon, recall at `p >= 0.5` (close to zero at a 10 % positive rate), Brier score
-only, no baseline. PDF §7 asks for PR-AUC, recall among the highest-volatility intervals and
-calibration. Suggested: all folds and horizons, a recall at a fixed alert rate, a reliability
+one fold and horizon, recall at `p >= 0.5` (close to zero at a 10 % positive rate), average
+precision and Brier score, no baseline. PDF §7 asks for PR-AUC (average precision is present),
+recall among the highest-volatility intervals and calibration (both missing). Suggested: all folds and horizons, a recall at a fixed alert rate, a reliability
 curve, a historical-volatility baseline.
 
 **E5 [note] Significance of "better".** `src/statistical_tests.py` has the paired day-block bootstrap;
@@ -97,8 +97,8 @@ Suggested: keep the median; if the idea stays in the report, show the cell count
 
 **M7 [minor]** Write `validation_part.protocol.fold_fingerprint` in `run_config.json` so that "same
 folds for every model" is checkable. **M4 [minor]** `src/extra_experiments.py:20` imports from
-`scripts/run_regression.py`; move `load_panel` into `src/`. **M5 [minor]** Notebooks 04 to 09 have
-no outputs and no result files are committed; commit compact result tables.
+`scripts/run_regression.py`; move `load_panel` into `src/`. **M5 [done]** Executed notebooks 04 to 09 and
+result files are now committed (`c4e4d6e`); nothing to do.
 
 ## Features owner (Can)
 

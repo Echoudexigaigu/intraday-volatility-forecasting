@@ -3,6 +3,9 @@
 My part of the team project is validation (PDF section 6). Everything of mine that is not a test
 or Claude Code configuration is here; classmates' files are never edited.
 
+**Read first:** `STATUS.md`, then `REPORT_SECTION.md` (the results), `reports/00` to `06` (one per
+stage), `DECISIONS.md` (why), `PROPOSALS.md` (for classmates), `DEFENCE_SHEET.md` (for the oral).
+
 | File | What it is |
 |---|---|
 | `STATUS.md` | Where things stand, at most 100 words, rewritten at each stage |
@@ -24,6 +27,8 @@ or Claude Code configuration is here; classmates' files are never edited.
 | `tracks.py`, `run_tracks.py`, `report_tracks.py` | Stage 04: HAR-RV, ensemble, significance tests, SHAP; one task per horizon x fold in `data/processed/stage04/`, then tables and figures in `reports/04-*` |
 | `loao.py`, `run_loao.py`, `report_loao.py` | Stage 03: leave-one-asset-out, one task per horizon x fold in `data/processed/stage03/`, then `reports/03-*` |
 | `extra_tracks.py`, `run_extra.py`, `report_extra.py` | Stage 05: matrix-factorization imputation and time-of-day adjustment, outputs in `data/processed/stage05/`, then `reports/05-*` |
+| `label_coverage.py` | Stage 01: why sparse assets lose most strict labels (`reports/01-label-coverage.csv`) |
+| `baseline_support.py` | Stage 06: the frozen model scored on rows where the baseline is observed (`reports/06-baseline-support.csv`) |
 | `reconcile_rmse.py` | Stage 04: scores the same rows under the models owner's and our epsilon and zero-RV rules (why 0.59 against 0.485 at H = 5) |
 | `frozen/h{5,15,30}.json` | The frozen configuration per horizon |
 | `ruff.toml` | Lint settings for the files this part adds |
@@ -73,6 +78,7 @@ can choose.
 | Leave-one-asset-out | `run_loao.py prepare`, `run_loao.py run`, `report_loao.py` | 2 h | `reports/03-*` (X-034 to X-036) |
 | HAR, ensemble, tests, SHAP | `run_tracks.py har_table`, `run_tracks.py run`, `report_tracks.py` | 12 min | `reports/04-*` (X-040 to X-044) |
 | RMSE reconciliation | `reconcile_rmse.py` | 25 min | `reports/04-reconcile.csv` (X-039) |
+| Baseline fall-back share, R² on observed rows | `baseline_support.py` (after `run_tracks.py run`) | 5 s | `reports/06-baseline-support.csv` (X-058) |
 | Imputation, time of day | `run_extra.py anatomy recon fills`, `run_extra.py run mf mf_wide tod`, `report_extra.py` | 20 min | `reports/05-*` (X-048 to X-051) |
 
 The task scripts skip a task whose output exists, so a stopped run resumes. The fitted values of

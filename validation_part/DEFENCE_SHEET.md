@@ -1,7 +1,8 @@
 # Defence sheet: validation (two pages, for me)
 
 Headline: the frozen model forecasts log volatility with an error of 0.485 / 0.268 / 0.227 (H = 5 / 15 / 30)
-against 0.656 / 0.375 / 0.339 for "volatility of the last H minutes". No month after June was used.
+against 0.656 / 0.375 / 0.339 for "volatility of the last H minutes" (the baseline has no forecast on 5, 9, 14 % of rows
+and uses the training mean there: R² is 0.45 / 0.38 / 0.39 where it is observed, 0.45 / 0.49 / 0.55 on all rows). No month after June was used.
 
 ## A. Each choice, its reason, the alternative I rejected
 
@@ -31,7 +32,8 @@ against 0.656 / 0.375 / 0.339 for "volatility of the last H minutes". No month a
    features' causality is not tested by me; the 21 candidates make the best score a little optimistic.
 5. **How did you choose without looking at July?** A rule written first, applied to the March to June
    folds, then frozen. July is run once, by the evaluation owner, with a lock file.
-6. **Is the gain real?** Against the baseline and HAR yes (day-block intervals exclude zero, 4 of 4 folds).
+6. **Is the gain real?** Against the baseline and HAR yes (day-block intervals exclude zero, 4 of 4 folds), but the R²
+   against the baseline is flattered where the baseline falls back to the training mean (see the headline).
    Ensemble against XGBoost is small: 0.9 % of MSE at H = 15 (borderline), 1.6 % at H = 30.
 7. **Why a mean of two models at 15 and 30 but not at 5?** At H = 5 it ties, and the simpler wins. At 15 and 30
    the rule picks it, so I followed the rule instead of judging after the fact.
@@ -62,5 +64,5 @@ against 0.656 / 0.375 / 0.339 for "volatility of the last H minutes". No month a
 ## D. Numbers to know
 
 Folds March to June, 17 assets; frozen RMSE 0.485 / 0.268 / 0.227; R² against baseline 0.45 / 0.49 / 0.55;
-XGBoost against baseline in MSE −45 / −49 / −55 %; leave-one-asset-out 0.494 / 0.283 / 0.245; HAR-RV 0.540 /
+XGBoost against baseline in MSE −45 / −49 / −55 %; leave-one-asset-out 0.493 / 0.283 / 0.245; HAR-RV 0.540 /
 0.340 / 0.294; 21 candidates.
