@@ -76,12 +76,26 @@ def test_h_minute_gap_separates_training_from_every_scored_origin(origins, horiz
     for fold in all_folds(origins, horizon):
         last_train, first_scored = origins[fold.train].max(), origins[fold.score].min()
         assert first_scored == fold.start
-        assert first_scored - last_train >= horizon * MINUTE
+        # On a continuous grid the rule `t + H < start` leaves exactly H + 1 minutes between the
+        # last training origin and the first scored origin, so the gap is at least H.
+        assert first_scored - last_train == (horizon + 1) * MINUTE
         # The purged origins are exactly the `horizon` minutes before the period starts.
         purged = (origins >= fold.start - horizon * MINUTE) & (origins < fold.start)
         assert purged.sum() == horizon
         assert not (fold.train[purged.to_numpy()]).any()
         assert not (fold.score[purged.to_numpy()]).any()
+
+
+@pytest.mark.parametrize("horizon", HORIZONS)
+def test_gap_also_holds_on_a_session_shaped_grid(origins, horizon):
+    # Real origins exist only in the regular session (09:30 to 15:59, weekdays), so month
+    # boundaries fall between sessions and nothing near them is purged; the gap is then longer.
+    minute_of_day = origins.dt.hour * 60 + origins.dt.minute
+    sessions = origins[minute_of_day.between(570, 959) & (origins.dt.day_of_week < 5)]
+    sessions = sessions.reset_index(drop=True)
+    for fold in all_folds(sessions, horizon):
+        assert sessions[fold.score].min() - sessions[fold.train].max() >= horizon * MINUTE
+        assert sessions[fold.train].max() + horizon * MINUTE < fold.start
 
 
 @pytest.mark.parametrize("horizon", HORIZONS)

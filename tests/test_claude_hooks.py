@@ -45,7 +45,33 @@ RAW_BLOCKED = [
     bash("cat data/raw/ABR.csv | tee data/raw/copy.csv"),
     bash("cd data && rm raw/ABR.csv"),
     bash("git checkout -- data/raw/ABR.csv"),
+    bash("git restore data/raw/ABR.csv"),
+    bash("git mv data/raw/ABR.csv elsewhere.csv"),
     bash("python -c \"open('data/raw/x.csv', 'w').write('1')\""),
+    # a changed directory carries over to redirections and to later segments
+    bash("cd data/raw && echo x > f"),
+    bash("cd data/raw; echo x > f"),
+    bash("cd data/raw\necho x > f"),
+    bash("pushd data/raw && touch f"),
+    # other redirections and quoting
+    bash("echo x >| data/raw/f"),
+    bash("echo x > \"data/raw/f\""),
+    bash("echo x >data/raw/f"),
+    # wrappers and command substitution
+    bash("sudo rm data/raw/ABR.csv"),
+    bash("timeout 5 rm data/raw/ABR.csv"),
+    bash("nohup rm data/raw/ABR.csv &"),
+    bash("ls $(rm data/raw/ABR.csv)"),
+    # other ways of writing
+    bash("dd if=/dev/zero of=data/raw/ABR.csv"),
+    bash("sed --in-place s/a/b/ data/raw/ABR.csv"),
+    bash("perl -pi -e 's/a/b/' data/raw/ABR.csv"),
+    bash("find data/raw -name '*.csv' -delete"),
+    bash("find data/raw -type f -exec rm {} ;"),
+    bash("find data/raw -type f | xargs rm"),
+    bash("cp -t data/raw /tmp/a.csv"),
+    bash("rm -r data"),
+    bash("chmod -R a-w data/raw"),
 ]
 RAW_ALLOWED = [
     tool("Write", file_path=str(ROOT / "data/processed/x.parquet"), content="x"),
@@ -60,6 +86,19 @@ RAW_ALLOWED = [
     bash("git status"),
     bash("git log --oneline -3 -- data/raw"),
     bash("bash validation_part/check.sh"),
+    bash("echo 'x > data/raw/f'"),
+    bash("git commit -m \"never write > data/raw/x\""),
+    bash("cd data && ls raw"),
+    bash("cd data/raw && ls"),
+    bash("cd data/processed && touch x"),
+    bash("mv notes.txt .."),
+    bash("rm -r tmp_dir"),
+    bash("find data/raw -name '*.csv' | wc -l"),
+    bash("cat data/raw/ABR.csv | head -3 > /tmp/x"),
+    bash("timeout 5 head data/raw/ABR.csv"),
+    bash("perl -ne 'print' data/raw/ABR.csv"),
+    bash("git restore --staged tests/test_new.py"),
+    bash("python -m pytest -q tests 2>&1 | tail -3"),
 ]
 
 
@@ -89,7 +128,20 @@ JULY_BLOCKED = [
     "f(t, 5, c, include_test=True)\"",
     "python - <<'EOF'\nimport pandas\nx = july_test\nEOF",
     "python -c \"print('2021-07-05')\"",
+    "python -c \"print('2021-08-03')\"",
+    "python -c \"run(final_test=True)\"",
     "bash -c 'python scripts/run_regression.py --final-test'",
+    # wrappers, assignments with quoted values, subshells, scripts
+    "timeout 600 python scripts/run_regression.py --final-test",
+    "nice -n 5 python scripts/run_regression.py --final-test",
+    "sudo -u me python scripts/run_regression.py --final-test",
+    "nohup python scripts/run_regression.py --final-test &",
+    "time python scripts/run_regression.py --final-test",
+    "exec python scripts/run_regression.py --final-test",
+    "FOO=\"a b\" python scripts/run_regression.py --final-test",
+    "cd x && (python scripts/run_regression.py --final-test)",
+    "xargs -n1 python scripts/run_regression.py --final-test",
+    "./run.sh --final-test",
 ]
 JULY_ALLOWED = [
     "python scripts/run_regression.py --pilot",
@@ -100,6 +152,12 @@ JULY_ALLOWED = [
     "grep -n final-test scripts/run_regression.py",
     "gh pr create --body 'the evaluation owner runs --final-test once'",
     "python -c \"print('2021-06-30')\"",
+    "echo python scripts/run_regression.py --final-test",
+    "mv report-2021-07.txt old/",
+    "ls --final-test",
+    "cat notes.txt | grep final-test",
+    "timeout 60 python -m pytest -q tests",
+    "python scripts/run_regression.py --horizons 15 --folds fold_2 --models ridge",
 ]
 
 

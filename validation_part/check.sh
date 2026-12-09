@@ -23,6 +23,7 @@ fi
 LINTED=(
   .claude/hooks/guard_raw_data.py
   .claude/hooks/guard_july.py
+  .claude/hooks/shellparse.py
   tests/test_validation_protocol.py
   tests/test_claude_hooks.py
   validation_part/mutation_check.py
