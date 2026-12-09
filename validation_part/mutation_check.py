@@ -18,10 +18,13 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-COPIED = ["src", "scripts", "tests", "configs", ".claude"]
-TESTS = ["tests/test_validation_protocol.py", "tests/test_claude_hooks.py"]
+COPIED = ["src", "scripts", "tests", "configs", ".claude", "validation_part"]
+TESTS = ["tests/test_validation_protocol.py", "tests/test_claude_hooks.py",
+         "tests/test_protocol_module.py"]
 P = "tests/test_validation_protocol.py::"
 H = "tests/test_claude_hooks.py::"
+Q = "tests/test_protocol_module.py::"
+PROTO = "validation_part/protocol.py"
 
 VALIDATION = "src/validation.py"
 RUNNER = "scripts/run_regression.py"
@@ -215,6 +218,76 @@ MUTANTS = [
     ("M72", "July guard accepts any value of ALLOW_FINAL_TEST", JULY,
      'os.environ.get("ALLOW_FINAL_TEST") == "1"', 'os.environ.get("ALLOW_FINAL_TEST")',
      [H + "test_july_guard_ignores_other_tools_and_honours_the_owner_switch"]),
+    # Stage 01: validation_part/protocol.py
+    ("M73", "development guard switched off", PROTO,
+     "if not include_test:\n        development_guard", "if False:\n        development_guard",
+     [Q + "test_guard_refuses_a_development_panel_that_reaches_july"]),
+    ("M74", "development guard lets a window that reaches July through", PROTO,
+     "+ pd.Timedelta(minutes=horizon) >= july).sum()",
+     "+ pd.Timedelta(minutes=horizon) > july).sum()",
+     [Q + "test_guard_refuses_a_development_panel_that_reaches_july"]),
+    ("M75", "inner holdout fraction hard-coded to one half", PROTO,
+     'fraction = settings["inner_fraction"]', "fraction = 0.5",
+     [Q + "test_inner_holdout_is_the_last_fifth_of_the_training_days",
+      Q + "test_inner_split_is_temporal_inner_on_the_pooled_training_rows"]),
+    ("M76", "inner split built on training plus validation rows", PROTO,
+     "temporal_inner(data.loc[fold.train], horizon, fraction)",
+     "temporal_inner(data.loc[fold.train | fold.score], horizon, fraction)",
+     [Q + "test_inner_split_never_sees_the_outer_validation_month"]),
+    ("M77", "the final split is never produced", PROTO,
+     "include_test=include_test)\n    folds = []", "include_test=False)\n    folds = []",
+     [Q + "test_four_folds_and_the_final_split_follow_the_pdf_table"]),
+    ("M78", "audit ignores training windows that reach the period", PROTO,
+     "if not (finish[f.train] < f.start).all():", "if False:",
+     [Q + "test_audit_names_each_kind_of_leak"]),
+    ("M79", "audit ignores overlap of training and scored rows", PROTO,
+     "if (f.train & f.score).any():", "if False:", [Q + "test_audit_names_each_kind_of_leak"]),
+    ("M80", "audit ignores an inner split that touches the outer validation rows", PROTO,
+     "if (f.inner_train & f.score).any() or (f.inner_valid & f.score).any():", "if False:",
+     [Q + "test_audit_names_each_kind_of_leak"]),
+    ("M81", "audit ignores inner overlap", PROTO,
+     "if (f.inner_train & f.inner_valid).any():", "if False:",
+     [Q + "test_audit_names_each_kind_of_leak"]),
+    ("M82", "audit ignores inner rows outside the training rows", PROTO,
+     "if not (f.train | ~(f.inner_train | f.inner_valid)).all():", "if False:",
+     [Q + "test_audit_names_each_kind_of_leak"]),
+    ("M83", "audit ignores a gap below H minutes", PROTO,
+     "if t[f.score].min() - t[f.train].max() < gap:", "if False:",
+     [Q + "test_audit_names_a_gap_below_h_minutes_and_an_inner_block_that_reaches_its_cut"]),
+    ("M84", "audit ignores an inner training window that reaches the inner block", PROTO,
+     "if f.inner_train.any() and not (finish[f.inner_train] < f.inner_cut).all():",
+     "if False:",
+     [Q + "test_audit_names_a_gap_below_h_minutes_and_an_inner_block_that_reaches_its_cut"]),
+    ("M85", "fingerprint ignores the inner masks", PROTO,
+     "for mask in (f.train, f.score, f.inner_train, f.inner_valid):",
+     "for mask in (f.train, f.score):",
+     [Q + "test_fingerprint_changes_when_the_protocol_changes"]),
+    ("M86", "fingerprint depends on row order", PROTO,
+     "digest.update(np.sort(hashes[mask]).tobytes())", "digest.update(hashes[mask].tobytes())",
+     [Q + "test_folds_are_identical_across_runs_row_orders_and_models"]),
+    ("M87", "support rule ignores the minimum of training rows", PROTO,
+     "if n_train < min_train_rows:", "if False:",
+     [Q + "test_uneven_coverage_gets_a_status_in_every_fold",
+      Q + "test_common_scoring_removes_assets_without_training_rows"]),
+    ("M88", "common scoring ignores the minimum of training rows", PROTO,
+     ">= min_train_rows\n    return fold.score & enough", ">= 0\n    return fold.score & enough",
+     [Q + "test_common_scoring_removes_assets_without_training_rows"]),
+    ("M89", "thin assets are never flagged", PROTO, "elif days < thin_days:", "elif False:",
+     [Q + "test_an_asset_with_history_but_few_scored_days_is_thin_not_dropped"]),
+    ("M90", "short history is never flagged", PROTO,
+     "short_history=train_days < short_days", "short_history=False",
+     [Q + "test_uneven_coverage_gets_a_status_in_every_fold"]),
+    ("M91", "window check forgets the close", PROTO,
+     '"crosses_day": end.notna() & (end.dt.normalize() != day),',
+     '"crosses_day": end.notna() & False,',
+     [Q + "test_window_violations_name_the_reason_for_each_origin"]),
+    ("M92", "window check forgets a skipped minute", PROTO,
+     '"skips_a_minute": end.notna() & ((end - bars.timestamp) != pd.Timedelta(minutes=horizon)),',
+     '"skips_a_minute": end.notna() & False,',
+     [Q + "test_window_violations_name_the_reason_for_each_origin"]),
+    ("M93", "window check forgets excluded intervals", PROTO,
+     '"excluded": inside.fillna(0) > 0,', '"excluded": inside.fillna(0) < 0,',
+     [Q + "test_window_violations_name_the_reason_for_each_origin"]),
 ]
 
 
