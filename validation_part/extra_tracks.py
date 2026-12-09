@@ -47,10 +47,17 @@ def minute_of_day(timestamp):
     return timestamp.dt.hour * 60 + timestamp.dt.minute
 
 
-def mf_candidates(train, columns):
-    """His rule: derived rv and spread features whose training missing share is in [0.1 %, 50 %]."""
+def mf_candidates(frame, columns, groups=None):
+    """His rule: derived rv and spread features whose missing share in `frame` (the grid before
+    the fold's scored period) is in [0.1 %, 50 %]. With `groups` (feature -> group): the wide
+    variant, every price, activity and liquidity feature with a missing share in that range."""
     lo, hi = MF_MISSING_RANGE
-    return [c for c in columns if c.startswith(MF_PREFIXES) and lo <= train[c].isna().mean() <= hi]
+    if groups is None:
+        columns = [c for c in columns if c.startswith(MF_PREFIXES)]
+    else:
+        columns = [c for c in columns if groups[c] in ("price", "activity", "liquidity")]
+    share = frame[columns].replace([np.inf, -np.inf], np.nan).isna().mean()
+    return [c for c in columns if lo <= share[c] <= hi]
 
 
 def with_flags(table, flags):
@@ -61,7 +68,8 @@ def eligibility(f, feature):
     """His conservative proxy: a trade at the origin, no excluded interval, at least as many
     minutes since the open as the feature's window, and a quote for the spread features.
     `f` is `with_flags(table, flags)`."""
-    lag = int(feature.rsplit("_", 1)[1])
+    tail = feature.rsplit("_", 1)[-1]
+    lag = int(tail) if tail.isdigit() else 0
     ok = (f.has_trade.fillna(False).astype(bool) & f.trade_close.gt(0)
           & ~f.excluded_interval.fillna(True).astype(bool)
           & (minute_of_day(f.timestamp) >= OPEN_MINUTE + lag))
