@@ -1,10 +1,10 @@
-"""Stage 04 report: tables, figures and tests of the four extra tracks.
+"""Extra studies report: tables, figures and tests of the four extra tracks.
 
-    .venv/bin/python -m intraday_vol.studies.report_tracks
+    .venv/bin/python -m intraday_vol.extras.report_tracks
 
 Reads what run_tracks.py wrote (data/processed/stage04/) and the stage 02 fold metrics. Writes
-`reports/04-*.csv`, `04-*.md` and `fig-*.png`, and prints the numbers quoted in
-`reports/extra-tracks.md`. Nothing is fitted here except the day-block bootstrap draws.
+`results/extras/*.csv`, `*.md` and `fig-*.png`, and prints the numbers quoted in the report.
+Nothing is fitted here except the day-block bootstrap draws.
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ import pandas as pd
 
 from intraday_vol.data.ingest import active_build
 from intraday_vol.evaluation.significance import paired_day_bootstrap
+from intraday_vol.extras import tracks
 from intraday_vol.features.build import feature_dir
-from intraday_vol.studies import model_study as ms
-from intraday_vol.studies import tracks
+from intraday_vol.models import study as ms
 
 OUT = ROOT / "results" / "extras"
 HORIZONS, FOLDS = [5, 15, 30], ["fold_1", "fold_2", "fold_3", "fold_4"]

@@ -1,6 +1,8 @@
-"""Stage 05 report: tables and figures of the two extra tracks (D-026), from `run_extra.py` output.
+"""Imputation and time-of-day report: tables and figures of the two extra tracks (D-026).
 
-    .venv/bin/python -m intraday_vol.studies.report_extra
+Reads what `run_imputation_tod.py` wrote.
+
+    .venv/bin/python -m intraday_vol.extras.report_imputation_tod
 
 Reference = the frozen model's stage 04 forecasts (`data/processed/stage04/pred_h*_fold_*.parquet`:
 XGBoost at H = 5, the ridge + XGBoost mean at H = 15, 30). Variant = the same pipeline refitted on
@@ -20,9 +22,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from intraday_vol.studies import extra_tracks as et
-from intraday_vol.studies import tracks
-from intraday_vol.studies.report_tracks import BLUE, GRID, INK, MUTED, ORANGE, md, style
+from intraday_vol.extras import imputation_tod as et
+from intraday_vol.extras import tracks
+from intraday_vol.extras.report_tracks import BLUE, GRID, INK, MUTED, ORANGE, md, style
 
 OUT = ROOT / "results" / "extras"
 HORIZONS, FOLDS = [5, 15, 30], ["fold_1", "fold_2", "fold_3", "fold_4"]

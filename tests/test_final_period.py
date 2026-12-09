@@ -1,4 +1,4 @@
-"""Stage 02: the July lock, on synthetic data (no raw data, no real build).
+"""Final period: the July lock, on synthetic data (no raw data, no real build).
 
 1. `load_panel` without `include_test` never returns a row from July, even if the cached feature
    table, the targets and the bars all contain July rows; a row whose window crosses the cut is
@@ -16,7 +16,7 @@ import pandas as pd
 import pytest
 
 from intraday_vol.config import load_configs
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 from intraday_vol.validation import final as fr
 
 TZ = "America/New_York"

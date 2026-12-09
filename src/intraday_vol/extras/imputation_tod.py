@@ -1,8 +1,8 @@
-"""Stage 05 library: matrix-factorization imputation and the time-of-day adjustment.
+"""Imputation and time-of-day library: matrix-factorization imputation, time-of-day adjustment.
 
 Two tracks built beside the team's code, never inside it (D-026):
 
-* Track 1 reuses the training owner's `CrossAssetMF` (`studies/extra_experiments.py`, imported, not
+* Track 1 reuses the training owner's `CrossAssetMF` (`extras/extra_experiments.py`, imported, not
   edited). His notebook applies it to one fold and one horizon with ridge, on a feature table that
   reaches July; here it fills the development panel of every fold, with loadings fitted on the
   timestamps before the fold's scored period, and the frozen pipeline is refitted on top.
@@ -22,9 +22,9 @@ import numpy as np
 import pandas as pd
 
 from intraday_vol.config import ROOT
+from intraday_vol.extras.extra_experiments import CrossAssetMF  # noqa: E402  (the training owner's class)
+from intraday_vol.models import study as ms
 from intraday_vol.models.fit import strategy_predictions
-from intraday_vol.studies import model_study as ms
-from intraday_vol.studies.extra_experiments import CrossAssetMF  # noqa: E402  (the training owner's class)
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage05"

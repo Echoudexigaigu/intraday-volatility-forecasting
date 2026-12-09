@@ -28,7 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 from intraday_vol.config import ROOT
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 
 FROZEN = ROOT / "configs" / "frozen"
 CONTENT = FROZEN / "build_content.json"

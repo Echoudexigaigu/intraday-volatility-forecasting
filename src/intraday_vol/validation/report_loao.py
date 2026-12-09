@@ -1,7 +1,7 @@
-"""Stage 03 report: tables, figure and summary of the leave-one-asset-out experiment.
+"""Leave-one-asset-out report: tables, figure and summary of the leave-one-asset-out experiment.
 
-    .venv/bin/python -m intraday_vol.studies.report_loao            # selected model (xgboost)
-    .venv/bin/python -m intraday_vol.studies.report_loao --model ridge
+    .venv/bin/python -m intraday_vol.validation.report_loao            # selected model (xgboost)
+    .venv/bin/python -m intraday_vol.validation.report_loao --model ridge
 
 Reads the predictions written by run_loao.py (data/processed/stage03/) and the label-coverage
 table of stage 01. Metrics are computed on y = log(rv + 1e-6) over every scored row of an asset

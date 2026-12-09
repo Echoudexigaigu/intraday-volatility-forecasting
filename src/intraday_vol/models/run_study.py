@@ -1,10 +1,10 @@
-"""Stage 02 driver: policy probe, model grid, quote comparison. Development folds only.
+"""Model study driver: policy probe, model grid, quote comparison. Development folds only.
 
-    .venv/bin/python -m intraday_vol.studies.run_study prepare
-    .venv/bin/python -m intraday_vol.studies.run_study policy
-    .venv/bin/python -m intraday_vol.studies.run_study grid
-    .venv/bin/python -m intraday_vol.studies.run_study quotes
-    .venv/bin/python -m intraday_vol.studies.report_study          # tables, figures, frozen files
+    .venv/bin/python -m intraday_vol.models.run_study prepare
+    .venv/bin/python -m intraday_vol.models.run_study policy
+    .venv/bin/python -m intraday_vol.models.run_study grid
+    .venv/bin/python -m intraday_vol.models.run_study quotes
+    .venv/bin/python -m intraday_vol.models.report_study          # tables, figures, frozen files
 
 Each task writes one CSV in data/processed/stage02/ and is skipped when it exists, so a stopped
 run resumes. Folds 1 to 4 only: `fold_contexts` never asks for the final fold.
@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

@@ -1,4 +1,4 @@
-"""Stage 04 library: HAR-RV, the ridge + XGBoost ensemble, significance tests, SHAP helpers.
+"""Extra studies library: HAR-RV, the ridge + XGBoost ensemble, significance tests, SHAP helpers.
 
 Everything runs on the rows, folds and policy of stage 02 (`model_study.FoldContext`, D-017
 policy "drop"); the team's code is imported, never edited. See D-024 for the choices made before
@@ -11,10 +11,10 @@ import numpy as np
 import pandas as pd
 
 from intraday_vol.config import ROOT
+from intraday_vol.models import study as ms
 from intraday_vol.models.baseline import historical_rv
 from intraday_vol.models.boosted import make_boosted
 from intraday_vol.models.fit import matrices, temporal_inner
-from intraday_vol.studies import model_study as ms
 
 KEYS = ms.KEYS
 WORK = ROOT / "data" / "processed" / "stage04"

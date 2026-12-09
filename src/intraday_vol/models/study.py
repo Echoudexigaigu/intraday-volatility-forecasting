@@ -1,4 +1,4 @@
-"""Stage 02 library: the team's models run through the validation protocol, nothing re-derived.
+"""Model study library: the team's models run through the validation protocol, nothing re-derived.
 
 Folds, inner split and coverage come from `intraday_vol.validation.folds`; models, tuning,
 scaling and scoring are imported from `intraday_vol.models.fit`,

@@ -1,8 +1,8 @@
-"""Stage 04 driver: HAR-RV, ensemble and SHAP inputs on the development folds.
+"""Extra studies driver: HAR-RV, ensemble and SHAP inputs on the development folds.
 
-    .venv/bin/python -m intraday_vol.studies.run_tracks har_table  # HAR regressors (July filtered)
-    .venv/bin/python -m intraday_vol.studies.run_tracks run  # 12 tasks, one per horizon x fold
-    .venv/bin/python -m intraday_vol.studies.report_tracks             # tables, figures, tests
+    .venv/bin/python -m intraday_vol.extras.run_tracks har_table  # HAR regressors (July filtered)
+    .venv/bin/python -m intraday_vol.extras.run_tracks run  # 12 tasks, one per horizon x fold
+    .venv/bin/python -m intraday_vol.extras.report_tracks             # tables, figures, tests
 
 Each task writes, in data/processed/stage04/, `pred_h{h}_{fold}.parquet` (forecasts of the baseline,
 XGBoost, ridge, ensemble, HAR and per-asset HAR on the scored rows), `metrics_...csv` and
@@ -22,8 +22,8 @@ import pandas as pd
 
 from intraday_vol.config import ROOT
 from intraday_vol.data.ingest import active_build
-from intraday_vol.studies import model_study as ms
-from intraday_vol.studies import tracks
+from intraday_vol.extras import tracks
+from intraday_vol.models import study as ms
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

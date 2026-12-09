@@ -1,11 +1,11 @@
-"""Stage 05 driver: matrix-factorization imputation and the time-of-day adjustment (D-026).
+"""Imputation and time-of-day driver (matrix-factorization imputation, time-of-day adjustment).
 
-    .venv/bin/python -m intraday_vol.studies.run_extra anatomy      # where the missing cells are
-    .venv/bin/python -m intraday_vol.studies.run_extra recon  # MF against the median, hidden cells
-    .venv/bin/python -m intraday_vol.studies.run_extra fills  # MF values per fold (narrow, wide)
-    .venv/bin/python -m intraday_vol.studies.run_extra run mf mf_wide tod  # frozen pipeline
-    .venv/bin/python -m intraday_vol.studies.run_extra run control --horizons 5 --folds fold_4
-    .venv/bin/python -m intraday_vol.studies.report_extra           # tables, figures
+    python -m intraday_vol.extras.run_imputation_tod anatomy   # where the missing cells are
+    python -m intraday_vol.extras.run_imputation_tod recon     # MF against the median, hidden cells
+    python -m intraday_vol.extras.run_imputation_tod fills     # MF values per fold (narrow, wide)
+    python -m intraday_vol.extras.run_imputation_tod run mf mf_wide tod   # frozen pipeline
+    python -m intraday_vol.extras.run_imputation_tod run control --horizons 5 --folds fold_4
+    python -m intraday_vol.extras.report_imputation_tod        # tables, figures
 
 A task is one (variant, horizon, fold); it writes
 `data/processed/stage05/{variant}_h{h}_{fold}.parquet` (forecasts of the frozen members and of the
@@ -27,8 +27,8 @@ import pandas as pd
 
 from intraday_vol.config import ROOT
 from intraday_vol.data.ingest import active_build
-from intraday_vol.studies import extra_tracks as et
-from intraday_vol.studies import model_study as ms
+from intraday_vol.extras import imputation_tod as et
+from intraday_vol.models import study as ms
 
 HORIZONS = [5, 15, 30]
 FOLDS = ["fold_1", "fold_2", "fold_3", "fold_4"]

@@ -1,6 +1,6 @@
 """Why do sparse assets lose most strict labels? Measure it on development rows.
 
-    .venv/bin/python -m intraday_vol.studies.label_coverage        # from the repository root
+    .venv/bin/python -m intraday_vol.validation.label_coverage        # from the repository root
 
 For every asset and horizon H this reports the share of minutes that carry a label under
   strict    (the build's `rv_fwd_H`: origin and all H+1 prices are observed trades),

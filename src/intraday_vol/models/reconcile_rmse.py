@@ -1,6 +1,6 @@
 """Why the models owner's notebook RMSE at H = 5 (about 0.59) differs from ours (0.485).
 
-    .venv/bin/python -m intraday_vol.studies.reconcile_rmse [--jobs 4]
+    .venv/bin/python -m intraday_vol.models.reconcile_rmse [--jobs 4]
 
 Same rows, same folds, same code (`model_study.fold_contexts`), XGBoost pooled, all features,
 H = 5, folds 1 to 4. Only two things vary, in a 2 x 2 x 2 grid:
@@ -11,7 +11,7 @@ H = 5, folds 1 to 4. Only two things vary, in a 2 x 2 x 2 grid:
 A prediction made with training epsilon e is mapped to the scoring epsilon s by
 log(max(exp(pred) - e, 0) + s); when e = s the prediction is used as it is. Fold RMSE, then the
 mean over the four folds, as in both reports. Nothing here edits a classmate's file.
-Writes reports/reconcile.csv (the grid) and reports/reconcile-rows.csv (row counts).
+Writes results/extras/reconcile.csv (the grid) and reconcile-rows.csv (row counts).
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 
 from intraday_vol.config import ROOT
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 
 OUT = ROOT / "results" / "extras"
 POLICIES = {"keep_1e-8": 1e-8, "drop": 1e-6}

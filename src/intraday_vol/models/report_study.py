@@ -1,8 +1,8 @@
-"""Stage 02 tables, figures and frozen files, from the CSVs that run_study.py wrote.
+"""Model study tables, figures and frozen files, from the CSVs that run_study.py wrote.
 
-.venv/bin/python -m intraday_vol.studies.report_study policy   # D-017: choose the policy
-.venv/bin/python -m intraday_vol.studies.report_study select  # D-016, tables, figures, frozen files
-.venv/bin/python -m intraday_vol.studies.report_study tables | inflation | quotes
+.venv/bin/python -m intraday_vol.models.report_study policy   # D-017: choose the policy
+.venv/bin/python -m intraday_vol.models.report_study select  # D-016, tables, figures, frozen files
+.venv/bin/python -m intraday_vol.models.report_study tables | inflation | quotes
 """
 
 from __future__ import annotations
@@ -15,8 +15,8 @@ import sys
 import pandas as pd
 
 from intraday_vol.config import ROOT
-from intraday_vol.studies import model_study as ms
-from intraday_vol.studies.run_study import collect
+from intraday_vol.models import study as ms
+from intraday_vol.models.run_study import collect
 
 OUT = ROOT / "results" / "models"
 FROZEN = ROOT / "configs" / "frozen"

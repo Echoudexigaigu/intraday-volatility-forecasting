@@ -276,54 +276,54 @@
   [
    "python",
    "-m",
-   "intraday_vol.studies.label_coverage"
+   "intraday_vol.validation.label_coverage"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_study",
+   "intraday_vol.models.report_study",
    "tables"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_study",
+   "intraday_vol.models.report_study",
    "inflation"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_study",
+   "intraday_vol.models.report_study",
    "quotes"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_loao",
+   "intraday_vol.validation.report_loao",
    "--model",
    "xgboost"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_loao",
+   "intraday_vol.validation.report_loao",
    "--model",
    "ridge"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.baseline_support"
+   "intraday_vol.extras.baseline_support"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_extra"
+   "intraday_vol.extras.report_imputation_tod"
   ],
   [
    "python",
    "-m",
-   "intraday_vol.studies.report_tracks"
+   "intraday_vol.extras.report_tracks"
   ]
  ],
  "build": {
@@ -381,7 +381,7 @@
   "rerun": [
    "python",
    "-m",
-   "intraday_vol.studies.run_study",
+   "intraday_vol.models.run_study",
    "grid",
    "--work",
    "<DIR>"
@@ -392,7 +392,7 @@
   "rerun": [
    "python",
    "-m",
-   "intraday_vol.studies.run_loao",
+   "intraday_vol.validation.run_loao",
    "run",
    "--work",
    "<DIR>"

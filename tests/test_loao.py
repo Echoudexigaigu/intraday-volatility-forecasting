@@ -1,4 +1,4 @@
-"""Stage 03: the held-out asset reaches no statistic used in training.
+"""Leave-one-asset-out: the held-out asset reaches no statistic used in training.
 
 1. The cross-asset features of a training row are recomputed without the held-out asset.
 2. The held-out asset's own earlier rows (features, labels, cross-asset inputs) change nothing in
@@ -12,7 +12,7 @@ import pandas as pd
 from intraday_vol.config import load_configs
 from intraday_vol.features.build import feature_config
 from intraday_vol.features.cross_asset import cross_asset_features
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 from intraday_vol.validation import loao
 from intraday_vol.validation.folds import protocol_folds
 

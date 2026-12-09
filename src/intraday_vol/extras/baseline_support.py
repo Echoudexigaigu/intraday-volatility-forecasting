@@ -1,13 +1,13 @@
 """How much does the baseline's fall-back to the training mean flatter the comparison? (stage 06)
 
-    .venv/bin/python -m intraday_vol.studies.baseline_support        # after run_tracks.py run
+    .venv/bin/python -m intraday_vol.extras.baseline_support        # after run_tracks.py run
 
 The historical-volatility baseline has no forecast where the last H minutes have no volatility;
 the protocol then uses the asset's training mean, so those rows (5, 9, 14 % at H = 5, 15, 30) are
 an easy reference for the models. A fall-back row is recognised as a row whose baseline equals the
 asset's most common baseline value in the fold; the share found is checked against
-`baseline_coverage` of `results/models/fold-metrics.csv`. For the frozen model (XGBoost at H = 5, the
-ridge + XGBoost mean at H = 15, 30) the script reports the mean fold RMSE of the baseline and of
+`baseline_coverage` of `results/models/fold-metrics.csv`. For the frozen model (XGBoost at H = 5,
+the ridge + XGBoost mean at H = 15, 30) the script reports the mean fold RMSE of the baseline and of
 the model, and R2 against the baseline, on all rows and on the rows where the baseline is
 observed. Reads the stage 04 forecasts (`data/processed/stage04/`, development folds only).
 Writes `results/extras/baseline-support.csv`.

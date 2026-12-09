@@ -1,9 +1,9 @@
-"""Stage 03 driver: the leave-one-asset-out experiment. Development folds only (never July).
+"""Leave-one-asset-out driver. Development folds only (never July).
 
-    .venv/bin/python -m intraday_vol.studies.run_loao prepare           # xa_* without each asset
-    .venv/bin/python -m intraday_vol.studies.run_loao run               # the frozen model
-    .venv/bin/python -m intraday_vol.studies.run_loao run --model ridge  # second model
-    .venv/bin/python -m intraday_vol.studies.report_loao                # table, figure, summary
+    .venv/bin/python -m intraday_vol.validation.run_loao prepare           # xa_* without each asset
+    .venv/bin/python -m intraday_vol.validation.run_loao run               # the frozen model
+    .venv/bin/python -m intraday_vol.validation.run_loao run --model ridge  # second model
+    .venv/bin/python -m intraday_vol.validation.report_loao                # table, figure, summary
 
 Each (model, horizon, fold) task writes predictions and fit records to data/processed/stage03/ and
 is skipped when they exist, so a stopped run resumes. The frozen files give the model, strategy,
@@ -23,7 +23,7 @@ import pandas as pd
 
 from intraday_vol.config import ROOT
 from intraday_vol.features.build import feature_config
-from intraday_vol.studies import model_study as ms
+from intraday_vol.models import study as ms
 from intraday_vol.validation import loao
 from intraday_vol.validation.folds import protocol_folds
 
