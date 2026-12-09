@@ -244,3 +244,7 @@ labels of build `8415a2cf`; a different label rule (P4) changes every row count 
 statuses, not the folds. (5) Rolling-window choice and the consensus feature selection still use
 March to June (F1); this stage does not measure that optimism. (6) Hyndman's page was read through a
 summary, and the book that introduced purging and embargo was not opened (section 2).
+
+## 7. Reviews
+
+Pending: written after the three fresh-context reviews (technical, methodology, global).
