@@ -61,9 +61,9 @@ def stage_policy():
 
 
 def stage02_spec(frozen):
-    """The stage 02 choice of a frozen file: its own spec, or the one stage 04 replaced (D-025).
+    """The grid's choice of a frozen file: its own spec, or the one the ensemble replaced (D-025).
 
-    The stage 02 tables and the quote comparison read the stage 02 grid, which holds no ensemble.
+    The grid tables and the quote comparison read the grid, which holds no ensemble.
     """
     return frozen.get("replaces", frozen)["spec"]
 
@@ -107,7 +107,7 @@ def stage_select():
                 h,
                 "kept: replaced in stage 04 (D-025), not overwritten; stage 02 would freeze",
                 spec,
-            )  # rerunning stage 02 must not revert a later decision
+            )  # rerunning model-grid must not revert a later decision
             continue
         path.write_text(json.dumps(frozen, indent=2) + "\n")
         print(h, "frozen", frozen["choice"], spec, round(float(row.mean_rmse), 5))

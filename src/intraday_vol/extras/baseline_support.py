@@ -1,4 +1,4 @@
-"""How much does the baseline's fall-back to the training mean flatter the comparison? (stage 06)
+"""How much does the baseline's fall-back to the training mean flatter the comparison?
 
     .venv/bin/python -m intraday_vol.extras.baseline_support        # after run_tracks.py run
 
@@ -9,7 +9,7 @@ asset's most common baseline value in the fold; the share found is checked again
 `baseline_coverage` of `results/models/fold-metrics.csv`. For the frozen model (XGBoost at H = 5,
 the ridge + XGBoost mean at H = 15, 30) the script reports the mean fold RMSE of the baseline and of
 the model, and R2 against the baseline, on all rows and on the rows where the baseline is
-observed. Reads the stage 04 forecasts (`data/processed/stage04/`, development folds only).
+observed. Reads the extra-studies forecasts (`data/processed/stage04/`, development folds only).
 Writes `results/extras/baseline-support.csv`.
 """
 

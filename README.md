@@ -14,8 +14,8 @@ historical-volatility baseline (RMSE 0.511 / 0.269 / 0.223 against 0.690 / 0.385
    assignment item to where it is done.
 2. **[`docs/EVALUATION.md`](docs/EVALUATION.md)**: the evaluation measures, the development results and
    the July test in detail, with figures.
-3. **`notebooks/`**: `1_data` to `6_extras` display the saved tables and figures of each part. They
-   need no data and run in seconds.
+3. **`notebooks/`**: `1_data` to `6_extras` display the saved tables and figures of each part. Their
+   outputs are saved, so they can be read as they are; running a cell again needs the data build.
 4. **`results/`**: the tables and figures behind every number, one folder per part.
    [`docs/DECISIONS.md`](docs/DECISIONS.md) explains the identifiers `D-016`, ... cited in the code.
 
@@ -76,11 +76,9 @@ python -m intraday_vol.extras.run_imputation_tod run mf mf_wide tod
 python -m intraday_vol.extras.report_imputation_tod
 
 # §7 evaluation, development folds
-python -m intraday_vol.evaluation.run_light            # 25 s    baseline and HAR-RV forecasts
-python -m intraday_vol.evaluation.check_stage04        #         forecasts equal results/models/fold-metrics.csv
-python -m intraday_vol.evaluation.run_classifiers      # 3 min   classifiers of the high-volatility label
-python -m intraday_vol.evaluation.report stage04       # 1 min   results/evaluation/stage04/
-python -m intraday_vol.evaluation.report light         # 1 min   results/evaluation/light/
+python -m intraday_vol.evaluation.check_development    #         forecasts equal results/models/fold-metrics.csv
+python -m intraday_vol.evaluation.run_classifiers      # 8 min   classifiers of the high-volatility label
+python -m intraday_vol.evaluation.report development   # 1 min   results/evaluation/development/
 ```
 
 **The final period** was run once, from the frozen models in `configs/frozen/`. `results/final/LOCK.json`
@@ -102,7 +100,7 @@ The numbers were produced with Python 3.12, pandas 3.1.2, numpy 2.5.5, scikit-le
 | `src/intraday_vol/evaluation/` | measures, significance tests, classification, breakdowns by asset, time of day and regime | §7 |
 | `src/intraday_vol/extras/` | HAR-RV, ensemble, SHAP, imputation, time of day | beyond the PDF |
 | `configs/` | settings, selected features, `frozen/`: the chosen model per horizon | |
-| `results/` | tables and figures written by the code, one folder per part (`evaluation/{light,stage04,final}`: baseline and HAR-RV, the team's models on the development folds, July) | |
+| `results/` | tables and figures written by the code, one folder per part (`evaluation/{development,final}`: the four development folds and July) | |
 | `notebooks/` | viewers of the saved results | |
 | `tests/` | unit and integration tests | |
-| `data/raw/` | the course CSV files, never edited (private repository); builds go to the ignored `data/processed/` | |
+| `data/raw/` | the course CSV files (214 MB), included so that every result can be reproduced; never edited; builds go to the ignored `data/processed/` | |

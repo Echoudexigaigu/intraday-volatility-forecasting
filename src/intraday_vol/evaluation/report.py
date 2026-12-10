@@ -1,12 +1,10 @@
 """Write the evaluation tables (and figures) of one forecast source.
 
-    python -m intraday_vol.evaluation.run_light              # once: cheap forecasts
-    python -m intraday_vol.evaluation.report light           # every table, on baseline and HAR
-    python -m intraday_vol.evaluation.report stage04         # the team's models, development
+    python -m intraday_vol.evaluation.report development     # the team's models, four folds
     python -m intraday_vol.evaluation.report final           # July, after the single final run
 
-Tables go to `results/evaluation/<source>/` and figures beside them. "light" and "stage04"
-read rows before July only. "final" refuses to start before `results/final/LOCK.json` exists.
+Tables go to `results/evaluation/<source>/` and figures beside them. "development"
+reads rows before July only. "final" refuses to start before `results/final/LOCK.json` exists.
 """
 
 from __future__ import annotations
@@ -22,17 +20,21 @@ from intraday_vol.evaluation import run_classifiers as rc
 
 OUT = ROOT / "results" / "evaluation"
 PAIRS = {
-    "light": [("har", "base")],
-    "stage04": [("frozen", "base"), ("frozen", "har"), ("xgboost", "ridge"), ("frozen", "xgboost")],
+    "development": [
+        ("frozen", "base"),
+        ("frozen", "har"),
+        ("xgboost", "ridge"),
+        ("frozen", "xgboost"),
+    ],
     "final": [("frozen", "base")],
 }
 
 
 def final_calibration(horizons):
     """Out-of-sample development rows of the frozen model, to map its July score to a
-    probability; empty when the stage 04 forecasts are not on this machine."""
+    probability; empty when the development forecasts are not on this machine."""
     try:
-        frames_by_h, models_by_h, train = ev.pooled("stage04", horizons)
+        frames_by_h, models_by_h, train = ev.pooled("development", horizons)
     except FileNotFoundError:
         return {}
     scored = ev.add_classification(frames_by_h, models_by_h, train)
@@ -49,7 +51,7 @@ def write(table, path):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("source", choices=["light", "stage04", "final"])
+    p.add_argument("source", choices=["development", "final"])
     p.add_argument("--no-figures", action="store_true")
     a = p.parse_args()
     out = OUT / a.source

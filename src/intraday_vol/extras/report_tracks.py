@@ -2,7 +2,7 @@
 
     .venv/bin/python -m intraday_vol.extras.report_tracks
 
-Reads what run_tracks.py wrote (data/processed/stage04/) and the stage 02 fold metrics. Writes
+Reads what run_tracks.py wrote (data/processed/stage04/) and the model-grid fold metrics. Writes
 `results/extras/*.csv`, `*.md` and `fig-*.png`, and prints the numbers quoted in the report.
 Nothing is fitted here except the day-block bootstrap draws.
 """
@@ -82,7 +82,7 @@ def rmse(frame, column):
     return float(np.sqrt(np.mean((frame.y - frame[column]) ** 2)))
 
 
-# ----- reproduction of stage 02 ------------------------------------------------------------
+# ----- reproduction of model-grid ------------------------------------------------------------
 
 
 def reproduction(metrics):
@@ -697,7 +697,7 @@ def day_difference(frame, col, low, high, draws=2000, seed=42):
 
 
 def freeze(chosen, selected):
-    """D-025: rewrite the frozen file of every horizon where the rule, run with the stage 04
+    """D-025: rewrite the frozen file of every horizon where the rule, run with the extra-studies
     candidates, picks something other than the file's model. Development rows only; the July run
     has not happened."""
     frozen_dir = ROOT / "configs" / "frozen"

@@ -6,7 +6,7 @@
 
 Each task writes, in data/processed/stage04/, `pred_h{h}_{fold}.parquet` (forecasts of the baseline,
 XGBoost, ridge, ensemble, HAR and per-asset HAR on the scored rows), `metrics_...csv` and
-`shap_...npz`; it is skipped when its parquet exists. Folds 1 to 4 only, as in stage 02.
+`shap_...npz`; it is skipped when its parquet exists. Folds 1 to 4 only, as in model-grid.
 """
 
 from __future__ import annotations

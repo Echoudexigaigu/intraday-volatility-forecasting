@@ -4,7 +4,7 @@ Reads what `run_imputation_tod.py` wrote.
 
     .venv/bin/python -m intraday_vol.extras.report_imputation_tod
 
-Reference = the frozen model's stage 04 forecasts (`data/processed/stage04/pred_h*_fold_*.parquet`:
+Reference = the frozen model's forecasts (`data/processed/stage04/pred_h*_fold_*.parquet`:
 XGBoost at H = 5, the ridge + XGBoost mean at H = 15, 30). Variant = the same pipeline refitted on
 the modified panel. Negative differences mean the variant is better.
 """

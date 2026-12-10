@@ -1,4 +1,4 @@
-"""Dedicated high-volatility classifiers on the development folds (proposal E2).
+"""Dedicated high-volatility classifiers on the development folds.
 
     python -m intraday_vol.evaluation.run_classifiers            # 12 tasks: horizon x fold
     python -m intraday_vol.evaluation.run_classifiers --horizons 15 --folds fold_4 --jobs 2

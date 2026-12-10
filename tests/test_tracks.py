@@ -197,7 +197,7 @@ def test_ensemble_is_the_plain_mean_of_the_two_tuned_members():
 
 def test_frozen_files_hold_the_stage_04_choice():
     """h5 stays XGBoost; h15 and h30 hold the ensemble, with the mean RMSE of the selection table
-    and the replaced stage 02 entry (D-025). A rerun of stage 02 must not revert them."""
+    and the replaced model-grid entry (D-025). A rerun of model-grid must not revert them."""
     import json
 
     import pandas as pd
@@ -214,7 +214,7 @@ def test_frozen_files_hold_the_stage_04_choice():
         row = chosen[chosen.horizon == h].iloc[0]
         assert frozen["spec"]["model"] == row.model
         assert abs(frozen["mean_fold_rmse_log"] - row.mean_rmse) < 1e-9
-        assert rs.stage02_spec(frozen) == xgboost  # the stage 02 tables read this
+        assert rs.stage02_spec(frozen) == xgboost  # the model-grid tables read this
         if h == 5:
             assert frozen["spec"] == xgboost and "replaces" not in frozen
         else:
@@ -235,7 +235,7 @@ def test_complexity_order_of_the_stage_04_candidates():
     from intraday_vol.models import study as ms
 
     c = ms.complexity
-    assert c("xgboost", "pooled", "all") == (1, 0, 1, 1)  # unchanged from stage 02
+    assert c("xgboost", "pooled", "all") == (1, 0, 1, 1)  # unchanged from model-grid
     assert c("har", "pooled", "fixed") < c("lasso", "pooled", "nested")
     assert c("har", "per_asset", "fixed") > c("lasso", "pooled", "nested")  # D-016 strategy order
     assert c("ensemble", "pooled", "all") > c("xgboost", "pooled", "all")

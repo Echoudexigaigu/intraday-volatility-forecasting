@@ -28,7 +28,7 @@ R7  Coverage: an asset is scored in a fold only if it has at least `min_train_ro
     (the rule of the first runner). It is flagged `thin` when it has fewer than
     THIN_SCORE_DAYS scored trading days and `short_history` when it trained on fewer than
     SHORT_TRAIN_DAYS days. Flags report; they do not change which rows are scored, so results
-    stay comparable with the models owner's runs.
+    stay comparable with the model runs.
 """
 
 from __future__ import annotations

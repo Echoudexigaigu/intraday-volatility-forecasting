@@ -2,7 +2,7 @@
 
 Folds, inner split and coverage come from `intraday_vol.validation.folds`; models, tuning,
 scaling and scoring are imported from `intraday_vol.models.fit`,
-`intraday_vol.evaluation.metrics` and `intraday_vol.models` (the models owner's code,
+`intraday_vol.evaluation.metrics` and `intraday_vol.models` (the models code,
 unchanged). What this module adds: a development panel that never reads July, the zero-RV and
 epsilon policy (D-017), feature selection nested inside each training fold (D-018), the model
 selection rule (D-016) and the frozen-configuration files.
@@ -39,7 +39,7 @@ from intraday_vol.validation.folds import common_scoring, protocol_folds
 
 FAMILY = {"ridge": "linear", "lasso": "linear", "xgboost": "tree"}
 MODELS = ["ridge", "lasso", "xgboost"]
-ENSEMBLE_MEMBERS = ("ridge", "xgboost")  # stage 04: the simple ensemble
+ENSEMBLE_MEMBERS = ("ridge", "xgboost")  # extra-studies: the simple ensemble
 STRATEGIES = ["pooled", "pooled_with_asset_id", "per_asset"]
 WORK = ROOT / "data" / "processed" / "stage02"
 KEYS = ["asset", "timestamp"]
@@ -235,7 +235,7 @@ class FoldContext:
         }
 
     def ensemble(self, strategy, mode, members=ENSEMBLE_MEMBERS):
-        """Stage 04 (D-024, D-025): the mean of the members' log-RV forecasts, each tuned alone."""
+        """The ensemble (D-024, D-025): the mean of the members' log-RV forecasts, each tuned alone."""
         rows, preds = [], []
         for kind in members:
             rows.append(self.candidate(kind, strategy, mode))
@@ -308,8 +308,8 @@ COMPLEXITY = {
 def complexity(model, strategy, features):
     """Sort key of D-016: linear before xgboost, fewer fits, selected features, lasso first.
 
-    Stage 04 (D-024) adds HAR (fixed features, sorts first) and the ridge + XGBoost ensemble
-    (counts as XGBoost, sorts after it); the order of the stage 02 candidates is unchanged."""
+    Extra-studies (D-024) adds HAR (fixed features, sorts first) and the ridge + XGBoost ensemble
+    (counts as XGBoost, sorts after it); the order of the model-grid candidates is unchanged."""
     return (
         int(model in ("xgboost", "ensemble")),
         COMPLEXITY["strategy"][strategy],
