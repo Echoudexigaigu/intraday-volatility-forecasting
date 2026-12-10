@@ -1,10 +1,10 @@
 """Cheap development forecasts: the baseline and HAR-RV on the protocol's folds, in seconds.
 
-    .venv/bin/python -m intraday_vol.evaluation.run_standin
+    python -m intraday_vol.evaluation.run_light
 
-Writes `data/processed/evaluation/standin/pred_h{h}_{fold}.parquet` (asset, timestamp, rv, y, base,
-har), the layout of the extra studies' forecast files. HAR-RV is the benchmark of the extra studies
-(`extras.tracks.har_table`, `fit_har`: ordinary least squares on seven past-volatility
+Writes `data/processed/evaluation/light/pred_h{h}_{fold}.parquet` (asset, timestamp, rv, y, base,
+har), the layout of the validation owner's stage 04 files. HAR-RV is his benchmark
+(`intraday_vol.extras.tracks.har_table`, `fit_har`: ordinary least squares on seven past-volatility
 terms), refitted here on each fold's training rows. It needs no predictor table and no boosted
 model, so it lets every evaluation table and figure be produced and checked on real development
 rows before the heavy forecasts exist. July is never read.
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 from intraday_vol.config import load_configs
-from intraday_vol.evaluation import data as ed
+from intraday_vol.evaluation import frames as ed
 from intraday_vol.evaluation import regime as rg
 from intraday_vol.extras import tracks
 
@@ -25,7 +25,7 @@ def main():
     cfg, _ = load_configs()
     bars = ed.dev_bars(cfg)
     vol = rg.vol_table(bars)
-    out_dir = ed.SOURCES["standin"]
+    out_dir = ed.SOURCES["light"]
     out_dir.mkdir(parents=True, exist_ok=True)
     for h in ed.HORIZONS:
         table = tracks.har_table(bars, h)

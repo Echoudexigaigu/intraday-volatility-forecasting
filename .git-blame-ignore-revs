@@ -1,4 +1,0 @@
-# Mechanical formatting commits: git blame --ignore-revs-file .git-blame-ignore-revs
-# (GitHub reads this file automatically)
-# C1 step 3: ruff format of all code
-c292a521f5ffd79e7b66627d4a5d2ff35f54b875

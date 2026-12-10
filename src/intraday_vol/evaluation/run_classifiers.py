@@ -1,6 +1,6 @@
-"""Dedicated high-volatility classifiers on the development folds.
+"""Dedicated high-volatility classifiers on the development folds (proposal E2).
 
-    python -m intraday_vol.evaluation.run_classifiers      # 12 tasks: horizon x fold
+    python -m intraday_vol.evaluation.run_classifiers            # 12 tasks: horizon x fold
     python -m intraday_vol.evaluation.run_classifiers --horizons 15 --folds fold_4 --jobs 2
 
 The label is "realized volatility above the asset's 90th training percentile". Two classifiers
@@ -27,7 +27,7 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
 
-from intraday_vol.evaluation import data as ed
+from intraday_vol.evaluation import frames as ed
 from intraday_vol.models import study as ms
 from intraday_vol.models.fit import matrices
 

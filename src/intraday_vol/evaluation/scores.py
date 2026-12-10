@@ -5,9 +5,9 @@ historical-volatility baseline, QLIKE, rank correlation. Classification (is the 
 volatility in its top decile): precision-recall area, recall at a fixed alert rate, calibration.
 
 Nothing here reads a file or fits a model, so every function is tested on cases with a known
-answer (tests/test_evaluation.py). The regression scale and the variance floor are the
-team's (`evaluation.metrics`):
-y = log(RV + epsilon), variance forecast = (exp(prediction) - epsilon)^2.
+answer (tests/test_evaluation.py). The regression scale and the variance floor are the team's
+(`intraday_vol.evaluation.metrics`): y = log(RV + epsilon), variance forecast =
+(exp(prediction) - epsilon)^2.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ MIN_GROUP_ROWS = 30  # a rank correlation on fewer rows is not reported
 
 
 def rv_from_log(pred, epsilon):
-    """Realized-volatility forecast from a log forecast (`evaluation.metrics.rv_from_log`)."""
+    """Realized-volatility forecast from a log forecast (as `evaluation.metrics.rv_from_log`)."""
     return np.maximum(np.exp(np.asarray(pred, dtype=float)) - epsilon, 0.0)
 
 

@@ -11,10 +11,10 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from sklearn.metrics import precision_recall_curve  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import precision_recall_curve
 
 INK, MUTED, GRID, SURFACE = "#191919", "#666666", "#e6e6e6", "#ffffff"
 COLOR = {"model": "#257de0", "baseline": "#f47230", "har": "#00b894"}
@@ -114,7 +114,7 @@ def r2_by_asset(out, model, label):
     order = [a for a in sorted(table.level.unique()) if a not in order] + order
     fig, axes = panels(horizons, height=4.6, sharey=True, sharex=True)
     floor = -0.5
-    for ax, h in zip(axes, horizons, strict=False):
+    for ax, h in zip(axes, horizons, strict=True):
         part = table[table.horizon == h].set_index("level").reindex(order)
         y = np.arange(len(order))
         seen = part.r2_vs_base.notna().to_numpy()
@@ -159,7 +159,7 @@ def by_time(out, model, label):
     table = table[table.model == model]
     horizons = sorted(table.horizon.unique())
     fig, axes = panels(horizons, sharey=False)
-    for ax, h in zip(axes, horizons, strict=False):
+    for ax, h in zip(axes, horizons, strict=True):
         part = table[table.horizon == h].sort_values("level")
         x = np.arange(len(part))
         for column, key, name in (
@@ -207,7 +207,7 @@ def by_regime(out, model, label):
     table = table[table.model == model]
     horizons = sorted(table.horizon.unique())
     fig, axes = panels(horizons, sharey=True)
-    for ax, h in zip(axes, horizons, strict=False):
+    for ax, h in zip(axes, horizons, strict=True):
         part = (
             table[table.horizon == h].set_index("level").reindex(REGIME_ORDER).dropna(subset=["n"])
         )
@@ -254,7 +254,7 @@ def reliability(out, model, label):
         return
     horizons = sorted(table.horizon.unique())
     fig, axes = panels(horizons)
-    for ax, h in zip(axes, horizons, strict=False):
+    for ax, h in zip(axes, horizons, strict=True):
         part = table[table.horizon == h]
         top = max(part.mean_forecast.max(), part.observed_rate.max()) * 1.08
         ax.plot([0, top], [0, top], color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
@@ -297,7 +297,7 @@ def reliability(out, model, label):
 def precision_recall(out, frames_by_h, model, label):
     horizons = sorted(frames_by_h)
     fig, axes = panels(horizons, sharey=True)
-    for ax, h in zip(axes, horizons, strict=False):
+    for ax, h in zip(axes, horizons, strict=True):
         frame = frames_by_h[h]
         rate = frame.label_high.mean()
         ax.axhline(rate, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
