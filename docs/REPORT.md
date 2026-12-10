@@ -149,17 +149,16 @@ Tests: `tests/test_validation_protocol.py`, `test_protocol_module.py`.
 
 ## §7 Evaluation
 
-**Goal.** Score the chosen models once on July 2021 with the measures of the assignment, a
-high-volatility classification and breakdowns by asset, time of day and market regime.
+**Goal.** Score the chosen models once on July 2021, with the assignment's measures, a
+high-volatility classification and breakdowns.
 
-**What was done.** Willard's code (`evaluation/`) scores every forecast on the rows the protocol
-scores, beside the baseline and HAR-RV. Regression: MAE and RMSE of log RV, R² against the baseline,
-QLIKE (excess over a perfect forecast), rank correlation inside each asset. Classification: an
-interval is high when its volatility is above the asset's 90th training percentile; PR-AUC, recall
-among the 10 % of intervals with the highest forecast, calibration. Regime: market volatility at the
-forecast origin (known before the forecast), in three equal groups. The frozen models were fitted on
-all rows ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`); the
-predictors were checked beforehand for future data by rebuilding them from truncated data.
+**What was done.** Willard's code scores every forecast on the rows the protocol scores, beside the
+baseline and HAR-RV: MAE and RMSE of log RV, R² against the baseline, QLIKE, rank correlation inside
+each asset, and the classification of intervals above the asset's 90th training percentile (PR-AUC,
+recall among the 10 % of intervals with the highest forecast, calibration). The regime is market
+volatility at the forecast origin, in three equal groups. The frozen models were fitted on all rows
+ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`); beforehand the
+predictors were rebuilt from truncated data to check that none uses the future.
 
 **Results (July 2021, 21 trading days, 95 % intervals resample whole days).**
 
@@ -169,24 +168,23 @@ predictors were checked beforehand for future data by rebuilding them from trunc
 | 15 | 73,350 | 0.385 → 0.269 | 0.512 [0.492, 0.530] | 0.407 | 0.274 → 0.614 | 0.778 |
 | 30 | 65,119 | 0.341 → 0.223 | 0.572 [0.543, 0.597] | 0.407 | 0.198 → 0.615 | 0.810 |
 
-The development results hold on unseen data (§5: 0.485 / 0.268 / 0.227); Diebold–Mariano tests
+The development results hold on unseen data (§5: 0.485 / 0.268 / 0.227); the Diebold–Mariano tests
 against the baseline give p < 0.001 after the Holm correction. R² is positive in every half-hour
-(0.31 to 0.81), in calm, middle and turbulent markets (0.43 to 0.60) and for every asset with enough
-rows; it is largest in the first half-hour (0.61 / 0.77 / 0.81). Probabilities are well calibrated (error 0.003 to 0.005).
-A dedicated classifier does not beat the ranking by the regression forecast (development).
+(0.30 to 0.81), in calm, middle and turbulent markets (0.43 to 0.60) and for every asset with enough
+rows; it is largest in the first half-hour. Calibration error is 0.003 to 0.005. A dedicated
+classifier does not beat the ranking by the regression forecast (development folds).
 
-**Decisions and why.** The regime comes from prices up to the origin, not from the outcome, which
-would condition each score on the quantity forecast. The headline R² is shown beside the one
-where the baseline is observed, as the baseline's fall-back flatters it (§5).
+**Decisions and why.** The regime uses prices up to the origin, never the outcome, which would
+condition each score on the quantity forecast. The headline R² is shown beside the one where the
+baseline is observed, as its fall-back flatters it (§5).
 
-**Limits.** Files of several assets end before the end of July (AMZN, NET, TSLA and USX on 13 July),
-so pooled scores weight assets unequally; TGP and USX have almost no rows at long horizons and are
-not interpreted. One month, one run.
+**Limits.** Files of several assets end early in July (AMZN, NET, TSLA, USX on 13 July), so pooled
+scores weight assets unequally; TGP and USX have almost no rows at long horizons and are not
+interpreted. One month, one run. The final tables are Willard's committed outputs, not regenerated
+here: the final forecasts are outside Git and a second run is refused.
 
-**Code and authors.** `evaluation/` (Willard; `evaluation/metrics.py` is Haoxuan's). Tables, figures
-and the lock: `results/evaluation/`, `results/final/`; viewer `notebooks/5_evaluation.ipynb`; tests
-`tests/test_evaluation.py`. The final tables are his committed outputs: they are not regenerated
-here, as the final forecasts are outside Git and a second run is refused.
+**Code and authors.** `evaluation/` (Willard; `metrics.py`, `significance.py` are Haoxuan's), tables
+in `results/evaluation/`, viewer `notebooks/5_evaluation.ipynb`, tests `tests/test_evaluation.py`.
 
 ---
 
