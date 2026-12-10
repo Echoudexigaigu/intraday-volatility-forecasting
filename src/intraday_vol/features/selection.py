@@ -177,7 +177,13 @@ def forward_path(gram, xy):
         for j in remaining:
             subset = order + [j]
             g = gram[np.ix_(subset, subset)] + 1e-8 * np.eye(len(subset))
-            beta = linalg.solve(g, xy[subset], assume_a="pos")
+            try:
+                beta = linalg.solve(g, xy[subset], assume_a="pos")
+            except linalg.LinAlgError:
+                # The five day-of-week indicators sum to a constant, so once four of them have
+                # entered the matrix is singular to machine precision; whether SciPy notices
+                # depends on rounding. The minimum-norm solution is the same model.
+                beta = linalg.lstsq(g, xy[subset])[0]
             gain = xy[subset] @ beta  # RSS = y'y - gain
             if best is None or gain > best[0]:
                 best = (gain, j, beta)

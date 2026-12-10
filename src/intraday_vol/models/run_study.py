@@ -70,9 +70,14 @@ def task_grid(h, fold, jobs, policy, models, strategies):
 
 
 def task_quotes(h, fold, jobs, policy, spec):
-    """The chosen configuration with the quote-derived group removed from the feature pool."""
+    """The grid's pooled XGBoost with the quote-derived group removed from the feature pool.
+
+    The study predates the ensemble (D-024), so the comparison is made on the single model the
+    grid chose at every horizon; for an ensemble spec, the XGBoost member is used.
+    """
     ctx = _context("quotes", h, fold, policy, jobs)
-    row = ctx.candidate(spec["model"], spec["strategy"], spec["features"], pool="trade_only")
+    model = "xgboost" if spec["model"] == "ensemble" else spec["model"]
+    row = ctx.candidate(model, spec["strategy"], spec["features"], pool="trade_only")
     return pd.DataFrame([row]).assign(horizon=h, fold=fold, policy=policy)
 
 
