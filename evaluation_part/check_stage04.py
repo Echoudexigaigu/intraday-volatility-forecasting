@@ -1,0 +1,60 @@
+"""Are the stage 04 forecasts on this machine the validation owner's?
+
+    .venv/bin/python evaluation_part/check_stage04.py
+
+The forecast files (`data/processed/stage04/pred_h{h}_{fold}.parquet`) are outside Git, so a
+regenerated copy is compared with what he committed: for the baseline, the pooled ridge and the
+pooled XGBoost, the scored rows and the RMSE of log RV of every horizon and fold in
+`validation_part/reports/02-fold-metrics.csv`. Exits with an error if a row count differs or an
+RMSE differs by more than 5e-4.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from evaluation_part import data as ed  # noqa: E402
+
+TOLERANCE = 5e-4
+COLUMNS = {"base": ("historical_volatility", "benchmark", "none"),
+           "ridge": ("ridge", "pooled", "all"), "xgboost": ("xgboost", "pooled", "all")}
+
+
+def main():
+    theirs = pd.read_csv(ROOT / "validation_part" / "reports" / "02-fold-metrics.csv")
+    theirs = theirs[theirs.policy == "drop"].set_index(
+        ["horizon", "fold", "model", "strategy", "features"])
+    rows = []
+    for h in ed.HORIZONS:
+        for fold in ed.FOLDS:
+            pred = ed.forecasts("stage04", h, fold)
+            for column, key in COLUMNS.items():
+                ref = theirs.loc[(h, fold, *key)]
+                rmse = float(np.sqrt(np.mean((pred.y - pred[column]) ** 2)))
+                rows.append({"horizon": h, "fold": fold, "forecast": column, "rows": len(pred),
+                             "rows_committed": int(ref.n), "rmse": rmse,
+                             "rmse_committed": float(ref.rmse_log),
+                             "difference": rmse - float(ref.rmse_log)})
+    table = pd.DataFrame(rows)
+    out = ROOT / "evaluation_part" / "reports" / "stage04" / "reproduction.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out, index=False, float_format="%.8g")
+    worst = table.loc[table.difference.abs().idxmax()]
+    print(table.groupby("forecast").difference.agg(lambda d: d.abs().max())
+          .rename("largest absolute RMSE difference").to_string())
+    print("rows equal in every cell:", bool((table.rows == table.rows_committed).all()))
+    print(f"worst cell: H = {worst.horizon}, {worst.fold}, {worst.forecast}: "
+          f"{worst.rmse:.6f} here against {worst.rmse_committed:.6f} committed")
+    if not (table.rows == table.rows_committed).all() or abs(worst.difference) > TOLERANCE:
+        sys.exit("the regenerated forecasts are not the committed ones")
+    print("the regenerated forecasts match the committed numbers")
+
+
+if __name__ == "__main__":
+    main()
