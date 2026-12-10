@@ -145,10 +145,25 @@ Tests: `tests/test_validation_protocol.py`, `test_protocol_module.py`.
 **Goal.** Score the chosen models once on July 2021, with the metrics, breakdowns, significance
 tests and classification of the assignment.
 
-**Status.** Written by Willard; added with chunk C5 and C8 when his branch is merged. The frozen
-configuration is `configs/frozen/h{5,15,30}.json`. The final period is run once, by him, with
-`python -m intraday_vol.validation.final --final-test`: the run refuses if `configs/modeling.yaml`
-or the build differs from the frozen files, and `results/final/LOCK.json` refuses a second run.
+**What was done and results.** The final period was run once, on 2026-12-09, from the frozen
+commit `34333e8` (`results/final/LOCK.json`); nothing was changed afterwards. On July 2021 (21
+trading days) the frozen models score 0.511 / 0.269 / 0.223 (RMSE on log RV, H = 5 / 15 / 30)
+against 0.690 / 0.385 / 0.341 for the baseline: R² against the baseline 0.453 / 0.512 / 0.572
+(0.451 / 0.407 / 0.407 where the baseline has a forecast), in line with the development folds
+(0.454 / 0.491 / 0.555). Classification of top-decile intervals: PR-AUC 0.546 / 0.614 / 0.615
+against 0.319 / 0.274 / 0.198 for the baseline; with alerts on 10 % of intervals 69 / 78 / 81 %
+of them are caught; calibration error 0.003 to 0.005. Breakdowns by asset, half-hour and a
+market-volatility regime known at the forecast origin, intervals and paired tests, the dedicated
+classifiers and the definitions of every measure: `docs/EVALUATION.md`.
+
+**Limits.** The R² at H = 15 and 30 is flattered where the baseline falls back to a training mean;
+TGP and USX have too few scored rows at H = 15 and 30; the files of the assets end on different
+dates in July; the variance forecasts are too low on average (ratio 1.35 / 1.14 / 1.07).
+
+**Code and authors.** `evaluation/scores.py`, `regime.py`, `frames.py`, `evaluate.py`, `figures.py`,
+`report.py`, `run_light.py`, `run_classifiers.py`, `check_stage04.py` (Willard); tables and
+figures in `results/evaluation/`. The frozen configuration is `configs/frozen/h{5,15,30}.json`;
+`results/final/LOCK.json` refuses a second run of the final period.
 
 ---
 
