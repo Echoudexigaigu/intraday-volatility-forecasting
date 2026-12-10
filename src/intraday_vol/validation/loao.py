@@ -2,13 +2,13 @@
 
 For each development fold (expanding window, gap of H minutes: `protocol.py`), each horizon and
 each asset a, the frozen pooled pipeline is fitted on the other assets' training rows and scores
-the rows of a that the other models of stage 02 score (common support, R7). Nothing fitted
+the rows of a that the other models of model-grid score (common support, R7). Nothing fitted
 sees a: the training rows exclude it, and so do the statistics computed from them (medians,
 scaling, tuning, early stopping, variance floor). One more channel is closed: the cross-asset
 features `xa_*` of a training row average the other assets at the same minute, so they would carry
 a's data into every other asset's row. They are recomputed without a (`xa_without`).
 
-The models owner's code is imported unchanged (`model_study.FoldContext`,
+The models code is imported unchanged (`model_study.FoldContext`,
 `intraday_vol.models.fit`).
 """
 

@@ -15,7 +15,8 @@ of the last H minutes).
 | Baseline, July (final test) | 0.690 | 0.385 | 0.341 |
 | Chosen model, July (final test) | 0.511 | 0.269 | 0.223 |
 
-The chosen models remove 45 %, 49 % and 55 % of the baseline's squared error on the development
+The development figures are means of the four fold RMSEs (`docs/EVALUATION.md` pools the rows and
+gets 0.340 and 0.492 where §5 has 0.339 and 0.491). The chosen models remove 45 %, 49 % and 55 % of the baseline's squared error on the development
 folds (45 %, 51 % and 57 % on July) and beat it in all four folds. Where the baseline has a forecast
 the gain is smaller: 0.45 / 0.38 / 0.39 on the development folds (§5). Four overlapping folds do not
 support a confidence interval, so none is given for them; the July intervals are in §7.
@@ -171,7 +172,8 @@ correlation inside each asset, and the classification of intervals above the ass
 percentile (PR-AUC, recall among the 10 % of intervals with the highest forecast, calibration).
 Intervals resample whole trading days and "better" is tested with a Diebold–Mariano test on daily
 mean losses, Holm-adjusted. The regime is market volatility at the forecast origin, in three equal
-groups. Two classifiers fitted on the same 136 predictors (logistic, XGBoost) are compared on the
+groups, cut at the terciles of the scored minutes (`regime-fixed` tables cut at the terciles of the
+training minutes instead). Two classifiers fitted on the same 136 predictors (logistic, XGBoost) are compared on the
 development folds. The frozen models were fitted on all rows ending before July and run once.
 
 **Results, regression (July 2021, 21 trading days; brackets: 95 % interval).**
@@ -187,7 +189,7 @@ with the highest forecast.
 
 | H | share of high intervals, dev → July | PR-AUC baseline → chosen, July | recall at 10 % alerts, dev → July | recall among the extreme 1 %, July | calibration error, July |
 |---:|---|---|---|---:|---:|
-| 5 | 7.0 % → 6.3 % | 0.319 → 0.546 | 0.681 → 0.687 | 0.926 | 0.004 |
+| 5 | 6.9 % → 6.3 % | 0.319 → 0.546 | 0.681 → 0.687 | 0.926 | 0.004 |
 | 15 | 6.6 % → 5.9 % | 0.274 → 0.614 | 0.744 → 0.778 | 0.869 | 0.003 |
 | 30 | 6.5 % → 5.4 % | 0.198 → 0.615 | 0.737 → 0.810 | 0.717 | 0.005 |
 
@@ -213,8 +215,8 @@ the complete assets more; `results/evaluation/final/regression-by-asset.csv` sho
 USX have few rows (USX 494 at H = 5, 12 at H = 30, TGP none at H = 30): their cells are shown, not
 interpreted. July compares only the chosen model with the baseline. One month, one run.
 
-**The final run.** It was made once, on 2026-12-09, from commit `34333e8` of the team's validation
-branch; `results/final/LOCK.json` records it and `validation/final.py` refuses a second run and a
+**The final run.** It was made once, on 2026-12-09, from the frozen files in `configs/frozen/`;
+`results/final/LOCK.json` records it and `validation/final.py` refuses a second run and a
 changed configuration or build. The July tables in `results/evaluation/final/` and
 `results/final/` are the committed outputs of that run. The row-level July forecasts are not in the
 repository (parquet files are ignored), so the July tables are not regenerated here; everything
@@ -254,8 +256,11 @@ minutes, `ŷ` the forecast of `y = log(RV + ε)`.
 | Term | Meaning |
 |---|---|
 | Realized volatility | Square root of the sum of the squared one-minute log returns over a window (`rv_k`: the past k minutes) |
+| Rolling high–low range | `hl_range_k`: the log of the highest minus the lowest log price of the last k minutes, plus a small floor |
+| Distance from highs and lows | `dist_high_k`, `dist_low_k`: the current log price minus the highest, and minus the lowest, log price of the last k minutes |
 | Baseline | Historical volatility: the realized volatility of the last H minutes, used as the forecast. Where the session has fewer than H minutes of history it has no forecast and the training mean is used (the *fall-back*) |
-| Pooled model | One model fitted on the rows of all assets together; *with asset identifiers* it also gets one indicator per asset and features standardized asset by asset |
+| Pooled model | One model fitted on the rows of all assets together; *with asset identifiers* it also gets one indicator per asset |
+| Asset-specific normalization | Each feature standardized asset by asset, with the mean and spread of that asset's training rows, so that a high value means high for that stock |
 | R² against the baseline | `1 − MSE(model) / MSE(baseline)`: the share of the baseline's squared error removed |
 | QLIKE | Loss for variance forecasts, `log σ̂² + σ²/σ̂²` (lower is better); it punishes under-prediction more than over-prediction. §7 gives its excess over a perfect forecast (0 is perfect) |
 | Rank correlation | Spearman correlation between forecast and realized volatility, averaged over the correlations inside each asset |
@@ -264,7 +269,7 @@ minutes, `ŷ` the forecast of `y = log(RV + ε)`.
 | Calibration | Whether a stated probability of 0.3 is followed by a high-volatility interval 30 % of the time; summarised by the expected calibration error |
 | Market regime | Market volatility at the forecast origin (the 17 assets' last 30 minutes, standardized by asset and half-hour), in three equal groups: calm, middle, turbulent |
 | Nested, consensus lists | Features chosen inside each training fold, against the lists chosen on all four folds (`configs/selected_features.yaml`) |
-| Chosen, frozen | The model picked for each horizon before the final period (`configs/frozen/`) |
+| Chosen, frozen | The model picked for each horizon before the final period (`configs/frozen/`). Chosen models: pooled XGBoost at H = 5, the mean of pooled ridge and XGBoost at H = 15 and 30 |
 
 ---
 

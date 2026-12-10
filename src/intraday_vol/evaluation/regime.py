@@ -1,4 +1,4 @@
-"""A market-volatility regime that is known at the forecast origin (proposal E1).
+"""A market-volatility regime that is known at the forecast origin.
 
 The first runner called a row "high" when its own realized volatility, the thing being
 forecast, was above a training quantile. Scores split that way are conditional on the

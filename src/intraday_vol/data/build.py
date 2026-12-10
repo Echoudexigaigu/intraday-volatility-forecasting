@@ -9,7 +9,7 @@ to `data/processed/builds/<build_id>/`; the pointer `data/processed/CURRENT.json
 after the whole batch has succeeded, so a failed or interrupted build leaves the published data
 untouched.
 
-The code was written by the preprocessing owner (Faru) as cells of
+The code was written by Faru as cells of
 `notebooks/02_preprocessing.ipynb` and moved here unchanged in logic; the notebook now calls
 `build()` and displays the audit tables.
 The build parses every raw file in full, July included, because the data stage does not know about

@@ -4,7 +4,7 @@
     .venv/bin/python -m intraday_vol.validation.report_loao --model ridge
 
 Reads the predictions written by run_loao.py (data/processed/stage03/) and the label-coverage
-table of stage 01. Metrics are computed on y = log(rv + 1e-6) over every scored row of an asset
+label-coverage table. Metrics are computed on y = log(rv + 1e-6) over every scored row of an asset
 (the four development folds together); `loao` rows are scored against the same baseline and on the
 same rows as the pooled and per-asset fits.
 """
@@ -108,7 +108,7 @@ def summary(preds, table):
 def params_agreement(model):
     """Share of leave-one-asset-out fits whose tuned parameters equal those of the pooled fit.
 
-    The pooled fit is the stage 02 one of the same horizon and fold (the early-stopping rounds are
+    The pooled fit is the model-grid one of the same horizon and fold (the early-stopping rounds are
     not compared). Written to loao-params-<model>.csv.
     """
     files = sorted(loao.WORK.glob(f"fits_{model}_h*_fold_*.csv"))

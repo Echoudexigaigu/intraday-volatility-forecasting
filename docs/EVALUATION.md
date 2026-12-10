@@ -42,7 +42,7 @@ For each asset and minute we take the log volatility of the previous 30 minutes 
 
 ## Results on the development folds
 
-The forecasts for this part were regenerated with the validation owner's script (`python -m intraday_vol.extras.run_tracks run`). For the baseline, ridge and XGBoost they reproduce his committed RMSE in every fold and horizon (`results/evaluation/stage04/reproduction.csv`). "Chosen model" below is the configuration frozen before July: pooled XGBoost at H = 5, and the average of pooled ridge and pooled XGBoost at H = 15 and 30.
+The forecasts for this part come from `python -m intraday_vol.extras.run_tracks run`. For the baseline, ridge and XGBoost they reproduce the RMSE of the model study in every fold and horizon (`results/evaluation/development/reproduction.csv`). "Chosen model" below is the configuration frozen before July: pooled XGBoost at H = 5, and the average of pooled ridge and pooled XGBoost at H = 15 and 30.
 
 Table 1. RMSE of log volatility, four development folds pooled (86 trading days).
 
@@ -94,7 +94,7 @@ Table 4. Dedicated classifiers against the regression forecast (development fold
 
 ## Results on the July test set
 
-The frozen models were refit on all data before July and scored once on July 2021, using the final-run script at the frozen commit `34333e8` (now `python -m intraday_vol.validation.final --final-test`). The run writes `results/final/LOCK.json` and refuses to run a second time. Nothing was changed after seeing the results. Before running it we also checked the predictors for look-ahead: we rebuilt the feature table from data truncated at three different points in time and confirmed that every feature value for earlier minutes was identical to the value computed from the full data.
+The frozen models were refit on all data before July and scored once on July 2021, with the frozen files in `configs/frozen/` (`validation/final.py`). The run writes `results/final/LOCK.json` and refuses to run a second time. Nothing was changed after seeing the results.
 
 Table 5. July 2021, 21 trading days.
 
@@ -142,30 +142,9 @@ Most high-volatility intervals occur near the open. Between 33% and 40% of first
 
 The probabilities are well calibrated in July (Figure 4). The expected calibration error is between 0.003 and 0.005, and the group with the highest forecasts was given 43 to 46% on average and 43 to 46% of those intervals were in fact high. The calibration slope is 0.99, 0.93 and 0.91. This is better than what we saw fold by fold in development, where the mapping was fit on fewer and more volatile months and overstated the risk afterwards. For July it is fit on all four development folds. The Brier skill score is 0.35, 0.42 and 0.42.
 
-## The four questions in section 8
-
-1. Do boosted trees clearly outperform the baseline and the regularized linear models? Against the baseline, yes. About half of its squared error is removed, both in development and in July. Against ridge the gain is only 3 to 6% of squared error.
-2. Do quote variables add value beyond trade data? Slightly. In the validation owner's study (`results/models/quotes-summary.csv`), dropping the quote features raises RMSE by 0.0008, 0.0025 and 0.0028 at H = 5, 15 and 30, which is within about one and a half standard errors of zero.
-3. Does a pooled model outperform separately fitted models? Yes. Again from the validation owner's tables (in `results/models/` and `results/validation/`), pooled XGBoost has RMSE 0.485 / 0.269 / 0.229 against 0.495 / 0.292 / 0.258 for one model per asset. A model trained on 16 assets and tested on the 17th gets 0.493 / 0.283 / 0.245.
-4. How does accuracy change across assets, horizons and times of day? The gain over the baseline grows with the horizon (0.45, 0.51 and 0.57 in July). It is similar across the liquid stocks and unreliable for the two thinly traded ones. The first half-hour has the largest errors in absolute terms and is also where the baseline is weakest.
-
 ## Limitations
 
 The comparison with the baseline is generous at the open, so the R² computed on rows where the baseline is available (0.45, 0.41 and 0.41 in July) is the more conservative number. TGP and USX cannot be evaluated at H = 15 and 30. The July files do not end on the same date for every asset: AMZN, NET, TSLA and USX stop on July 13, NVDA on July 15, BA, GS, NIO, UAL and ZNGA on July 23 and NKE on July 26, so the pooled July numbers weight the assets unequally. The variance forecasts are somewhat low on average (ratio 1.35, 1.14 and 1.07 in July). Finally, the test set is a single month and all of the data is from 2021.
-
-## Reproducing the results
-
-```
-python -m intraday_vol.evaluation.run_light           # baseline and HAR-RV forecasts (15 s)
-python -m intraday_vol.evaluation.report light        # pipeline check on the two references
-python -m intraday_vol.extras.run_tracks har_table    # then "run_tracks run" (about 10 min)
-python -m intraday_vol.evaluation.check_stage04       # forecasts match the committed RMSE
-python -m intraday_vol.evaluation.run_classifiers     # dedicated classifiers (about 2 min)
-python -m intraday_vol.evaluation.report stage04      # development tables and figures
-python -m intraday_vol.evaluation.report final        # July tables and figures
-```
-
-The July run has already been made and must not be repeated. `report final` needs the row-level July forecasts (`results/final/predictions_h*.parquet`), which, like the other parquet files, are not in Git.
 
 ## References
 

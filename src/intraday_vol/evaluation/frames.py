@@ -9,11 +9,9 @@ after the single final run has written `results/final/LOCK.json`.
 
 Forecast sources (log realized volatility per scored row):
 
-* "light"   `data/processed/evaluation/light/`  the baseline and HAR-RV, refitted here in seconds
-            (`run_light.py`); a stand-in that exercises every table without a heavy model fit;
-* "stage04" `data/processed/stage04/`           the validation owner's stage 04 forecasts: XGBoost,
-            ridge, their mean (the frozen choice at H = 15, 30) and HAR (`run_tracks.py run`);
-* "final"   `results/final/`                    the frozen model on July (`final_run.py`).
+* "development" `data/processed/stage04/`  the forecasts of `extras/run_tracks.py run`, four folds:
+                baseline, XGBoost, ridge, their mean (the frozen choice at H = 15, 30), HAR;
+* "final"       `results/final/`           the frozen model on July (`validation/final.py`).
 """
 
 from __future__ import annotations
@@ -41,14 +39,14 @@ FINAL_FOLD = "july_test"
 POLICY = ms.POLICIES["drop"]  # D-017, written in the frozen files: epsilon 1e-6
 BAR_COLUMNS = ["asset", "timestamp", "trade_close", "has_trade", "excluded_interval"]
 WORK = ROOT / "data" / "processed" / "evaluation"
-SOURCES = {"light": WORK / "light", "stage04": ROOT / "data" / "processed" / "stage04"}
+SOURCES = {"development": ROOT / "data" / "processed" / "stage04"}
 FINAL = ROOT / "results" / "final"
-MODELS = {"light": ["har"], "stage04": ["xgboost", "ridge", "ensemble", "har"]}
+MODELS = {"development": ["xgboost", "ridge", "ensemble", "har"]}
 HIGH_QUANTILE, EXTREME_QUANTILE = 0.90, 0.99  # section 2: "the highest decile"; the top 1 %
 
 
 def frozen_model(horizon):
-    """Name of the frozen choice of one horizon, as a column of the stage 04 forecasts."""
+    """Name of the frozen choice of one horizon, as a column of the development forecasts."""
     spec = json.loads((ROOT / "configs" / "frozen" / f"h{horizon}.json").read_text())
     return spec["spec"]["model"]
 
@@ -71,7 +69,7 @@ def dev_bars(cfg=None):
     return load_bars(active_build(ROOT, cfg), cfg, False, columns=BAR_COLUMNS)
 
 
-def light_panel(horizon, cfg, bars):
+def label_panel(horizon, cfg, bars):
     """Strict label and past realized volatility of one horizon, rows before July, no features.
 
     The same rows as `intraday_vol.models.study.load_panel` without the predictor table (the
@@ -128,7 +126,7 @@ def fold_frames(horizon, folds=FOLDS, bars=None, vol=None):
     cfg, settings = load_configs()
     bars = bars if bars is not None else dev_bars(cfg)
     vol = vol if vol is not None else rg.vol_table(bars)
-    data = light_panel(horizon, cfg, bars)
+    data = label_panel(horizon, cfg, bars)
     eps = POLICY.epsilon
     data = data.assign(y=np.log(data.rv + eps))
     for fold in protocol_folds(data[KEYS], horizon, cfg, settings):
@@ -162,8 +160,7 @@ def forecasts(source, horizon, fold):
     path = SOURCES[source] / f"pred_h{horizon}_{fold}.parquet"
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} is missing: run python -m intraday_vol.evaluation.run_light (source light) or "
-            "python -m intraday_vol.extras.run_tracks run (source stage04)"
+            f"{path} is missing: run python -m intraday_vol.extras.run_tracks run"
         )
     return pd.read_parquet(path)
 
@@ -212,7 +209,7 @@ def final_frames(horizon):
     cfg, settings = load_configs()
     eps = POLICY.epsilon
     bars = dev_bars(cfg)
-    data = light_panel(horizon, cfg, bars)
+    data = label_panel(horizon, cfg, bars)
     data = data.assign(y=np.log(data.rv + eps))
     train = data.loc[data.rv.gt(0)]
     start = period_end(cfg, False)

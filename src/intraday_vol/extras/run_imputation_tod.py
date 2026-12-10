@@ -10,7 +10,7 @@
 A task is one (variant, horizon, fold); it writes
 `data/processed/stage05/{variant}_h{h}_{fold}.parquet` (forecasts of the frozen members and of the
 frozen model on the scored rows) and is skipped when that file exists. `control` refits the frozen
-pipeline through the same code with nothing changed: it must reproduce stage 04 exactly.
+pipeline through the same code with nothing changed: it must reproduce extra-studies exactly.
 Development folds 1 to 4 only; July is never read.
 """
 
@@ -41,7 +41,7 @@ def log(*args):
 
 
 def fold_context(h, fold_name, jobs):
-    """The stage 02 / 04 context of one (horizon, fold) and its protocol fold."""
+    """The model-grid and extra-studies context of one (horizon, fold) and its protocol fold."""
     cfg, settings = ms.load_configs()
     data, groups = ms.load_panel(h, cfg)
     fold = next(

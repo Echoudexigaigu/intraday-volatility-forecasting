@@ -1,6 +1,6 @@
 """Extra studies library: HAR-RV, the ridge + XGBoost ensemble, significance tests, SHAP helpers.
 
-Everything runs on the rows, folds and policy of stage 02 (`model_study.FoldContext`, D-017
+Everything runs on the rows, folds and policy of model-grid (`model_study.FoldContext`, D-017
 policy "drop"); the team's code is imported, never edited. See D-024 for the choices made before
 any result was read.
 """

@@ -11,7 +11,7 @@ setup:            ## create .venv (Python 3.10 or later: make setup PYTHON=pytho
 	$(PY) -m pip install --upgrade pip
 	$(PY) -m pip install -e ".[dev]"
 
-check:            ## lint and every test, no data needed (about 20 seconds)
+check:            ## lint and every test, no data needed (about a minute)
 	$(RUFF) check src tests
 	$(RUFF) format --check src tests
 	$(PY) -m pytest -q tests

@@ -1,9 +1,9 @@
-"""Are the stage 04 forecasts on this machine the validation owner's?
+"""Are the development forecasts on this machine the committed ones?
 
-    python -m intraday_vol.evaluation.check_stage04
+    python -m intraday_vol.evaluation.check_development
 
 The forecast files (`data/processed/stage04/pred_h{h}_{fold}.parquet`) are outside Git, so a
-regenerated copy is compared with what he committed: for the baseline, the pooled ridge and the
+regenerated copy is compared with the committed tables: for the baseline, the pooled ridge and the
 pooled XGBoost, the scored rows and the RMSE of log RV of every horizon and fold in
 `results/models/fold-metrics.csv`. Exits with an error if a row count differs or an
 RMSE differs by more than 5e-4.
@@ -35,7 +35,7 @@ def main():
     rows = []
     for h in ed.HORIZONS:
         for fold in ed.FOLDS:
-            pred = ed.forecasts("stage04", h, fold)
+            pred = ed.forecasts("development", h, fold)
             for column, key in COLUMNS.items():
                 ref = theirs.loc[(h, fold, *key)]
                 rmse = float(np.sqrt(np.mean((pred.y - pred[column]) ** 2)))
@@ -52,7 +52,7 @@ def main():
                     }
                 )
     table = pd.DataFrame(rows)
-    out = ROOT / "results" / "evaluation" / "stage04" / "reproduction.csv"
+    out = ROOT / "results" / "evaluation" / "development" / "reproduction.csv"
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(out, index=False, float_format="%.8g")
     worst = table.loc[table.difference.abs().idxmax()]

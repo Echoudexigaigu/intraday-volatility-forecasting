@@ -1,6 +1,6 @@
 """Run the frozen configurations once on the final period (or, to test the path, on a fold).
 
-    # the one final run (evaluation owner; refuses a second run):
+    # the one final run (refuses a second run):
     .venv/bin/python -m intraday_vol.validation.final --final-test
     # the same code path on a development fold, nothing locked, for a check:
     .venv/bin/python -m intraday_vol.validation.final --dry-fold fold_4
@@ -106,7 +106,9 @@ def run_horizon(h, fold, final, jobs):
         rows = [ctx.baseline_row()]
         pred = None
         if frozen["choice"] == "model":
-            if spec["model"] == "ensemble":  # frozen in stage 04 (D-025): mean of ridge, XGBoost
+            if (
+                spec["model"] == "ensemble"
+            ):  # frozen in extra-studies (D-025): mean of ridge, XGBoost
                 assert tuple(spec["members"]) == ms.ENSEMBLE_MEMBERS
                 rows.append(ctx.ensemble(spec["strategy"], spec["features"]))
             else:
