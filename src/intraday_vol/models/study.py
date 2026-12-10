@@ -235,7 +235,7 @@ class FoldContext:
         }
 
     def ensemble(self, strategy, mode, members=ENSEMBLE_MEMBERS):
-        """The ensemble (D-024, D-025): the mean of the members' log-RV forecasts, each tuned alone."""
+        """The ensemble (D-024, D-025): the mean of the members' log-RV forecasts, each tuned."""
         rows, preds = [], []
         for kind in members:
             rows.append(self.candidate(kind, strategy, mode))
