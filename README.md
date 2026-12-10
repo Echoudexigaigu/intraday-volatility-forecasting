@@ -90,8 +90,9 @@ After these steps `git status` shows no change under `results/evaluation/standin
 
 The final period was run once, by the evaluation owner, from the frozen commit `34333e8`;
 `results/final/LOCK.json` records it and `validation/final.py` refuses a second run and a changed
-`configs/modeling.yaml` or build. Its tables are in `results/evaluation/final/`; they are not
-regenerated here, as the final forecasts are outside Git.
+`configs/modeling.yaml` or build. The run itself was made with the code of the branch `validation`;
+its port `validation/final.py` has not been run on July. Its tables are in
+`results/evaluation/final/`; they are not regenerated here, as the final forecasts are outside Git.
 
 `make compare` checks the numbers against the tag `submission-base` (the validation branch as
 handed over, commit 77f945f; `git fetch --tags` in a clone made without tags). The paths in

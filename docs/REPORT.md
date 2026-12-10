@@ -9,7 +9,7 @@ numbers, the decisions and the limits.
 **Headline (development folds, RMSE on log RV, lower is better).** The chosen models score
 0.485 / 0.268 / 0.227 at H = 5 / 15 / 30 against 0.656 / 0.375 / 0.339 for the historical-volatility
 baseline: 45 %, 49 % and 55 % of the baseline's squared error removed, and better than the baseline
-in all four folds. Where the baseline has a forecast the gain is 0.45 / 0.38 / 0.39 (§5). Fold-to-fold standard deviations are in `results/models/table-h*.md`; four overlapping
+in all four folds. Where the baseline has a forecast the gain is 0.45 / 0.38 / 0.39 (§5). Fold-to-fold standard deviations are in `results/models/table-h*.md` (the ensemble's fold values are in `results/extras/tracks-table-h*.md`); four overlapping
 folds do not support a confidence interval, so none is claimed. On the final period (July 2021, one run)
 the chosen models score 0.511 / 0.269 / 0.223 against 0.690 / 0.385 / 0.341 (§7).
 
@@ -61,7 +61,7 @@ Malo). `python -m intraday_vol.data.build`, 13 s. Tests: `tests/test_preprocessi
 **What was done.** 136 predictors in five groups: price and volatility (29), trading activity (34),
 quotes and liquidity (46), calendar (19), cross-asset (8), over rolling windows of 5 to 240 minutes.
 Selection runs inside each fold with forward stepwise, lasso, elastic net, ridge and random forest;
-a feature is kept if the lasso keeps it in 3 of 4 folds.
+a feature is kept if the lasso keeps it in 3 of 4 folds (the random forest keeps the features that cover 95 % of its importance).
 
 **Results.** Longer windows help (mean RMSE 0.321 with windows up to 30 minutes, 0.315 up to 240).
 Every method removes 38 to 48 % of the baseline's squared error and selection costs nothing: the
@@ -164,7 +164,7 @@ where most later minutes fall in the low group, as the market calmed after Febru
 (logistic, XGBoost) are compared on the development folds. The frozen models were fitted on all rows
 ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`); Willard reports
 that beforehand he rebuilt the predictors from data cut off at three dates and found all 136 identical
-to the full-data values.
+to the full-data values (the script is not in this repository).
 
 **Results, regression (July 2021, 21 trading days; brackets: 95 % interval).**
 
@@ -187,7 +187,7 @@ logistic fit on development forecasts.
 **Reading.**
 - The development results hold on unseen data (§5: RMSE 0.485 / 0.268 / 0.227). The Diebold–Mariano
   tests against the baseline give p < 0.001 after the Holm correction at every horizon.
-- R² is positive in every half-hour (0.30 to 0.81; largest in the first, 0.61 / 0.77 / 0.81, where
+- On July, R² is positive in every half-hour (0.30 to 0.81; largest in the first, 0.61 / 0.77 / 0.81, where
   the baseline has the least history), in calm, middle and turbulent markets (0.43 to 0.60) and for
   every asset with enough rows.
 - A dedicated classifier does not beat the ranking by the regression forecast on the development
@@ -203,17 +203,19 @@ condition each score on the quantity forecast. The headline R² is shown beside 
 baseline is observed, as its fall-back flatters it (§5). July is scored with what was frozen; nothing
 is chosen there.
 
-**Limits.** The files of 9 of the 17 assets end before the end of July (AMZN, NET, TSLA and USX on
+**Limits.** The files of 11 of the 17 assets end before the end of July (AMZN, NET, TSLA and USX on
 13 July, NVDA on 15, BA, GS, NIO, UAL and ZNGA on 23, NKE on 26), so the pooled July scores weight
 the complete assets more; `results/evaluation/final/regression-by-asset.csv` is the guard. TGP and
 USX have few rows (USX 494 at H = 5, 12 at H = 30, TGP none at H = 30): their cells are shown, not
 interpreted. July compares only the chosen model with the baseline; HAR-RV, ridge and XGBoost were
 not scored on it. One month, one run.
 
-**Provenance of the final run.** `LOCK.json` holds the commit and the user only. The tables of
-`results/evaluation/final/` and `results/final/metrics.csv` were produced from the branch
-`validation` at commit `34333e8` (`validation_part/final_run.py`, of which `validation/final.py` is
-the port; the port has not been run on July). The frozen files of that commit and `configs/frozen/`
+**Provenance of the final run.** `LOCK.json` holds the commit and the user only. The final forecasts and
+`results/final/metrics.csv` come from the branch `validation` at commit `34333e8`
+(`validation_part/final_run.py`, of which `validation/final.py` is the port; the port has not been
+run on July). The other tables of `results/evaluation/final/` were written from those forecasts by
+Willard's evaluation code of his branch `eval/01-evaluation` (code commit `735e4a5`, results commit
+`9d8458f`), of which `evaluation/` is the port. The frozen files of that commit and `configs/frozen/`
 are byte-identical (SHA-256 begins 5e4098a3 for `h5.json`, d9fbf02c for `h15.json`, 9f11b972 for
 `h30.json`). The final tables are Willard's committed outputs and are not regenerated here:
 `evaluation.report final` needs the final forecasts (`results/final/predictions_h*.parquet`, ignored
@@ -286,7 +288,7 @@ owner's single run (§7).
 
 | PDF | Item | Where | Status | Reason or next step |
 |---|---|---|---|---|
-| §1 | Central question | headline above; §5, §6, §7 | Done | Development folds, confirmed on July (§7) |
+| §1 | Central question | headline above; §5, §6, §7 | Done | Development folds, confirmed on July (§7); the July tables are committed outputs, not regenerable here |
 | §2 | `y = log(RV + ε)`, H = 5, 15, 30 | `data/target.py`; §2–3 | Done | ε = 10⁻⁶ in the models, 10⁻⁸ in the label table; §5 shows the effect |
 | §2 | Classification: top decile of the historical RV | `evaluation/`; §7 | Done | Label: above the asset's 90th training percentile; scored on the development folds and on July |
 | §3 | Parse trade, bid, ask separately; common time zone; merge by asset and timestamp | `data/parse.py`, `data/clean.py` | Done | |
