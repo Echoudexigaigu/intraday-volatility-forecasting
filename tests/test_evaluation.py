@@ -5,10 +5,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from intraday_vol.evaluation import data as ed
 from intraday_vol.evaluation import evaluate as ev
-from intraday_vol.evaluation import measures as em
+from intraday_vol.evaluation import frames as ed
 from intraday_vol.evaluation import regime as rg
+from intraday_vol.evaluation import scores as em
 
 TZ = "America/New_York"
 EPS = 1e-6

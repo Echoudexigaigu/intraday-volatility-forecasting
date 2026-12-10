@@ -13,6 +13,5 @@ __pycache__/
 *.parquet
 
 # Local files
-.claude/
 .env*
 .DS_Store

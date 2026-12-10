@@ -1,11 +1,11 @@
 """Write the evaluation tables (and figures) of one forecast source.
 
-    python -m intraday_vol.evaluation.run_standin       # once: cheap forecasts
-    python -m intraday_vol.evaluation.report standin    # every table, on baseline and HAR
-    python -m intraday_vol.evaluation.report development  # the team's models, development
-    python -m intraday_vol.evaluation.report final      # July, after the single final run
+    python -m intraday_vol.evaluation.run_light              # once: cheap forecasts
+    python -m intraday_vol.evaluation.report light           # every table, on baseline and HAR
+    python -m intraday_vol.evaluation.report stage04         # the team's models, development
+    python -m intraday_vol.evaluation.report final           # July, after the single final run
 
-Tables go to `results/evaluation/<source>/` and figures beside them. "standin" and "development"
+Tables go to `results/evaluation/<source>/` and figures beside them. "light" and "stage04"
 read rows before July only. "final" refuses to start before `results/final/LOCK.json` exists.
 """
 
@@ -16,28 +16,23 @@ import argparse
 import pandas as pd
 
 from intraday_vol.config import ROOT, load_configs
-from intraday_vol.evaluation import data as ed
 from intraday_vol.evaluation import evaluate as ev
+from intraday_vol.evaluation import frames as ed
 from intraday_vol.evaluation import run_classifiers as rc
 
 OUT = ROOT / "results" / "evaluation"
 PAIRS = {
-    "standin": [("har", "base")],
-    "development": [
-        ("frozen", "base"),
-        ("frozen", "har"),
-        ("xgboost", "ridge"),
-        ("frozen", "xgboost"),
-    ],
+    "light": [("har", "base")],
+    "stage04": [("frozen", "base"), ("frozen", "har"), ("xgboost", "ridge"), ("frozen", "xgboost")],
     "final": [("frozen", "base")],
 }
 
 
 def final_calibration(horizons):
     """Out-of-sample development rows of the frozen model, to map its July score to a
-    probability; empty when the development forecasts are not on this machine."""
+    probability; empty when the stage 04 forecasts are not on this machine."""
     try:
-        frames_by_h, models_by_h, train = ev.pooled("development", horizons)
+        frames_by_h, models_by_h, train = ev.pooled("stage04", horizons)
     except FileNotFoundError:
         return {}
     scored = ev.add_classification(frames_by_h, models_by_h, train)
@@ -54,7 +49,7 @@ def write(table, path):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("source", choices=["standin", "development", "final"])
+    p.add_argument("source", choices=["light", "stage04", "final"])
     p.add_argument("--no-figures", action="store_true")
     a = p.parse_args()
     out = OUT / a.source

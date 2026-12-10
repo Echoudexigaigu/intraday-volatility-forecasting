@@ -13,8 +13,8 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
-from intraday_vol.evaluation import data as ed
-from intraday_vol.evaluation import measures as em
+from intraday_vol.evaluation import frames as ed
+from intraday_vol.evaluation import scores as em
 from intraday_vol.extras import tracks
 from intraday_vol.validation.folds import THIN_SCORE_DAYS
 
@@ -41,7 +41,7 @@ def pooled(source, horizons=ed.HORIZONS):
         models_by_h[h], train[(h, frames.fold)] = list(models), frames.train
     for h in horizons:
         frames_by_h[h] = pd.concat(parts[h], ignore_index=True)
-        if source == "development":  # the frozen choice under its own name, for the headline rows
+        if source == "stage04":  # the frozen choice under its own name, for the headline rows
             frames_by_h[h]["frozen"] = frames_by_h[h][ed.frozen_model(h)]
             models_by_h[h] = ["frozen"] + models_by_h[h]
     return frames_by_h, models_by_h, train

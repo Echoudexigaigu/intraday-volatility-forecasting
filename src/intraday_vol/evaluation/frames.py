@@ -2,18 +2,18 @@
 origin about each scored row (half-hour of the day, market regime, high-volatility threshold).
 
 Nothing is re-derived: the folds, the purge and the scored support come from
-`validation.folds` and `models.study.FoldContext`, the baseline from
-`models.baseline`. Development loads read rows before July only (a parquet filter, as
+`intraday_vol.validation.folds` and `intraday_vol.models.study.FoldContext`, the baseline from
+`intraday_vol.models.baseline`. Development loads read rows before July only (a parquet filter, as
 everywhere in the validation part). The final period is read by `final_frames` alone, and only
 after the single final run has written `results/final/LOCK.json`.
 
 Forecast sources (log realized volatility per scored row):
 
-* "standin" `data/processed/evaluation/standin/`  the baseline and HAR-RV, refitted here in seconds
-            (`run_standin.py`); a stand-in that exercises every table without a heavy model fit;
-* "development" `data/processed/stage04/`  the extra studies' forecasts: XGBoost,
+* "light"   `data/processed/evaluation/light/`  the baseline and HAR-RV, refitted here in seconds
+            (`run_light.py`); a stand-in that exercises every table without a heavy model fit;
+* "stage04" `data/processed/stage04/`           the validation owner's stage 04 forecasts: XGBoost,
             ridge, their mean (the frozen choice at H = 15, 30) and HAR (`run_tracks.py run`);
-* "final"   `results/final/`                    the frozen model on July (`validation.final`).
+* "final"   `results/final/`                    the frozen model on July (`final_run.py`).
 """
 
 from __future__ import annotations
@@ -28,6 +28,8 @@ from intraday_vol.config import ROOT, load_configs
 from intraday_vol.data.ingest import active_build
 from intraday_vol.evaluation import regime as rg
 from intraday_vol.evaluation.metrics import variance_floor
+from intraday_vol.features.build import dev_bars as load_bars
+from intraday_vol.features.build import period_end
 from intraday_vol.models import study as ms
 from intraday_vol.models.baseline import benchmark, historical_rv
 from intraday_vol.validation.folds import common_scoring, protocol_folds
@@ -39,14 +41,14 @@ FINAL_FOLD = "july_test"
 POLICY = ms.POLICIES["drop"]  # D-017, written in the frozen files: epsilon 1e-6
 BAR_COLUMNS = ["asset", "timestamp", "trade_close", "has_trade", "excluded_interval"]
 WORK = ROOT / "data" / "processed" / "evaluation"
-SOURCES = {"standin": WORK / "standin", "development": ROOT / "data" / "processed" / "stage04"}
+SOURCES = {"light": WORK / "light", "stage04": ROOT / "data" / "processed" / "stage04"}
 FINAL = ROOT / "results" / "final"
-MODELS = {"standin": ["har"], "development": ["xgboost", "ridge", "ensemble", "har"]}
+MODELS = {"light": ["har"], "stage04": ["xgboost", "ridge", "ensemble", "har"]}
 HIGH_QUANTILE, EXTREME_QUANTILE = 0.90, 0.99  # section 2: "the highest decile"; the top 1 %
 
 
 def frozen_model(horizon):
-    """Name of the frozen choice of one horizon, as a column of the development forecasts."""
+    """Name of the frozen choice of one horizon, as a column of the stage 04 forecasts."""
     spec = json.loads((ROOT / "configs" / "frozen" / f"h{horizon}.json").read_text())
     return spec["spec"]["model"]
 
@@ -66,17 +68,17 @@ class FoldFrames:
 
 def dev_bars(cfg=None):
     cfg = cfg or load_configs()[0]
-    return ms._bars(active_build(ROOT, cfg), cfg, False, columns=BAR_COLUMNS)
+    return load_bars(active_build(ROOT, cfg), cfg, False, columns=BAR_COLUMNS)
 
 
 def light_panel(horizon, cfg, bars):
     """Strict label and past realized volatility of one horizon, rows before July, no features.
 
-    The same rows as `model_study.load_panel` without the predictor table (the predictor grid
-    equals the target grid, which `extras.extra_experiments.load_panel` checks).
+    The same rows as `intraday_vol.models.study.load_panel` without the predictor table (the
+    predictor grid equals the target grid).
     """
     run_dir = active_build(ROOT, cfg)
-    end = ms._end(cfg, False)
+    end = period_end(cfg, False)
     target = f"rv_fwd_{horizon}"
     targets = pd.read_parquet(
         run_dir / "features" / "targets.parquet",
@@ -160,8 +162,8 @@ def forecasts(source, horizon, fold):
     path = SOURCES[source] / f"pred_h{horizon}_{fold}.parquet"
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} is missing: run intraday_vol.evaluation.run_standin (source standin) or "
-            "intraday_vol.extras.run_tracks run (source development)"
+            f"{path} is missing: run python -m intraday_vol.evaluation.run_light (source light) or "
+            "python -m intraday_vol.extras.run_tracks run (source stage04)"
         )
     return pd.read_parquet(path)
 
@@ -204,7 +206,8 @@ def final_frames(horizon):
     """
     if not (FINAL / "LOCK.json").exists():
         raise RuntimeError(
-            "the final run has not happened (no results/final/LOCK.json); see validation/final.py"
+            "the final run has not happened (no results/final/LOCK.json); "
+            "see README.md: python -m intraday_vol.validation.final --final-test"
         )
     cfg, settings = load_configs()
     eps = POLICY.epsilon
@@ -212,12 +215,12 @@ def final_frames(horizon):
     data = light_panel(horizon, cfg, bars)
     data = data.assign(y=np.log(data.rv + eps))
     train = data.loc[data.rv.gt(0)]
-    start = ms._end(cfg, False)
+    start = period_end(cfg, False)
     pred = pd.read_parquet(FINAL / f"predictions_h{horizon}.parquet")
     pred = pred.rename(columns={"baseline": "base", "pred": "frozen"})
     means = pred.asset.map(train.groupby("asset").y.mean())
     pred["base_observed"] = ~np.isclose(pred.base, means)
-    all_bars = ms._bars(active_build(ROOT, cfg), cfg, True, columns=BAR_COLUMNS)
+    all_bars = load_bars(active_build(ROOT, cfg), cfg, True, columns=BAR_COLUMNS)
     vol = rg.vol_table(all_bars)
     fitted = rg.fit_regime(vol, start)
     regime, index = rg.regime_of(vol[vol.timestamp >= start], fitted)

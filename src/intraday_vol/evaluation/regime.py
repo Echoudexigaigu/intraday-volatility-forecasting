@@ -1,8 +1,8 @@
-"""A market-volatility regime that is known at the forecast origin.
+"""A market-volatility regime that is known at the forecast origin (proposal E1).
 
-The first runner of the team (removed from this repository) calls a row "high" when its own
-realized volatility, the thing being forecast, is above a training quantile. Scores split that way
-are conditional on the outcome. Here the regime of minute t is built only from prices up to t:
+The first runner called a row "high" when its own realized volatility, the thing being
+forecast, was above a training quantile. Scores split that way are conditional on the
+outcome. Here the regime of minute t is built only from prices up to t:
 
 1. per asset, the volatility of the last 30 minutes of the same session (root mean squared
    one-minute log return over the traded minutes, at least 5 returns), in logs;
@@ -53,7 +53,7 @@ def trailing_log_vol(bars, window=WINDOW, min_returns=MIN_RETURNS):
 
     `bars` has asset, timestamp, trade_close, has_trade, excluded_interval (the build's bar
     table). A return needs a trade in two consecutive minutes of one session, as in
-    `models.baseline.historical_rv`; the window never reaches the previous session.
+    `intraday_vol.models.baseline.historical_rv`; the window never reaches the previous session.
     """
     b = bars.sort_values("timestamp").reset_index(drop=True)
     price = b.trade_close.where(b.has_trade & b.trade_close.gt(0) & ~b.excluded_interval)
