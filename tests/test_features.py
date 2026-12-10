@@ -8,7 +8,7 @@ from intraday_vol.features.build import KEYS, build_feature_table
 from intraday_vol.features.cross_asset import leave_one_out_mean
 from intraday_vol.features.panel import SessionPanel, rolling_mean, trailing_profile
 from intraday_vol.features.price import realized_vol
-from intraday_vol.features.selection import cumulative_top, one_standard_error
+from intraday_vol.features.selection import cumulative_top, forward_path, one_standard_error
 from intraday_vol.validation.folds import (
     calendar_month_split,
     expanding_window_folds,
@@ -217,3 +217,17 @@ def test_selection_helpers():
     importance = pd.Series({"a": 0.6, "b": 0.3, "c": 0.06, "d": 0.04})
     assert cumulative_top(importance, 0.95) == ["a", "b", "c"]
     assert cumulative_top(importance, 0.85) == ["a", "b"]
+
+
+def test_forward_path_survives_indicators_that_sum_to_a_constant():
+    """Five day-of-week indicators, centred, are exactly dependent: the path must still complete."""
+    rng = np.random.default_rng(0)
+    day = rng.integers(0, 5, size=4000)
+    dummies = (day[:, None] == np.arange(5)).astype(float)
+    X = np.column_stack([rng.normal(size=(4000, 3)), dummies])
+    X = (X - X.mean(axis=0)) / X.std(axis=0)
+    y = X[:, 0] + 0.5 * X[:, 3] + rng.normal(size=4000)
+    y = y - y.mean()
+    order, betas = forward_path(X.T @ X * 100.0, X.T @ y * 100.0)
+    assert sorted(order) == list(range(8))
+    assert order[0] == 0 and all(np.isfinite(b).all() for b in betas)
