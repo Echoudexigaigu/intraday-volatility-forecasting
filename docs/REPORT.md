@@ -19,12 +19,11 @@ the chosen models score 0.511 / 0.269 / 0.223 against 0.690 / 0.385 / 0.341 (§7
 | Features and selection (§4) | Can | `src/intraday_vol/features/` |
 | Models (§5) | Haoxuan | `src/intraday_vol/models/` (training code), `evaluation/metrics.py`, `significance.py` (metrics, significance tests) |
 | Model comparison, validation protocol, leave-one-asset-out (§5 to §6), extra studies, restructuring | Malo | `validation/`, `models/study.py`, `extras/`, `tools/` |
-| Evaluation (§7): the final run, classification, breakdowns | Willard | `evaluation/` (measures, breakdowns, classification), `results/evaluation/`, `results/final/` |
+| Evaluation (§7): the final run, classification, breakdowns | Willard | `evaluation/` (measures, regime, classification, tables), `results/evaluation/`, `results/final/` |
 
 `docs/PROVENANCE.md` gives the share of lines per author for every source file. The features
 owner's commits are recorded in git as `Claude` (`noreply@anthropic.com`); the table credits them to Can. Decision identifiers
-(`D-016`, ...) in the code refer to the decision log of the branch `validation`
-(`validation_part/DECISIONS.md`).
+(`D-016`, ...) in the code refer to the decision log `docs/DECISIONS.md`.
 
 ---
 
@@ -154,23 +153,25 @@ then once on July 2021, with a high-volatility classification and breakdowns by 
 and market regime.
 
 **What was done.** Willard's code scores every forecast on the rows the protocol scores, beside the
-baseline and HAR-RV: MAE and RMSE of log RV, R² against the baseline, QLIKE (excess over a perfect
+baseline (and HAR-RV on the development folds): MAE and RMSE of log RV, R² against the baseline, QLIKE (excess over a perfect
 forecast), rank correlation inside each asset, and the classification of intervals above the asset's
 90th training percentile (PR-AUC, recall among the 10 % of intervals with the highest forecast,
 calibration; terms in Definitions). Intervals resample whole trading days and "better" is tested
 with a Diebold–Mariano test on daily mean losses, Holm-adjusted. The regime is market volatility at
-the forecast origin, in three equal groups. Two classifiers fitted on the same 136 predictors
+the forecast origin, in three equal groups (the first minutes of a session have no index and are
+reported as unclassified; `*-regime-fixed.csv` cuts at the terciles of the training minutes instead,
+where most later minutes fall in the low group, as the market calmed after February). Two classifiers fitted on the same 136 predictors
 (logistic, XGBoost) are compared on the development folds. The frozen models were fitted on all rows
-ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`, frozen files
-identical to `configs/frozen/`); beforehand the predictors were rebuilt from truncated data to check
-that none uses the future.
+ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`); Willard reports
+that beforehand he rebuilt the predictors from data cut off at three dates and found all 136 identical
+to the full-data values.
 
 **Results, regression (July 2021, 21 trading days; brackets: 95 % interval).**
 
 | H | rows | RMSE baseline → chosen | MAE baseline → chosen | R² against the baseline | R², baseline observed | QLIKE excess baseline → chosen | rank correlation baseline → chosen |
 |---:|---:|---|---|---|---:|---|---|
-| 5 | 82,371 | 0.690 → 0.511 | 0.466 → 0.335 | 0.453 [0.432, 0.472] | 0.451 | 0.962 → 0.382 | 0.469 → 0.656 |
-| 15 | 73,350 | 0.385 → 0.269 | 0.296 → 0.208 | 0.512 [0.492, 0.530] | 0.407 | 0.377 → 0.169 | 0.598 → 0.777 |
+| 5 | 82,371 | 0.690 → 0.511 | 0.466 → 0.335 | 0.453 [0.432, 0.471] | 0.451 | 0.962 → 0.382 | 0.469 → 0.656 |
+| 15 | 73,350 | 0.385 → 0.269 | 0.296 → 0.208 | 0.512 [0.492, 0.530] | 0.407 | 0.377 → 0.168 | 0.598 → 0.777 |
 | 30 | 65,119 | 0.341 → 0.223 | 0.264 → 0.172 | 0.572 [0.543, 0.597] | 0.407 | 0.286 → 0.122 | 0.630 → 0.840 |
 
 **Results, classification (mean of the four folds, and July).** Alerts are the 10 % of intervals
@@ -179,7 +180,7 @@ logistic fit on development forecasts.
 
 | H | share of high intervals, dev → July | PR-AUC baseline → chosen, July | recall at 10 % alerts, dev → July | recall among the extreme 1 %, July | calibration error, July |
 |---:|---|---|---|---:|---:|
-| 5 | 6.9 % → 6.3 % | 0.319 → 0.546 | 0.681 → 0.687 | 0.926 | 0.004 |
+| 5 | 7.0 % → 6.3 % | 0.319 → 0.546 | 0.681 → 0.687 | 0.926 | 0.004 |
 | 15 | 6.6 % → 5.9 % | 0.274 → 0.614 | 0.744 → 0.778 | 0.869 | 0.003 |
 | 30 | 6.5 % → 5.4 % | 0.198 → 0.615 | 0.737 → 0.810 | 0.717 | 0.005 |
 
@@ -202,10 +203,21 @@ condition each score on the quantity forecast. The headline R² is shown beside 
 baseline is observed, as its fall-back flatters it (§5). July is scored with what was frozen; nothing
 is chosen there.
 
-**Limits.** Files of several assets end early in July (AMZN, NET, TSLA, USX on 13 July), so pooled
-scores weight assets unequally; TGP and USX have almost no rows at long horizons and are not
-interpreted. One month, one run. The final tables are Willard's committed outputs, not regenerated
-here: the final forecasts are outside Git and a second run is refused.
+**Limits.** The files of 9 of the 17 assets end before the end of July (AMZN, NET, TSLA and USX on
+13 July, NVDA on 15, BA, GS, NIO, UAL and ZNGA on 23, NKE on 26), so the pooled July scores weight
+the complete assets more; `results/evaluation/final/regression-by-asset.csv` is the guard. TGP and
+USX have few rows (USX 494 at H = 5, 12 at H = 30, TGP none at H = 30): their cells are shown, not
+interpreted. July compares only the chosen model with the baseline; HAR-RV, ridge and XGBoost were
+not scored on it. One month, one run.
+
+**Provenance of the final run.** `LOCK.json` holds the commit and the user only. The tables of
+`results/evaluation/final/` and `results/final/metrics.csv` were produced from the branch
+`validation` at commit `34333e8` (`validation_part/final_run.py`, of which `validation/final.py` is
+the port; the port has not been run on July). The frozen files of that commit and `configs/frozen/`
+are byte-identical (SHA-256 begins 5e4098a3 for `h5.json`, d9fbf02c for `h15.json`, 9f11b972 for
+`h30.json`). The final tables are Willard's committed outputs and are not regenerated here:
+`evaluation.report final` needs the final forecasts (`results/final/predictions_h*.parquet`, ignored
+by Git, kept by him), and a second run is refused.
 
 **Code and authors.** `evaluation/` (Willard; `metrics.py` and `significance.py` are Haoxuan's);
 tables and figures in `results/evaluation/{standin,development,final}/`; viewer
@@ -247,8 +259,8 @@ next H minutes, `ŷ` the forecast of `y = log(RV + ε)`.
 | Rolling high–low range | The log of `log(highest high / lowest low)` over the last k minutes, plus a small floor | §4 (`hl_range_k`) |
 | Pooled model | One model fitted on the rows of all assets together | §5 |
 | Pooled with asset identifiers | The pooled model plus one indicator per asset and features standardized asset by asset on the training rows | §5 |
-| QLIKE | Loss for variance forecasts, `log σ̂² + σ²/σ̂²` (lower is better); it punishes under-prediction of variance more than over-prediction | §5 tables |
-| Rank correlation | Spearman correlation between forecast and realized volatility; insensitive to scale | §5 tables |
+| QLIKE | Loss for variance forecasts, `log σ̂² + σ²/σ̂²` (lower is better); it punishes under-prediction of variance more than over-prediction. §5 tables give it raw, §7 tables its excess over a perfect forecast (0 is perfect) | §5, §7 |
+| Rank correlation | Spearman correlation between forecast and realized volatility; insensitive to scale. §7 gives the mean of the correlations inside each asset; `results/final/metrics.csv` (raw output of the run) pools the assets | §5, §7 |
 | PR-AUC | Area under the precision–recall curve of the high-volatility classifier; a forecast that knows nothing scores the share of positives | §7 |
 | Recall at 10 % alerts | Share of the intervals above the asset's 90th training percentile that are among the 10 % of intervals with the highest forecast | §7 |
 | Market regime | Market volatility at the forecast origin (the 17 assets' last 30 minutes, standardized by asset and half-hour), in three equal groups: calm, middle, turbulent | §7 |
@@ -258,7 +270,10 @@ next H minutes, `ŷ` the forecast of `y = log(RV + ε)`.
 | Nested, consensus lists | Features chosen inside each training fold, against the lists chosen on all four folds (`configs/selected_features.yaml`) | §4, §5 |
 | Policy | How zero-volatility rows and ε are treated in training (`results/models/policy-choice.json`) | §5 |
 | Stage 02, 03, 04, 05 | In file names and tables: the model grid, leave-one-asset-out, the extra studies ("tracks" 1 to 4: HAR-RV, ensemble, SHAP, significance) and imputation with time of day | §5, §6, extras |
-| D-016, D-025, … | Numbered entries of the decision log on the branch `validation`, each with its reason; not copied here | all |
+| D-016, D-025, … | Numbered entries of `docs/DECISIONS.md`, each with its reason and alternatives | all |
+| Chosen, frozen | The model picked for each horizon before the final period; "frozen" in file names and tables (`configs/frozen/`) | §5, §7 |
+| Final period, July | July 2021, scored once; "final test" is the same | §6, §7 |
+| Stand-in | Baseline and HAR-RV forecasts that exercise every evaluation table in seconds, before the heavy forecasts exist (`results/evaluation/standin/`) | §7 |
 | Trade and quote features (SHAP) | Predictors from the trade bars (price, volatility, activity) and from the quotes (quotes, liquidity) | extras |
 
 ---
@@ -275,8 +290,8 @@ owner's single run (§7).
 | §2 | `y = log(RV + ε)`, H = 5, 15, 30 | `data/target.py`; §2–3 | Done | ε = 10⁻⁶ in the models, 10⁻⁸ in the label table; §5 shows the effect |
 | §2 | Classification: top decile of the historical RV | `evaluation/`; §7 | Done | Label: above the asset's 90th training percentile; scored on the development folds and on July |
 | §3 | Parse trade, bid, ask separately; common time zone; merge by asset and timestamp | `data/parse.py`, `data/clean.py` | Done | |
-| §3 | Duplicates, missing minutes, bid not above ask | `data/build.py`; `results/data/` | Done | Crossed quotes are set to missing and counted |
-| §3 | Features use information up to t only; targets crossing the close or a gap removed | `features/`, `data/target.py` | Done | Tested on synthetic data (`tests/test_features.py`), not on the real feature table |
+| §3 | Duplicates, missing minutes, bid not above ask | `data/build.py`; `results/data/` | Done | Crossed quotes are set to missing and flagged per bar (`crossed_quote`); the build asserts no duplicate rows; the counts are in the bar tables of `data/processed/`, not committed, and `notebooks/1_data.ipynb` shows examples |
+| §3 | Features use information up to t only; targets crossing the close or a gap removed | `features/`, `data/target.py` | Done | Tested on synthetic data (`tests/test_features.py`: every input after a cutoff is changed and no earlier feature moves); Willard reports the same check on the real table before the final run, without a script in this repository |
 | §4.1–4.4 | Price, activity, quote, calendar and cross-asset features | `features/` (136 predictors) | Done | |
 | §4 | Experiment with the rolling-window size | `results/features/window_experiment.csv` | Done | 5 to 240 minutes; longest is best (§4) |
 | §5 | Baseline, ridge, lasso, XGBoost | `models/` | Done | |
@@ -330,3 +345,4 @@ branch (C5 and C8 import Willard's evaluation). Every edit made to their files:
 | C7 | `src/studies/` | Malo | split into `models/` (study, run, report), `validation/` (leave-one-asset-out, label coverage) and `extras/`; reports and frozen files moved to `results/<stage>/` and `configs/frozen/`, the `NN-` name prefixes dropped | one folder per stage of the assignment |
 | C7 | `data/audit.py`, `MODELING.md`, `scripts/`, `requirements.txt`, `reference/`, `.claude/`, `CLAUDE.md`, `validation_part/` | all | removed from this branch (history kept on `validation` and the original branches); `scripts/check.sh` and the setup script became `make check` and `make setup`; the reference file is `tools/reference.json` | one README, one report, no process files |
 | C8 | `results/evaluation/`, `results/final/` | Willard | his committed tables, figures, `LOCK.json` and `metrics.csv`, unchanged | the single final run was made by him from the frozen commit `34333e8`; the final forecasts are outside Git, so `report final` cannot be rerun |
+| C8 | `docs/DECISIONS.md` | Malo | the decision log of the branch `validation` copied unchanged under a short header | the identifiers `D-016`, ... in the code and the reasons of the choices are then auditable from this repository |

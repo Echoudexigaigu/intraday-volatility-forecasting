@@ -10,7 +10,8 @@ frozen model on all rows whose window ends before the final period (feature sele
 tuning and early stopping inside that training part, as in every development fold), scores the
 final period on the common support, and writes metrics and predictions to results/final/.
 The final run needs the raw data and a feature table that reaches the final period; it builds
-both from the current preprocessing build. `results/final/LOCK.json` records the first run.
+both from the current preprocessing build. `results/final/LOCK.json` records the first run; the predictions
+(`predictions_h*.parquet`, ignored by Git) go to the same folder.
 The build must be the one the frozen files name or have the same content (build_content.json);
 `--write-build-content` records that content once, from the original build.
 """

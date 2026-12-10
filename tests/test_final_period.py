@@ -3,8 +3,8 @@
 1. `load_panel` without `include_test` never returns a row from July, even if the cached feature
    table, the targets and the bars all contain July rows; a row whose window crosses the cut is
    dropped; with `include_test` the same rows are available.
-2. `final_run.py` refuses a second final run, and a settings or build mismatch refuses before the
-   lock is written (so a mismatch does not use up the one run).
+2. `validation/final.py` refuses a second final run, and a settings or build mismatch refuses
+   before the lock is written (so a mismatch does not use up the one run).
 3. A rebuild with a new random build id is accepted only if its development rows have the content
    recorded in `frozen/build_content.json`; rows from the final period are never read for it.
 """
