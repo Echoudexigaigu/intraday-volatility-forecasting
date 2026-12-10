@@ -149,42 +149,67 @@ Tests: `tests/test_validation_protocol.py`, `test_protocol_module.py`.
 
 ## §7 Evaluation
 
-**Goal.** Score the chosen models once on July 2021, with the assignment's measures, a
-high-volatility classification and breakdowns.
+**Goal.** Score the chosen models with the assignment's measures, first on the development folds and
+then once on July 2021, with a high-volatility classification and breakdowns by asset, time of day
+and market regime.
 
 **What was done.** Willard's code scores every forecast on the rows the protocol scores, beside the
-baseline and HAR-RV: MAE and RMSE of log RV, R² against the baseline, QLIKE, rank correlation inside
-each asset, and the classification of intervals above the asset's 90th training percentile (PR-AUC,
-recall among the 10 % of intervals with the highest forecast, calibration). The regime is market
-volatility at the forecast origin, in three equal groups. The frozen models were fitted on all rows
-ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`); beforehand the
-predictors were rebuilt from truncated data to check that none uses the future.
+baseline and HAR-RV: MAE and RMSE of log RV, R² against the baseline, QLIKE (excess over a perfect
+forecast), rank correlation inside each asset, and the classification of intervals above the asset's
+90th training percentile (PR-AUC, recall among the 10 % of intervals with the highest forecast,
+calibration; terms in Definitions). Intervals resample whole trading days and "better" is tested
+with a Diebold–Mariano test on daily mean losses, Holm-adjusted. The regime is market volatility at
+the forecast origin, in three equal groups. Two classifiers fitted on the same 136 predictors
+(logistic, XGBoost) are compared on the development folds. The frozen models were fitted on all rows
+ending before July and run once (`results/final/LOCK.json`, frozen commit `34333e8`, frozen files
+identical to `configs/frozen/`); beforehand the predictors were rebuilt from truncated data to check
+that none uses the future.
 
-**Results (July 2021, 21 trading days, 95 % intervals resample whole days).**
+**Results, regression (July 2021, 21 trading days; brackets: 95 % interval).**
 
-| H | rows | RMSE baseline → chosen | R² against the baseline | R², baseline observed | PR-AUC baseline → chosen | recall at 10 % alerts |
-|---:|---:|---|---|---:|---|---:|
-| 5 | 82,371 | 0.690 → 0.511 | 0.453 [0.432, 0.472] | 0.451 | 0.319 → 0.546 | 0.687 |
-| 15 | 73,350 | 0.385 → 0.269 | 0.512 [0.492, 0.530] | 0.407 | 0.274 → 0.614 | 0.778 |
-| 30 | 65,119 | 0.341 → 0.223 | 0.572 [0.543, 0.597] | 0.407 | 0.198 → 0.615 | 0.810 |
+| H | rows | RMSE baseline → chosen | MAE baseline → chosen | R² against the baseline | R², baseline observed | QLIKE excess baseline → chosen | rank correlation baseline → chosen |
+|---:|---:|---|---|---|---:|---|---|
+| 5 | 82,371 | 0.690 → 0.511 | 0.466 → 0.335 | 0.453 [0.432, 0.472] | 0.451 | 0.962 → 0.382 | 0.469 → 0.656 |
+| 15 | 73,350 | 0.385 → 0.269 | 0.296 → 0.208 | 0.512 [0.492, 0.530] | 0.407 | 0.377 → 0.169 | 0.598 → 0.777 |
+| 30 | 65,119 | 0.341 → 0.223 | 0.264 → 0.172 | 0.572 [0.543, 0.597] | 0.407 | 0.286 → 0.122 | 0.630 → 0.840 |
 
-The development results hold on unseen data (§5: 0.485 / 0.268 / 0.227); the Diebold–Mariano tests
-against the baseline give p < 0.001 after the Holm correction. R² is positive in every half-hour
-(0.30 to 0.81), in calm, middle and turbulent markets (0.43 to 0.60) and for every asset with enough
-rows; it is largest in the first half-hour. Calibration error is 0.003 to 0.005. A dedicated
-classifier does not beat the ranking by the regression forecast (development folds).
+**Results, classification (mean of the four folds, and July).** Alerts are the 10 % of intervals
+with the highest forecast; the chosen model's score is mapped to a probability by a one-variable
+logistic fit on development forecasts.
+
+| H | share of high intervals, dev → July | PR-AUC baseline → chosen, July | recall at 10 % alerts, dev → July | recall among the extreme 1 %, July | calibration error, July |
+|---:|---|---|---|---:|---:|
+| 5 | 6.9 % → 6.3 % | 0.319 → 0.546 | 0.681 → 0.687 | 0.926 | 0.004 |
+| 15 | 6.6 % → 5.9 % | 0.274 → 0.614 | 0.744 → 0.778 | 0.869 | 0.003 |
+| 30 | 6.5 % → 5.4 % | 0.198 → 0.615 | 0.737 → 0.810 | 0.717 | 0.005 |
+
+**Reading.**
+- The development results hold on unseen data (§5: RMSE 0.485 / 0.268 / 0.227). The Diebold–Mariano
+  tests against the baseline give p < 0.001 after the Holm correction at every horizon.
+- R² is positive in every half-hour (0.30 to 0.81; largest in the first, 0.61 / 0.77 / 0.81, where
+  the baseline has the least history), in calm, middle and turbulent markets (0.43 to 0.60) and for
+  every asset with enough rows.
+- A dedicated classifier does not beat the ranking by the regression forecast on the development
+  folds (PR-AUC 0.507 / 0.572 / 0.561 against 0.526 / 0.594 / 0.590), so one model serves both tasks.
+- The variance forecasts are too low on average (realized over forecast variance 1.35, 1.14, 1.07 on
+  July): the exponential of a log forecast is a median, not a mean. This costs QLIKE and nothing else.
+- The share of high intervals moves because the threshold comes from the training window: 16 to 18 %
+  in March, 2 to 6 % afterwards; PR-AUC is read beside it, and recall at a fixed alert rate is the
+  measure compared across periods.
 
 **Decisions and why.** The regime uses prices up to the origin, never the outcome, which would
 condition each score on the quantity forecast. The headline R² is shown beside the one where the
-baseline is observed, as its fall-back flatters it (§5).
+baseline is observed, as its fall-back flatters it (§5). July is scored with what was frozen; nothing
+is chosen there.
 
 **Limits.** Files of several assets end early in July (AMZN, NET, TSLA, USX on 13 July), so pooled
 scores weight assets unequally; TGP and USX have almost no rows at long horizons and are not
 interpreted. One month, one run. The final tables are Willard's committed outputs, not regenerated
 here: the final forecasts are outside Git and a second run is refused.
 
-**Code and authors.** `evaluation/` (Willard; `metrics.py`, `significance.py` are Haoxuan's), tables
-in `results/evaluation/`, viewer `notebooks/5_evaluation.ipynb`, tests `tests/test_evaluation.py`.
+**Code and authors.** `evaluation/` (Willard; `metrics.py` and `significance.py` are Haoxuan's);
+tables and figures in `results/evaluation/{standin,development,final}/`; viewer
+`notebooks/5_evaluation.ipynb`; tests `tests/test_evaluation.py`.
 
 ---
 

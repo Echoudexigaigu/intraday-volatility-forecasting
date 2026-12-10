@@ -3,7 +3,7 @@
     .venv/bin/python -m intraday_vol.evaluation.run_standin
 
 Writes `data/processed/evaluation/standin/pred_h{h}_{fold}.parquet` (asset, timestamp, rv, y, base,
-har), the layout of the validation owner's stage 04 files. HAR-RV is his benchmark
+har), the layout of the extra studies' forecast files. HAR-RV is the benchmark of the extra studies
 (`extras.tracks.har_table`, `fit_har`: ordinary least squares on seven past-volatility
 terms), refitted here on each fold's training rows. It needs no predictor table and no boosted
 model, so it lets every evaluation table and figure be produced and checked on real development

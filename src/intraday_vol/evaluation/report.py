@@ -35,7 +35,7 @@ PAIRS = {
 
 def final_calibration(horizons):
     """Out-of-sample development rows of the frozen model, to map its July score to a
-    probability; empty when the stage 04 forecasts are not on this machine."""
+    probability; empty when the development forecasts are not on this machine."""
     try:
         frames_by_h, models_by_h, train = ev.pooled("development", horizons)
     except FileNotFoundError:

@@ -46,7 +46,7 @@ HIGH_QUANTILE, EXTREME_QUANTILE = 0.90, 0.99  # section 2: "the highest decile";
 
 
 def frozen_model(horizon):
-    """Name of the frozen choice of one horizon, as a column of the stage 04 forecasts."""
+    """Name of the frozen choice of one horizon, as a column of the development forecasts."""
     spec = json.loads((ROOT / "configs" / "frozen" / f"h{horizon}.json").read_text())
     return spec["spec"]["model"]
 

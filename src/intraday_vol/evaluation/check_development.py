@@ -1,9 +1,9 @@
-"""Are the stage 04 forecasts on this machine the validation owner's?
+"""Are the development forecasts on this machine the ones the model comparison committed?
 
     .venv/bin/python -m intraday_vol.evaluation.check_development
 
 The forecast files (`data/processed/stage04/pred_h{h}_{fold}.parquet`) are outside Git, so a
-regenerated copy is compared with what he committed: for the baseline, the pooled ridge and the
+regenerated copy is compared with the committed table: for the baseline, the pooled ridge and the
 pooled XGBoost, the scored rows and the RMSE of log RV of every horizon and fold in
 `results/models/fold-metrics.csv`. Exits with an error if a row count differs or an
 RMSE differs by more than 5e-4.
